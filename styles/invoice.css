@@ -78,3 +78,37 @@
 .er-aviso { margin: 0 0 10px; padding: 10px 12px; border: 1px solid #E6B54A; background: #FFF7E0; border-radius: 8px; font-size: 12.5px; }
 .er-pie-tabla { font-size: 11.5px; color: #667085; margin: 8px 0 0; }
 .er-periodo { padding: 4px 16px; margin-bottom: var(--e-3); }
+
+/* ---------- Ficha técnica y constancia de garantía de joyería (dic-2026) ----------
+   Misma hoja de 720 px de la factura (visor, PDF e impresión). Estilo sobrio: título con letra con serifa, líneas
+   finas y etiquetas pequeñas; el color del negocio solo en detalles. */
+.documento.ft { padding: 34px 46px; display: flex; flex-direction: column; }
+.ft .doc-cabecera { border-bottom: 1px solid #111827; padding-bottom: 10px; }
+.ft-numero { margin-left: auto; text-align: right; display: flex; flex-direction: column; gap: 2px; }
+.ft-numero span { font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: #6b7280; }
+.ft-numero strong { font-size: 15px; white-space: nowrap; }
+.ft-titulo { font-family: Georgia, "Noto Serif", "Times New Roman", serif; font-size: 28px; font-weight: 400; letter-spacing: .02em; text-align: center; margin: 14px 0 12px; line-height: 1.15; }
+.ft-titulo span { display: block; font-size: 13px; font-family: inherit; font-style: italic; color: var(--color-factura); letter-spacing: .08em; margin-top: 6px; }
+.ft-identificacion { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 28px; padding: 12px 18px; border: 1px solid #e5e7eb; border-radius: 6px; background: #fafaf9; }
+.ft-identificacion div { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.ft-identificacion span, .documento .ft-tabla th, .ft-garantia dt { font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: #6b7280; font-weight: 600; }
+.ft-identificacion strong { font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
+.ft-seccion { font-family: Georgia, "Noto Serif", "Times New Roman", serif; font-size: 16px; margin: 14px 0 6px; padding-bottom: 4px; border-bottom: 1px solid var(--color-factura); }
+.ft-caracteristicas { display: grid; grid-template-columns: 1fr; gap: 22px; align-items: start; }
+.ft-caracteristicas.con-foto { grid-template-columns: 1fr 150px; }
+.ft-tabla { width: 100%; border-collapse: collapse; }
+.documento .ft-tabla th { background: none; text-align: left; width: 30%; padding: 5px 10px 4px 0; vertical-align: top; border-bottom: 1px solid #f0f0ef; }
+.ft-tabla td { padding: 3px 0; border-bottom: 1px solid #f0f0ef; font-size: 13px; overflow-wrap: anywhere; }
+.ft-par { display: flex; flex-direction: column; gap: 1px; }
+.ft-par em { font-style: normal; font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: #6b7280; display: inline-block; width: 86px; }
+.ft-sin { color: #9a3412; font-style: italic; }
+.ft-foto { margin: 0; text-align: center; }
+.ft-foto img { width: 150px; height: 150px; object-fit: cover; border-radius: 6px; border: 1px solid #e5e7eb; }
+.ft-foto figcaption { font-size: 10px; color: #6b7280; margin-top: 4px; letter-spacing: .06em; }
+.ft-nota { font-size: 11px; color: #6b7280; margin: 10px 0 0; }
+.ft-garantia { display: grid; grid-template-columns: 30% 1fr; gap: 6px 12px; margin: 0; }
+.ft-garantia dt { padding-top: 2px; }
+.ft-garantia dd { margin: 0; font-size: 12px; line-height: 1.4; overflow-wrap: anywhere; }
+.ft-firmas { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; margin-top: auto; padding-top: 30px; font-size: 11px; color: #6b7280; text-align: center; }
+.ft-firmas span { display: block; border-top: 1px solid #111827; margin-bottom: 6px; }
+.ft-pie { text-align: center; font-size: 10.5px; color: #6b7280; margin: 12px 0 0; letter-spacing: .04em; }

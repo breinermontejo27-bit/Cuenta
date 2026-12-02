@@ -224,33 +224,123 @@ export function compraDesdeGastos(p, { nombreNuevo, cantidad, costoUnitario, fec
 // ---------------- Alta, edición y baja de productos (RI-05, RI-06) ----------------
 
 /**
- * Datos de joyería del producto (auditoría de inventario, paso 2, dic-2026). Son opcionales y solo descriptivos:
- * no intervienen en precio, costo, existencias, ventas ni reportes. Un campo vacío no se guarda (el producto queda
- * igual que antes). Los números se guardan como número: peso en gramos y longitud en centímetros.
+ * Características técnicas de joyería (ficha técnica, dic-2026; reemplaza los "datos de joyería" del paso 2, que no
+ * llegaron a instalarse). Solo aplican a los productos marcados como joya (`esJoya: true`); son opcionales y solo
+ * descriptivas: no intervienen en precio, costo, existencias, compras, ventas ni reportes. Un campo vacío no se
+ * guarda. Los valores declarados y los verificados son campos distintos: nunca se completa uno con el otro.
+ * Números: peso en gramos, longitud en centímetros y ancho/alto/diámetro en milímetros.
  */
 export const CAMPOS_JOYERIA = Object.freeze([
-  ['tipoPieza', 'texto'], ['material', 'texto'], ['quilataje', 'texto'], ['ley', 'texto'],
-  ['peso', 'numero'], ['talla', 'texto'], ['longitud', 'numero'], ['dimensiones', 'texto'],
+  ['tipoJoya', 'tipo'], ['tipoJoyaOtro', 'texto'], ['material', 'texto'], ['colorMetal', 'texto'],
+  ['quilatajeDeclarado', 'texto'], ['quilatajeVerificado', 'texto'], ['leyDeclarada', 'texto'], ['leyVerificada', 'texto'],
+  ['peso', 'numero'], ['longitud', 'numero'], ['talla', 'texto'], ['anchoMm', 'numero'], ['altoMm', 'numero'], ['diametroMm', 'numero'],
+  ['tejido', 'texto'], ['broche', 'texto'], ['piedras', 'texto'], ['observacionesTecnicas', 'texto'],
 ]);
 
+/** Tipos de joya (valor guardado → nombre). */
+export const TIPOS_JOYA = Object.freeze([
+  ['cadena', 'Cadena'], ['anillo', 'Anillo'], ['pulsera', 'Pulsera'], ['aretes', 'Aretes'], ['dije', 'Dije'],
+  ['esclava', 'Esclava'], ['tobillera', 'Tobillera'], ['balines', 'Balines'], ['otro', 'Otro'],
+]);
+
+/** Nombre de cada característica (formulario, detalle del producto y ficha). */
+export const ETIQUETAS_JOYERIA = Object.freeze({
+  tipoJoya: 'Tipo de joya', tipoJoyaOtro: '¿Qué tipo de joya?', material: 'Material o metal', colorMetal: 'Color del metal',
+  quilatajeDeclarado: 'Quilataje declarado', quilatajeVerificado: 'Quilataje verificado', leyDeclarada: 'Ley declarada', leyVerificada: 'Ley verificada',
+  peso: 'Peso (g)', longitud: 'Longitud (cm)', talla: 'Talla del anillo', anchoMm: 'Ancho (mm)', altoMm: 'Alto (mm)', diametroMm: 'Diámetro (mm)',
+  tejido: 'Tipo de tejido o diseño', broche: 'Tipo de broche', piedras: 'Piedras o detalles adicionales', observacionesTecnicas: 'Observaciones técnicas',
+});
+
+// Campos que se muestran para cada tipo de joya, además de los comunes. Sin tipo elegido, o "Otro", se muestran todos.
+const ESPECIFICOS = ['tipoJoyaOtro', 'longitud', 'talla', 'anchoMm', 'altoMm', 'diametroMm', 'broche'];
+const POR_TIPO = {
+  cadena: ['longitud', 'anchoMm', 'broche'], pulsera: ['longitud', 'anchoMm', 'broche'], tobillera: ['longitud', 'anchoMm', 'broche'],
+  esclava: ['diametroMm', 'anchoMm'], anillo: ['talla', 'anchoMm'], aretes: ['altoMm', 'anchoMm', 'diametroMm', 'broche'],
+  dije: ['altoMm', 'anchoMm'], balines: ['diametroMm', 'broche'],
+};
+
+/** ¿Se muestra este campo para el tipo de joya elegido? (los campos ocultos con valor se conservan igual). */
+export function campoPertinente(clave, tipoJoya) {
+  if (!ESPECIFICOS.includes(clave)) return true;
+  if (clave === 'tipoJoyaOtro') return tipoJoya === 'otro';
+  return !POR_TIPO[tipoJoya] || POR_TIPO[tipoJoya].includes(clave);
+}
+
+/** Nombre del tipo de joya de un producto o de una ficha ("Otro" usa lo escrito). */
+export function nombreTipoJoya(d) {
+  if (!d || !d.tipoJoya) return '';
+  if (d.tipoJoya === 'otro') return d.tipoJoyaOtro || 'Otro';
+  return (TIPOS_JOYA.find(([v]) => v === d.tipoJoya) || [, d.tipoJoya])[1];
+}
+
 /**
- * Lee los datos de joyería que envía el formulario. Solo se tocan los campos que el formulario trae: los que no trae
- * se conservan como estén (paso 1). Un campo vacío queda marcado para quitarse (valor undefined).
+ * Lee lo que envía el formulario sobre joyería. Solo se tocan los campos que el formulario trae: los que no trae se
+ * conservan como estén (paso 1). Un campo vacío queda marcado para quitarse (valor undefined).
+ * `esJoya`: true lo marca; false lo desmarca solo si ya estaba marcado (un producto general no recibe el campo).
+ * Al desmarcar, las características NO se borran: el formulario deja de enviarlas y se conservan.
  * @returns {{ ok: true, datos: Object } | { ok: false, campo: string }}
  */
-function datosJoyeria(f) {
+function datosJoyeria(f, anterior) {
   const datos = {};
+  const tiene = (k) => Object.prototype.hasOwnProperty.call(f, k);
+  if (tiene('esJoya')) {
+    if (f.esJoya === true) datos.esJoya = true;
+    else datos.esJoya = anterior && anterior.esJoya !== undefined ? false : undefined;
+  }
   for (const [clave, tipo] of CAMPOS_JOYERIA) {
-    if (!Object.prototype.hasOwnProperty.call(f, clave)) continue;
+    if (!tiene(clave)) continue;
     const texto = String(f[clave] === undefined || f[clave] === null ? '' : f[clave]).trim();
     if (texto === '') { datos[clave] = undefined; continue; }
     if (tipo === 'numero') {
       const n = Number(texto.replace(',', '.'));
       if (!Number.isFinite(n) || n <= 0) return { ok: false, campo: clave };
       datos[clave] = n;
+    } else if (tipo === 'tipo') {
+      if (!TIPOS_JOYA.some(([v]) => v === texto)) return { ok: false, campo: clave };
+      datos[clave] = texto;
     } else datos[clave] = texto;
   }
   return { ok: true, datos };
+}
+
+const UNIDADES = { peso: 'g', longitud: 'cm', anchoMm: 'mm', altoMm: 'mm', diametroMm: 'mm' };
+/** Texto de un valor técnico con su unidad (coma decimal): 3.2 → "3,2 g". */
+export function valorJoya(clave, v) {
+  if (v === undefined || v === null || v === '') return '';
+  if (clave === 'tipoJoya') return nombreTipoJoya({ tipoJoya: v });
+  if (typeof v === 'number') return `${v.toLocaleString('es', { maximumFractionDigits: 3 })} ${UNIDADES[clave] || ''}`.trim();
+  return String(v);
+}
+
+/**
+ * Características escritas y pertinentes al tipo de joya, como [etiqueta, valor] (detalle del producto).
+ * Funciona igual con un producto o con la copia guardada en una venta.
+ */
+export function lineasFichaJoya(d) {
+  const lineas = [];
+  for (const [clave] of CAMPOS_JOYERIA) {
+    if (clave === 'tipoJoyaOtro' || !campoPertinente(clave, d.tipoJoya)) continue;
+    const texto = clave === 'tipoJoya' ? nombreTipoJoya(d) : valorJoya(clave, d[clave]);
+    if (texto) lineas.push([ETIQUETAS_JOYERIA[clave].replace(/ \((g|cm|mm)\)$/, ''), texto]);
+  }
+  return lineas;
+}
+
+/**
+ * Copia de las características técnicas de una joya para guardarla DENTRO de la venta (ficha técnica, fase 4).
+ * La ficha de una venta usa solo esta copia: si después se edita el producto, la ficha no cambia.
+ * Incluye la foto del producto (misma referencia de imagen). null si el producto no es joya.
+ */
+export function fichaDeProducto(p) {
+  if (!p || p.esJoya !== true) return null;
+  const ficha = {};
+  for (const [clave] of CAMPOS_JOYERIA) {
+    const v = p[clave];
+    if (v !== undefined && v !== null && v !== '') ficha[clave] = v;
+  }
+  if (ficha.tipoJoya !== 'otro') delete ficha.tipoJoyaOtro;
+  if (p.foto) ficha.foto = p.foto;
+  return ficha;
 }
 
 /**
@@ -264,7 +354,7 @@ function datosJoyeria(f) {
 export function guardarProducto(anterior, f, { hoy, ahora, nuevoId }) {
   const nombre = String(f.nombre || '').trim();
   if (!nombre) return { ok: false, campo: 'nombre' };
-  const joyeria = datosJoyeria(f);
+  const joyeria = datosJoyeria(f, anterior);
   if (!joyeria.ok) return joyeria;
   const producto = {
     id: anterior ? anterior.id : nuevoId(),

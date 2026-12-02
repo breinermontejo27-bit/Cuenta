@@ -2,7 +2,7 @@
 
 import { coleccion, obtenerAjustes } from '../../core/state.js';
 import { informarError } from '../../core/errors.js';
-import { html, icono } from '../../ui/html.js';
+import { html } from '../../ui/html.js';
 import { dinero, fecha } from '../../ui/format.js';
 import { abrirHoja } from '../../ui/overlays/sheet.js';
 import { confirmar } from '../../ui/overlays/dialog.js';
@@ -12,47 +12,52 @@ import { selectorImagen, conectarSelectorImagen } from '../../ui/components/imag
 import { seccion, tarjetaLineas, nota, cifras } from '../../ui/components/cards.js';
 import { operar } from '../../ui/operar.js';
 import { guardarProducto, eliminarProducto } from '../../operations/products.js';
-import { categorias, comprasDeProducto, recalcularProducto, vistaPreviaProducto, tieneControlStock, gananciaUnitaria, esPocoStock, umbralStock, CAMPOS_JOYERIA } from '../../business/inventory-rules.js';
+import { categorias, comprasDeProducto, recalcularProducto, vistaPreviaProducto, tieneControlStock, gananciaUnitaria, esPocoStock, umbralStock, CAMPOS_JOYERIA, TIPOS_JOYA, ETIQUETAS_JOYERIA, campoPertinente, lineasFichaJoya } from '../../business/inventory-rules.js';
 import { prepararImagen } from '../../services/images.js';
 import { abrirCompra } from './purchase-form.js';
 
-// Datos de joyería (paso 2): opcionales y solo descriptivos. Las sugerencias se suman a lo que ya está escrito en el
-// inventario; se puede escribir cualquier otro valor.
+// Características técnicas de joyería (ficha técnica, dic-2026). Se habilitan con "Es una joya"; son opcionales y
+// solo descriptivas. Se muestran los campos pertinentes al tipo de joya; los ocultos que tengan valor se conservan.
+// Las sugerencias se suman a lo ya escrito en el inventario; se puede escribir cualquier otro valor.
 const SUGERENCIAS = {
-  tipoPieza: ['Anillo', 'Argolla', 'Aretes', 'Topos', 'Cadena', 'Collar', 'Dije', 'Pulsera', 'Manilla', 'Tobillera', 'Juego'],
-  material: ['Oro amarillo', 'Oro blanco', 'Oro rosado', 'Plata', 'Acero inoxidable', 'Enchapado en oro'],
+  material: ['Oro', 'Plata', 'Acero inoxidable', 'Enchapado en oro', 'Rodio'],
+  colorMetal: ['Amarillo', 'Blanco', 'Rosado', 'Bicolor', 'Tricolor'],
   quilataje: ['10k', '14k', '18k', '24k'],
   ley: ['417', '585', '750', '999', '925', '950'],
+  broche: ['Langosta', 'Reasa', 'Caja', 'Mosquetón', 'Presión', 'Mariposa', 'Gancho'],
 };
-const numeroCorto = (n) => Number(n).toLocaleString('es', { maximumFractionDigits: 2 });
-/** Resumen de una línea para el detalle del producto, o '' si no tiene datos de joyería. */
-function resumenJoyeria(p) {
-  const partes = [p.tipoPieza, [p.material, p.quilataje].filter(Boolean).join(' '), p.ley ? `Ley ${p.ley}` : '',
-    p.peso ? `${numeroCorto(p.peso)} g` : '', p.talla ? `Talla ${p.talla}` : '', p.longitud ? `${numeroCorto(p.longitud)} cm` : '', p.dimensiones];
-  return partes.filter(Boolean).join(' · ');
-}
-function seccionJoyeria(p) {
+const LISTA_DE = { material: 'material', colorMetal: 'colorMetal', quilatajeDeclarado: 'quilataje', quilatajeVerificado: 'quilataje', leyDeclarada: 'ley', leyVerificada: 'ley', broche: 'broche' };
+const NUMEROS = { peso: 'Ej. 3,2', longitud: 'Ej. 45', anchoMm: 'Ej. 4', altoMm: 'Ej. 20', diametroMm: 'Ej. 15' };
+
+function seccionTecnica(p) {
   const inv = coleccion('inventario');
-  const opciones = (clave) => [...new Set([...SUGERENCIAS[clave], ...inv.map((x) => x[clave]).filter((v) => typeof v === 'string' && v)])];
-  const lista = (clave) => html`<datalist id="lista_${clave}">${opciones(clave).map((v) => html`<option value="${v}">`)}</datalist>`;
+  const opciones = (lista) => [...new Set([...SUGERENCIAS[lista], ...inv.flatMap((x) => Object.entries(LISTA_DE).filter(([, l]) => l === lista).map(([c]) => x[c])).filter((v) => typeof v === 'string' && v)])];
+  const datalist = (lista) => html`<datalist id="lista_${lista}">${opciones(lista).map((v) => html`<option value="${v}">`)}</datalist>`;
   const v = (clave) => (p && p[clave] !== undefined && p[clave] !== null ? (typeof p[clave] === 'number' ? String(p[clave]).replace('.', ',') : p[clave]) : '');
-  const tiene = !!p && CAMPOS_JOYERIA.some(([clave]) => v(clave) !== '');
-  return html`<details class="plegable" data-zona="joyeria"${tiene ? html` open` : ''}><summary>Datos de joyería (opcional)${icono('abajo')}</summary><div class="contenido-plegable">
-    ${filaCampos(
-      campo({ id: 'f_tipoPieza', etiqueta: 'Tipo de pieza', valor: v('tipoPieza'), placeholder: 'Ej. Anillo', lista: 'lista_tipoPieza' }),
-      campo({ id: 'f_material', etiqueta: 'Material', valor: v('material'), placeholder: 'Ej. Oro amarillo', lista: 'lista_material' }))}
-    ${filaCampos(
-      campo({ id: 'f_quilataje', etiqueta: 'Quilataje', valor: v('quilataje'), placeholder: 'Ej. 18k', lista: 'lista_quilataje' }),
-      campo({ id: 'f_ley', etiqueta: 'Ley', valor: v('ley'), placeholder: 'Ej. 750', lista: 'lista_ley' }))}
-    ${filaCampos(
-      campo({ id: 'f_peso', etiqueta: 'Peso (g)', valor: v('peso'), placeholder: 'Ej. 3,2', modo: 'decimal' }),
-      campo({ id: 'f_talla', etiqueta: 'Talla', valor: v('talla'), placeholder: 'Ej. 7' }))}
-    ${filaCampos(
-      campo({ id: 'f_longitud', etiqueta: 'Longitud (cm)', valor: v('longitud'), placeholder: 'Ej. 45', modo: 'decimal' }),
-      campo({ id: 'f_dimensiones', etiqueta: 'Dimensiones', valor: v('dimensiones'), placeholder: 'Ej. 2 × 1,5 cm' }))}
-    ${lista('tipoPieza')}${lista('material')}${lista('quilataje')}${lista('ley')}
-    <p class="nota">Son datos para describir la pieza. No cambian el precio, el costo ni las unidades.</p>
-  </div></details>`;
+  const c = (clave, extra = {}) => campo({ id: 'f_' + clave, etiqueta: ETIQUETAS_JOYERIA[clave], valor: v(clave), lista: LISTA_DE[clave] ? 'lista_' + LISTA_DE[clave] : '', ...(NUMEROS[clave] ? { placeholder: NUMEROS[clave], modo: 'decimal' } : {}), ...extra });
+  return html`<section class="seccion-tecnica" data-zona="tecnica">
+    <h3 class="seccion-titulo">Características técnicas</h3>
+    ${campo({ id: 'f_tipoJoya', etiqueta: ETIQUETAS_JOYERIA.tipoJoya, tipo: 'select', valor: v('tipoJoya'), opciones: [['', 'Elige el tipo'], ...TIPOS_JOYA] })}
+    ${c('tipoJoyaOtro', { placeholder: 'Ej. Juego, broche, piercing' })}
+    ${filaCampos(c('material', { placeholder: 'Ej. Oro' }), c('colorMetal', { placeholder: 'Ej. Amarillo' }))}
+    ${filaCampos(c('quilatajeDeclarado', { placeholder: 'Ej. 18k' }), c('quilatajeVerificado', { placeholder: 'Sin verificar' }))}
+    ${filaCampos(c('leyDeclarada', { placeholder: 'Ej. 750' }), c('leyVerificada', { placeholder: 'Sin verificar' }))}
+    ${filaCampos(c('peso'), c('talla', { placeholder: 'Ej. 7' }))}
+    ${filaCampos(c('longitud'), c('anchoMm'))}
+    ${filaCampos(c('altoMm'), c('diametroMm'))}
+    ${filaCampos(c('tejido', { placeholder: 'Ej. Lazo, cartier, liso' }), c('broche', { placeholder: 'Ej. Langosta' }))}
+    ${c('piedras', { placeholder: 'Ej. Circón blanco de 2 mm' })}
+    ${c('observacionesTecnicas', { tipo: 'textarea', placeholder: 'Ej. Soldadura reforzada en el broche' })}
+    ${datalist('material')}${datalist('colorMetal')}${datalist('quilataje')}${datalist('ley')}${datalist('broche')}
+    <p class="nota">Deja vacío el valor verificado si no se ha comprobado: la ficha dirá "Sin verificar". La foto de la pieza es la foto del producto. Estos datos no cambian el precio, el costo ni las unidades.</p>
+  </section>`;
+}
+
+/** Características técnicas para consultar en el detalle del producto (solo las escritas y pertinentes). */
+function detalleTecnico(p) {
+  if (!p || p.esJoya !== true) return '';
+  const lineas = lineasFichaJoya(p);
+  return seccion('Características técnicas', lineas.length ? tarjetaLineas(lineas) : nota('Aún no hay características escritas para esta joya.'));
 }
 
 export function abrirFormularioProducto(id) {
@@ -75,19 +80,19 @@ export function abrirFormularioProducto(id) {
     { etiqueta: 'Ganancia por unidad', valor: g ? `${dinero(g.ganancia)} (${g.porcentaje >= 0 ? '+' : ''}${g.porcentaje}%)` : '—', clase: g && g.ganancia < 0 ? 'neg' : 'pos' },
     { etiqueta: tieneControlStock(p) ? (umbralStock(p, aj) === null ? 'En stock · sin aviso' : `En stock · aviso desde ${umbralStock(p, aj)}`) : 'Stock', valor: tieneControlStock(p) ? String(p.stock) : 'Sin control', clase: esPocoStock(p, aj) ? 'aviso' : '' },
   ]) : '';
-  const joya = p ? resumenJoyeria(p) : '';
   const capa = abrirHoja({
     titulo: p ? p.nombre : 'Nuevo producto',
     paso: p ? `${p.categoria || 'Sin categoría'} · toca un campo para editarlo` : '',
     cuerpo: html`
       ${clave}
-      ${joya ? html`<p class="nota" data-resumen-joyeria>${joya}</p>` : ''}
+      ${detalleTecnico(p)}
       ${campo({ id: 'f_nombre', etiqueta: 'Nombre del producto', valor: p ? p.nombre : '', placeholder: 'Nombre' })}
       ${selectorImagen('pfoto', 'Foto del producto (opcional)', foto, 'Sin foto')}
       ${campo({ id: 'f_categoria', etiqueta: 'Categoría (opcional)', valor: p ? (p.categoria || '') : '', placeholder: 'Ej. Bebidas, Ropa, Accesorios', lista: 'listaCategorias' })}
       <datalist id="listaCategorias">${categorias(coleccion('inventario')).map((c) => html`<option value="${c}">`)}</datalist>
       ${campo({ id: 'f_descripcion', etiqueta: 'Descripción para la factura (opcional)', tipo: 'textarea', valor: p ? (p.descripcion || '') : '', placeholder: 'Ej. Balines #4 en oro 18k, nacional, diamantado' })}
-      ${seccionJoyeria(p)}
+      ${interruptor('f_esJoya', 'Es una joya (habilita las características técnicas)', !!p && p.esJoya === true)}
+      ${seccionTecnica(p)}
       ${filaCampos(
         campo({ id: 'f_costo', etiqueta: `Costo (${aj.moneda})`, tipo: 'number', dinero: true, valor: p && p.costo ? p.costo : '', placeholder: '¿Cuánto te cuesta?' }),
         campo({ id: 'f_margen', etiqueta: 'Ganancia deseada (%)', tipo: 'number', dinero: true, valor: p ? (p.margen || '') : (aj.margenDefault || ''), placeholder: 'Ej. 40' }))}
@@ -123,6 +128,17 @@ export function abrirFormularioProducto(id) {
   $('#f_margen').addEventListener('input', () => { ultimo = 'margen'; recalcular('margen'); });
   $('#f_precio').addEventListener('input', () => { ultimo = 'precio'; recalcular('precio'); });
   vista();
+  // "Es una joya": muestra la sección técnica y, dentro, los campos pertinentes al tipo de joya.
+  const esJoya = $('#f_esJoya');
+  const pintarTecnica = () => {
+    $('[data-zona="tecnica"]').hidden = !esJoya.checked;
+    const tipo = $('#f_tipoJoya').value;
+    for (const [clave] of CAMPOS_JOYERIA) { const caja = $(`[data-campo="f_${clave}"]`); if (caja) caja.hidden = !campoPertinente(clave, tipo); }
+    el.querySelectorAll('[data-zona="tecnica"] .fila-campos').forEach((f) => { f.hidden = [...f.children].every((x) => x.hidden); });
+  };
+  esJoya.addEventListener('change', pintarTecnica);
+  $('#f_tipoJoya').addEventListener('change', pintarTecnica);
+  pintarTecnica();
   // "Es un servicio": oculta las unidades (se guarda sin control de stock).
   const servicio = $('#f_servicio');
   const pintarServicio = () => {
@@ -144,11 +160,11 @@ export function abrirFormularioProducto(id) {
       costo: valor(el, 'f_costo'), margen: valor(el, 'f_margen'), precio: valor(el, 'f_precio'),
       stock: servicio.checked ? '' : (valor(el, 'f_stock') === '' ? '0' : valor(el, 'f_stock')),
       foto, stockMinimo: valor(el, 'f_umbral'), sinAlerta: valor(el, 'f_sinAlerta'), motivo: valor(el, 'f_stockMotivo'),
-      ...Object.fromEntries(CAMPOS_JOYERIA.map(([c]) => [c, valor(el, 'f_' + c)])),
+      // Joya: se envían sus características (también las ocultas, que así se conservan). Si se desmarca, solo se
+      // envía esJoya: false y las características guardadas se conservan.
+      esJoya: esJoya.checked,
+      ...(esJoya.checked ? Object.fromEntries(CAMPOS_JOYERIA.map(([c]) => [c, valor(el, 'f_' + c)])) : {}),
     }));
-    // Un error en los datos de joyería: se abre la sección para que se vea junto al campo.
-    const errJoya = !r.ok && $('[data-zona="joyeria"] .campo.error');
-    if (errJoya) { $('[data-zona="joyeria"]').open = true; errJoya.querySelector('input').focus(); }
     if (r.ok) { await capa.cerrar(); notificar(p ? 'Producto actualizado.' : 'Producto agregado.', { tipo: 'exito' }); }
   });
   const compra = $('[data-accion="compra"]');

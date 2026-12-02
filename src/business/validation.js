@@ -15,6 +15,10 @@ export const MENSAJES = Object.freeze({
   'mayor-que-suma': 'El total no puede ser mayor que la suma de productos.',
   peso: 'El peso debe ser un número mayor que 0 (en gramos).',
   longitud: 'La longitud debe ser un número mayor que 0 (en centímetros).',
+  anchoMm: 'El ancho debe ser un número mayor que 0 (en milímetros).',
+  altoMm: 'El alto debe ser un número mayor que 0 (en milímetros).',
+  diametroMm: 'El diámetro debe ser un número mayor que 0 (en milímetros).',
+  tipoJoya: 'Elige un tipo de joya de la lista.',
 });
 
 /** Mensaje para un error de abono de pendiente (L1339, L1514). `dinero` formatea el saldo. */

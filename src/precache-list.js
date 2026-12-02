@@ -1,7 +1,7 @@
 // GENERADO por tools/precache.js — no editar a mano.
 // Archivos que el service worker guarda para funcionar sin conexión.
 self.ORISMA_PRECACHE = {
-  "version": "1454f18e93d1",
+  "version": "6c68e4ea2f7d",
   "archivos": [
     "./",
     "./assets/icons/apple-touch-icon.png",
@@ -71,6 +71,7 @@ self.ORISMA_PRECACHE = {
     "./src/features/sales/sale-payment.js",
     "./src/features/sales/sale-wizard.js",
     "./src/features/sales/sales-list.js",
+    "./src/features/sales/technical-sheet.js",
     "./src/features/settings/backup-section.js",
     "./src/features/settings/business-section.js",
     "./src/features/settings/invoice-section.js",
@@ -80,6 +81,7 @@ self.ORISMA_PRECACHE = {
     "./src/features/settings/products-section.js",
     "./src/features/settings/section.js",
     "./src/features/settings/settings-menu.js",
+    "./src/features/settings/warranty-section.js",
     "./src/operations/backup.js",
     "./src/operations/clients.js",
     "./src/operations/comun.js",
