@@ -54,6 +54,8 @@ export const FORMAS = {
     _requeridos: ['id', 'nombre'], id: 'texto', nombre: 'texto', categoria: 'texto', descripcion: 'texto',
     costo: 'numero', margen: 'numeroOVacio', precio: 'numeroOVacio', stock: 'numeroOVacio', foto: 'imagen',
     stockMinimo: 'numeroOVacio', sinAlerta: 'booleano',
+    // Datos de joyería (opcionales, paso 2 de la auditoría de inventario)
+    tipoPieza: 'texto', material: 'texto', quilataje: 'texto', ley: 'texto', peso: 'numero', talla: 'texto', longitud: 'numero', dimensiones: 'texto',
   },
   ventas: {
     _requeridos: ['id', 'clienteNombre', 'fecha', 'items'], id: 'texto', folio: 'numeroONulo', creadoTs: 'numero',

@@ -10,7 +10,7 @@ const ctx = { hoy: '2026-12-02', ahora: 7, nuevoId: () => 'id' + (++n) };
 const JOYA = {
   id: 'p1', nombre: 'Anillo solitario', categoria: 'Anillos', descripcion: 'Oro amarillo', costo: 300000, margen: 50,
   precio: 450000, stock: 3, foto: '', stockMinimo: 1, sinAlerta: false,
-  peso: 3.2, quilataje: '18k', ley: '750', talla: '7', dimensiones: { alto: 2, ancho: 1.5 }, material: 'Oro',
+  peso: 3.2, quilataje: '18k', ley: '750', talla: '7', dimensiones: '2 × 1,5 cm', material: 'Oro',
 };
 const EXTRA = ['peso', 'quilataje', 'ley', 'talla', 'dimensiones', 'material'];
 // Lo que envía el formulario de producto (product-form.js): todo como texto.

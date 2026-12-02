@@ -224,6 +224,36 @@ export function compraDesdeGastos(p, { nombreNuevo, cantidad, costoUnitario, fec
 // ---------------- Alta, edición y baja de productos (RI-05, RI-06) ----------------
 
 /**
+ * Datos de joyería del producto (auditoría de inventario, paso 2, dic-2026). Son opcionales y solo descriptivos:
+ * no intervienen en precio, costo, existencias, ventas ni reportes. Un campo vacío no se guarda (el producto queda
+ * igual que antes). Los números se guardan como número: peso en gramos y longitud en centímetros.
+ */
+export const CAMPOS_JOYERIA = Object.freeze([
+  ['tipoPieza', 'texto'], ['material', 'texto'], ['quilataje', 'texto'], ['ley', 'texto'],
+  ['peso', 'numero'], ['talla', 'texto'], ['longitud', 'numero'], ['dimensiones', 'texto'],
+]);
+
+/**
+ * Lee los datos de joyería que envía el formulario. Solo se tocan los campos que el formulario trae: los que no trae
+ * se conservan como estén (paso 1). Un campo vacío queda marcado para quitarse (valor undefined).
+ * @returns {{ ok: true, datos: Object } | { ok: false, campo: string }}
+ */
+function datosJoyeria(f) {
+  const datos = {};
+  for (const [clave, tipo] of CAMPOS_JOYERIA) {
+    if (!Object.prototype.hasOwnProperty.call(f, clave)) continue;
+    const texto = String(f[clave] === undefined || f[clave] === null ? '' : f[clave]).trim();
+    if (texto === '') { datos[clave] = undefined; continue; }
+    if (tipo === 'numero') {
+      const n = Number(texto.replace(',', '.'));
+      if (!Number.isFinite(n) || n <= 0) return { ok: false, campo: clave };
+      datos[clave] = n;
+    } else datos[clave] = texto;
+  }
+  return { ok: true, datos };
+}
+
+/**
  * Guarda un producto desde su formulario (L2107–2144). Los valores del formulario llegan como texto.
  * Corrección autorizada (auditoría de inventario, paso 1, dic-2026): al EDITAR se conservan los campos que el
  * formulario no maneja (p. ej. datos agregados después, como peso o quilataje). Antes el producto se armaba desde
@@ -234,6 +264,8 @@ export function compraDesdeGastos(p, { nombreNuevo, cantidad, costoUnitario, fec
 export function guardarProducto(anterior, f, { hoy, ahora, nuevoId }) {
   const nombre = String(f.nombre || '').trim();
   if (!nombre) return { ok: false, campo: 'nombre' };
+  const joyeria = datosJoyeria(f);
+  if (!joyeria.ok) return joyeria;
   const producto = {
     id: anterior ? anterior.id : nuevoId(),
     nombre,
@@ -247,9 +279,11 @@ export function guardarProducto(anterior, f, { hoy, ahora, nuevoId }) {
     stockMinimo: f.stockMinimo === '' ? '' : Number(f.stockMinimo),
     sinAlerta: !!f.sinAlerta,
   };
+  // Datos de joyería escritos en el formulario (los vaciados a propósito no se guardan).
+  for (const [clave, dato] of Object.entries(joyeria.datos)) if (dato !== undefined) producto[clave] = dato;
   // Campos que el formulario no maneja: se copian del producto anterior al final, sin tocar los del formulario
   // (así el registro queda idéntico al de siempre cuando el producto no tiene campos adicionales).
-  if (anterior) for (const [clave, dato] of Object.entries(anterior)) if (!(clave in producto)) producto[clave] = dato;
+  if (anterior) for (const [clave, dato] of Object.entries(anterior)) if (!(clave in producto) && !(clave in joyeria.datos)) producto[clave] = dato;
   let movimiento = null;
   if (anterior) {
     const stockOriginal = (anterior.stock !== '' && anterior.stock !== null) ? Number(anterior.stock) : null;
