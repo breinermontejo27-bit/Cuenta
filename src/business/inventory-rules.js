@@ -225,6 +225,10 @@ export function compraDesdeGastos(p, { nombreNuevo, cantidad, costoUnitario, fec
 
 /**
  * Guarda un producto desde su formulario (L2107–2144). Los valores del formulario llegan como texto.
+ * Corrección autorizada (auditoría de inventario, paso 1, dic-2026): al EDITAR se conservan los campos que el
+ * formulario no maneja (p. ej. datos agregados después, como peso o quilataje). Antes el producto se armaba desde
+ * cero y esos campos se perdían, igual que en la versión original. Los campos del formulario siguen reemplazando a
+ * los anteriores, también cuando se vacían a propósito (foto, categoría, unidades, aviso…).
  * @returns {{ ok: false, campo: 'nombre' } | { ok: true, producto: Object, movimiento: Object|null }}
  */
 export function guardarProducto(anterior, f, { hoy, ahora, nuevoId }) {
@@ -243,6 +247,9 @@ export function guardarProducto(anterior, f, { hoy, ahora, nuevoId }) {
     stockMinimo: f.stockMinimo === '' ? '' : Number(f.stockMinimo),
     sinAlerta: !!f.sinAlerta,
   };
+  // Campos que el formulario no maneja: se copian del producto anterior al final, sin tocar los del formulario
+  // (así el registro queda idéntico al de siempre cuando el producto no tiene campos adicionales).
+  if (anterior) for (const [clave, dato] of Object.entries(anterior)) if (!(clave in producto)) producto[clave] = dato;
   let movimiento = null;
   if (anterior) {
     const stockOriginal = (anterior.stock !== '' && anterior.stock !== null) ? Number(anterior.stock) : null;
