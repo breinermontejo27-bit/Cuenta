@@ -7,7 +7,7 @@
 //   sumaPendiente()             → pedidos/encargos en lista, detalle, abono, cancelación y flujo: suma sin descuento ni impuesto
 
 import { num, sumar, limitar } from './numbers.js';
-import { cantidadesNecesarias, descontarStock, tieneControlStock } from './inventory-rules.js';
+import { cantidadesNecesarias, descontarStock, tieneControlStock, fichaDeProducto } from './inventory-rules.js';
 import { texto, compararTexto, contiene } from './text.js';
 
 /** Nombre de cada tipo de pendiente en los textos. */
@@ -220,7 +220,11 @@ export function faltanteParaEntregar(p, inventario) {
 export function entregarPendiente(p, opciones, { inventario, clientes, impuestoPct, hoy, ahora, nuevoId }) {
   const faltante = faltanteParaEntregar(p, inventario);
   if (faltante) return { ok: false, faltante };
-  const items = (p.items || []).map((it) => ({ productoId: it.productoId, nombre: it.nombre, precio: num(it.precio), cantidad: num(it.cantidad), caracteristicas: it.caracteristicas || '', foto: it.foto || '', materiales: it.materiales || [] }));
+  // Ficha técnica: al entregar (momento de la venta) las joyas guardan la copia de sus características.
+  const items = (p.items || []).map((it) => {
+    const ficha = fichaDeProducto(inventario.find((x) => x.id === it.productoId));
+    return { productoId: it.productoId, nombre: it.nombre, precio: num(it.precio), cantidad: num(it.cantidad), caracteristicas: it.caracteristicas || '', foto: it.foto || '', materiales: it.materiales || [], ...(ficha ? { joya: ficha } : {}) };
+  });
   const sumaItems = items.reduce((s, it) => s + it.precio * it.cantidad, 0);
   const descPct = limitar(num(p.descuentoPct), 0, 100);
   const descMonto = sumaItems * descPct / 100;

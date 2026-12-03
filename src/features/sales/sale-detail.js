@@ -13,6 +13,7 @@ import { operar } from '../../ui/operar.js';
 import { generarFactura } from '../../operations/invoices.js';
 import { anularVenta } from '../../operations/sales.js';
 import { unidadesVendidas } from '../../business/sales-rules.js';
+import { piezasConFicha } from '../../business/invoicing.js';
 import { abonadoVenta, saldoVenta } from '../../business/payments.js';
 import { insignia } from '../../ui/components/list.js';
 
@@ -49,6 +50,7 @@ export function abrirDetalleVenta(id) {
         ['Total', dinero(v.total), 'fuerte total'],
       ])}
       ${v.gananciaEstimada !== undefined ? seccion('Ganancia de esta venta', tarjetaLineas([['Ganancia', dinero(v.gananciaEstimada), 'fuerte', v.gananciaEstimada >= 0 ? 'pos' : 'neg']])) : ''}
+      ${piezasConFicha(v).length ? botonTexto('Ficha técnica y garantía', 'ficha') : ''}
       ${botonTexto('Anular venta', 'anular', true)}`,
     pie: acciones([{ texto: 'Cerrar', accion: 'cerrar-detalle' }, { texto: 'Generar factura', accion: 'factura', tipo: 'primario' }]),
   });
@@ -60,6 +62,8 @@ export function abrirDetalleVenta(id) {
     if (r.ok) { await capa.cerrar(); notificar('Factura generada.', { tipo: 'exito' }); pedirHoja('factura:ver', { ventaId: v.id }); }
   });
   el.querySelector('[data-accion="anular"]').addEventListener('click', () => confirmarAnulacion(v.id));
+  const ficha = el.querySelector('[data-accion="ficha"]');
+  if (ficha) ficha.addEventListener('click', () => pedirHoja('ficha:abrir', { ventaId: v.id }));
 }
 
 /** Confirmar y anular una venta (L3633–3671). Hoja con nombre 'venta:anular' (también la pide Facturas). */

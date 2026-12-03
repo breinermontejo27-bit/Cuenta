@@ -133,7 +133,8 @@ export function construirVenta({ cliente, carrito, descuento, impuestoPct, notas
     id: nuevoId(), folio: null, creadoTs: ahora,
     clienteId: cliente.id, clienteNombre: cliente.nombre,
     clienteDireccion: cliente.direccion || '', clienteTelefono: cliente.telefono || '', clienteEmail: cliente.email || '',
-    items: carrito.map((it) => ({ productoId: it.productoId, nombre: it.nombre, precio: it.precioUnit, cantidad: it.cantidad, caracteristicas: it.caracteristicas || '', foto: it.foto || '', materiales: it.materiales || [] })),
+    // `joya`: copia de las características técnicas al momento de la venta (solo productos marcados como joya).
+    items: carrito.map((it) => ({ productoId: it.productoId, nombre: it.nombre, precio: it.precioUnit, cantidad: it.cantidad, caracteristicas: it.caracteristicas || '', foto: it.foto || '', materiales: it.materiales || [], ...(it.joya ? { joya: it.joya } : {}) })),
     sumaItems: tot.suma, descuentoTipo: descuento.tipo, descuentoPct: tot.descuentoPct, descuentoMonto: tot.descuentoMonto,
     subtotal: tot.subtotal, impuesto: tot.impuesto, total: tot.total,
     costoTotal: costoCarrito(carrito), gananciaEstimada: gananciaVenta(carrito, tot),

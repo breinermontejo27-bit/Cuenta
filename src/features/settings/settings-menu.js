@@ -13,15 +13,17 @@ import { abrirFactura } from './invoice-section.js';
 import { abrirProductos, abrirMoneda } from './products-section.js';
 import { abrirBloqueo, resumenBloqueo } from './lock-section.js';
 import { abrirMigracion, hayMigracion } from './migration-section.js';
+import { abrirGarantia } from './warranty-section.js';
 
 let pintarResumenBloqueo = () => {};
-const ABRIR = { migracion: abrirMigracion, bloqueo: () => abrirBloqueo(() => pintarResumenBloqueo()), negocio: abrirNegocio, factura: abrirFactura, productos: abrirProductos, moneda: abrirMoneda, respaldo: abrirRespaldo, creditos: () => pedirHoja('creditos:lista', {}) };
+const ABRIR = { migracion: abrirMigracion, bloqueo: () => abrirBloqueo(() => pintarResumenBloqueo()), negocio: abrirNegocio, factura: abrirFactura, garantia: abrirGarantia, productos: abrirProductos, moneda: abrirMoneda, respaldo: abrirRespaldo, creditos: () => pedirHoja('creditos:lista', {}) };
 
 function secciones(aj) {
   return [
     { id: 'negocio', icono: 'clientes', titulo: 'Negocio', resumen: (aj.nombre || 'Mi negocio') + (aj.fotoPerfil ? ' · con foto' : '') },
     { id: 'creditos', icono: 'caja', titulo: 'Créditos', resumen: totalPorCobrar(coleccion('ventas')) > 0 ? `Por cobrar ${dinero(totalPorCobrar(coleccion('ventas')))}` : 'Sin deudas pendientes' },
     { id: 'factura', icono: 'facturas', titulo: 'Factura', resumen: aj.facturaTitulo || 'FACTURA' },
+    { id: 'garantia', icono: 'facturas', titulo: 'Garantía', resumen: aj.garantiaPlazo ? `Ficha técnica · ${aj.garantiaPlazo}` : 'Textos de la ficha técnica de joyería' },
     { id: 'productos', icono: 'inventario', titulo: 'Productos', resumen: `Poco stock desde ${aj.stockMinimo} unid.` + (aj.margenDefault ? ` · Ganancia por defecto ${aj.margenDefault}%` : '') },
     { id: 'moneda', icono: 'gastos', titulo: 'Moneda e impuestos', resumen: `${aj.moneda} · Impuesto ${aj.impuesto}%` },
     { id: 'respaldo', icono: 'compartir', titulo: 'Respaldo', resumen: 'Descargar o restaurar tus datos' },
