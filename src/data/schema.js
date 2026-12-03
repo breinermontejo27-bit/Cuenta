@@ -13,7 +13,7 @@ export { COLECCIONES };
 // Campos de imagen por colección (rutas dentro del registro). Se guardan aparte, en el almacén "archivos".
 export const CAMPOS_IMAGEN = {
   inventario: [['foto']],
-  ventas: [['items', '*', 'foto']],
+  ventas: [['items', '*', 'foto'], ['items', '*', 'joya', 'foto']],
   pedidos: [['items', '*', 'foto']],
   ajustes: [['logo'], ['fotoPerfil'], ['firmaImg']],
 };
@@ -43,9 +43,17 @@ export function esImagen(v) {
 
 const ABONO = { id: 'texto', fecha: 'fecha', monto: 'numero', metodo: 'textoONulo', nota: 'texto' };
 const MATERIAL = { productoId: 'textoONulo', nombre: 'texto', cantidad: 'numero' };
+// Características técnicas de una joya: en el producto (con esJoya) y, copiadas al vender, en el ítem de la venta.
+const JOYA = {
+  esJoya: 'booleano', tipoJoya: 'texto', tipoJoyaOtro: 'texto', material: 'texto', colorMetal: 'texto',
+  quilatajeDeclarado: 'texto', quilatajeVerificado: 'texto', leyDeclarada: 'texto', leyVerificada: 'texto',
+  peso: 'numero', longitud: 'numero', talla: 'texto', anchoMm: 'numero', altoMm: 'numero', diametroMm: 'numero',
+  tejido: 'texto', broche: 'texto', piedras: 'texto', observacionesTecnicas: 'texto',
+};
+const FICHA_JOYA = { ...JOYA, foto: 'imagen' };
 const ITEM = {
   productoId: 'textoONulo', nombre: 'texto', precio: 'numero', cantidad: 'numero', caracteristicas: 'texto',
-  foto: 'imagen', materiales: { lista: MATERIAL }, costo: 'numero',
+  foto: 'imagen', materiales: { lista: MATERIAL }, costo: 'numero', joya: { objeto: FICHA_JOYA },
 };
 
 export const FORMAS = {
@@ -54,6 +62,8 @@ export const FORMAS = {
     _requeridos: ['id', 'nombre'], id: 'texto', nombre: 'texto', categoria: 'texto', descripcion: 'texto',
     costo: 'numero', margen: 'numeroOVacio', precio: 'numeroOVacio', stock: 'numeroOVacio', foto: 'imagen',
     stockMinimo: 'numeroOVacio', sinAlerta: 'booleano',
+    // Características técnicas de joyería (opcionales; ficha técnica, dic-2026)
+    ...JOYA,
   },
   ventas: {
     _requeridos: ['id', 'clienteNombre', 'fecha', 'items'], id: 'texto', folio: 'numeroONulo', creadoTs: 'numero',
@@ -81,6 +91,8 @@ export const FORMAS = {
     stockMinimo: 'numeroOVacio', facturaTitulo: 'texto', facturaPie: 'texto', colorFactura: 'color', tengaTexto: 'texto', firmaImg: 'imagen',
     mostrarDireccion: 'booleano', mostrarTelefono: 'booleano', mostrarEmail: 'booleano', mostrarTenga: 'booleano', mostrarPagos: 'booleano',
     mostrarFirma: 'booleano', mostrarPie: 'booleano', mostrarFotos: 'booleano', mostrarSello: 'booleano',
+    // Garantía de la ficha técnica (la define el negocio; vacía por defecto)
+    garantiaPlazo: 'texto', garantiaCobertura: 'texto', garantiaExclusiones: 'texto', garantiaCuidados: 'texto', garantiaProcedimiento: 'texto',
   },
 };
 
@@ -96,7 +108,9 @@ function revisarObjeto(obj, forma, ruta, problemas) {
   for (const [campo, tipo] of Object.entries(forma)) {
     if (campo.startsWith('_') || obj[campo] === undefined) continue;
     const valor = obj[campo];
-    if (typeof tipo === 'object') {
+    if (typeof tipo === 'object' && tipo.objeto) {
+      revisarObjeto(valor, { _requeridos: [], ...tipo.objeto }, `${ruta}.${campo}`, problemas);
+    } else if (typeof tipo === 'object') {
       if (!Array.isArray(valor)) { problemas.push(`${ruta}.${campo}: debe ser una lista`); continue; }
       valor.forEach((el, i) => revisarObjeto(el, { _requeridos: [], ...tipo.lista }, `${ruta}.${campo}[${i}]`, problemas));
     } else if (!TIPOS[tipo](valor)) {

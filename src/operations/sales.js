@@ -4,7 +4,7 @@ import { coleccion, obtenerAjustes } from '../core/state.js';
 import { ErrorDeNegocio } from '../core/errors.js';
 import { guardarCambios } from '../data/database.js';
 import { construirVenta, unidadesDeVenta, anularVenta as reglaAnular } from '../business/sales-rules.js';
-import { descontarStock, disponible, mensajeSinStock, validarMateriales } from '../business/inventory-rules.js';
+import { descontarStock, disponible, mensajeSinStock, validarMateriales, fichaDeProducto } from '../business/inventory-rules.js';
 import { contexto } from './contexto.js';
 import { buscar } from './comun.js';
 
@@ -25,7 +25,10 @@ export async function registrarVenta({ clienteId, carrito, descuento, notas, med
   if (!carrito.length) throw new ErrorDeNegocio('Agrega productos primero.');
   verificarDisponible(carrito);
   const cliente = buscar('clientes', clienteId);
-  const venta = construirVenta({ cliente, carrito, descuento, impuestoPct: obtenerAjustes().impuesto, notas, medio, montos }, contexto());
+  // Ficha técnica: las joyas guardan en la venta una copia de sus características tal como están al vender.
+  const inv = coleccion('inventario');
+  const conFicha = carrito.map((it) => { const ficha = fichaDeProducto(inv.find((x) => x.id === it.productoId)); return ficha ? { ...it, joya: ficha } : it; });
+  const venta = construirVenta({ cliente, carrito: conFicha, descuento, impuestoPct: obtenerAjustes().impuesto, notas, medio, montos }, contexto());
   await guardarCambios({ colecciones: {
     ventas: [...coleccion('ventas'), venta],
     inventario: descontarStock(coleccion('inventario'), unidadesDeVenta(venta.items)),

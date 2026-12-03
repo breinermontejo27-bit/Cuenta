@@ -84,3 +84,33 @@ export function filtrarFacturas(ventas, termino) {
 export function ventasSinFactura(ventas) {
   return ventas.filter((v) => !v.folio).sort((a, b) => compararTexto(b.fecha, a.fecha) || (b.creadoTs || 0) - (a.creadoTs || 0));
 }
+
+// ---------------- Ficha técnica y constancia de garantía de joyería (dic-2026) ----------------
+
+/** Textos de garantía: [clave en ajustes, etiqueta, ejemplo]. Los define el negocio; vacíos por defecto. */
+export const CAMPOS_GARANTIA = Object.freeze([
+  ['garantiaPlazo', 'Plazo de garantía', 'Ej. 6 meses desde la fecha de compra'],
+  ['garantiaCobertura', 'Qué cubre', 'Escribe las condiciones que tu negocio ofrece'],
+  ['garantiaExclusiones', 'Qué no cubre (exclusiones)', 'Escribe lo que tu negocio no cubre'],
+  ['garantiaCuidados', 'Recomendaciones de cuidado', 'Ej. Evitar el contacto con perfumes y cloro'],
+  ['garantiaProcedimiento', 'Cómo solicitar atención', 'Ej. Presentar esta ficha y el comprobante en el local'],
+]);
+
+/** Piezas de una venta que tienen ficha técnica (copia guardada al vender), con su posición en la venta. */
+export function piezasConFicha(v) {
+  return (v.items || []).map((item, indice) => ({ item, indice })).filter((x) => x.item.joya && typeof x.item.joya === 'object');
+}
+
+/**
+ * Número de la ficha: único por venta y pieza, y siempre el mismo para la misma pieza (no consume contadores).
+ * Con factura usa su folio ("FT-0024-1"); sin factura, el final del identificador de la venta ("FT-K3X9QZ-1").
+ */
+export function numeroFicha(v, indice) {
+  const base = v.folio ? String(v.folio).padStart(4, '0') : String(v.id || '').slice(-6).toUpperCase();
+  return `FT-${base}-${indice + 1}`;
+}
+
+/** Garantía para la ficha: los textos escritos (sin los vacíos), como [etiqueta, texto]. */
+export function lineasGarantia(garantia) {
+  return CAMPOS_GARANTIA.map(([clave, etiqueta]) => [etiqueta, String((garantia && garantia[clave]) || '').trim()]).filter(([, t]) => t);
+}
