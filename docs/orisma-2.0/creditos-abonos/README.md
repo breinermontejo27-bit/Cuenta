@@ -28,6 +28,8 @@
    - el abono queda marcado con la fecha de la corrección ("Corregido el …");
    - el saldo, la caja del día del abono, el flujo y "por cobrar" se recalculan solos con el monto correcto;
    - **solo para ventas a crédito.** Los pagos de ventas de contado no se pueden corregir aquí.
+   - Si un abono equivocado dejó la venta como **pagada**, el detalle de la venta y la factura muestran
+     **"Ver o corregir abonos"**, para llegar a los abonos y corregirlos.
 
 ## Archivos
 - `src/business/payments.js`: `puedeCorregirAbonos`, `corregirAbono` y `eliminarAbono` (nuevas). `abonarVenta` no
@@ -39,7 +41,7 @@
 - `src/features/credits/credits-view.js`: botones de la deuda del cliente.
 - `src/features/sales/sale-detail.js` y `src/features/invoices/invoice-view.js`: el botón "Registrar abono".
 - `styles/components.css`: dos reglas pequeñas.
-- Pruebas nuevas: `tests/business/creditos.test.js` (6) y `tests/e2e/creditos.e2e.cjs` (15).
+- Pruebas nuevas: `tests/business/creditos.test.js` (6) y `tests/e2e/creditos.e2e.cjs` (16).
 - Versión y lista de precarga.
 
 **No cambian:** la regla de abonar, la de liquidar, los cálculos de caja, flujo o ganancia, ni otros módulos.
@@ -61,7 +63,7 @@
 | Contable | 16/16 |
 | Inventario | 8/8 |
 | Ficha | 18/18 |
-| **Créditos (nueva)** | **15/15** |
+| **Créditos (nueva)** | **16/16** |
 
 Entre los casos nuevos está **el caso del dueño**: un abono completo registrado por error se corrige a parcial, el
 saldo vuelve y la caja del día queda con el monto correcto.

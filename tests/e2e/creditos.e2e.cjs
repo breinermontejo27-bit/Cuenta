@@ -155,7 +155,19 @@ const DATOS = {
     await p.click(`${ULT} [data-accion="abonar"]`); await p.waitForSelector(`${ULT} #ab_monto`);
     await p.fill(`${ULT} #ab_monto`, '50000'); await p.click(`${ULT} [data-accion="guardar"]`); await p.waitForTimeout(400);
     afirmar(await saldo('v2') === 0 && (await p.textContent(`${ULT} .hoja-cabecera`)).includes('Factura'), 'no volvió a la factura');
-    afirmar(await p.locator(`${ULT} [data-accion="abonar"]`).count() === 0, 'una factura pagada sigue ofreciendo abono');
+    afirmar((await p.textContent(`${ULT} [data-accion="abonar"]`)).includes('Ver o corregir abonos'), 'una factura pagada no deja corregir sus abonos');
+    await cerrar();
+  });
+  await caso('C12b · venta a crédito ya pagada por un abono equivocado: el detalle ofrece "Ver o corregir abonos" y se corrige', async () => {
+    await hoja('credito:abono', { ventaId: 'v1' }); await p.click(`${ULT} [data-accion="saldo-completo"]`); await p.click(`${ULT} [data-accion="guardar"]`); await p.waitForTimeout(400); await cerrar();
+    afirmar(await saldo('v1') === 0, 'no quedó pagada');
+    await hoja('venta:ver', { ventaId: 'v1' });
+    afirmar((await p.textContent(`${ULT} [data-accion="abonar"]`)).includes('Ver o corregir abonos'), 'el detalle de una venta pagada no da acceso a sus abonos');
+    await p.click(`${ULT} [data-accion="abonar"]`); await p.waitForSelector(`${ULT} .fila[data-abono]`);
+    const id = (await venta('v1')).abonos.at(-1).id;
+    await p.click(`${ULT} .fila[data-abono="${id}"]`); await p.waitForSelector(`${ULT} #ca_monto`);
+    await p.fill(`${ULT} #ca_monto`, '10000'); await p.click(`${ULT} [data-accion="guardar"]`); await p.waitForTimeout(400);
+    afirmar(await saldo('v1') === 50000, 'saldo: ' + await saldo('v1'));
     await cerrar();
   });
   await caso('C13 · venta de contado: sin botón de abono y sus pagos no se pueden corregir', async () => {

@@ -30,7 +30,8 @@ function abrirDocumento(v, { esFactura }) {
   const capa = abrirHoja({
     titulo: esFactura ? `Factura ${numeroDocumento(v.folio)}` : `Comprobante ${numeroDocumento(v.folio)}`,
     cuerpo: html`
-      ${esFactura && saldoVenta(v) > 0 ? html`<button type="button" class="btn btn-primario btn-bloque" data-accion="abonar">Registrar abono · debe ${dinero(saldoVenta(v))}</button>` : ''}
+      ${esFactura && saldoVenta(v) > 0 ? html`<button type="button" class="btn btn-primario btn-bloque" data-accion="abonar">Registrar abono · debe ${dinero(saldoVenta(v))}</button>`
+        : esFactura && v.fiado && (v.abonos || []).length ? html`<button type="button" class="btn btn-secundario btn-bloque" data-accion="abonar">Ver o corregir abonos</button>` : ''}
       <div id="zonaImpresion" class="visor-doc"><div class="escala-doc">${documento(v)}</div></div>
       <div class="acciones-doc">${botonTexto('Ver a tamaño real', 'ampliar')}</div>
       ${esFactura ? html`<div class="acciones-texto">${piezasConFicha(v).length ? botonTexto('Ficha técnica y garantía', 'ficha') : ''}${botonTexto('Editar datos de la factura', 'editar')}${botonTexto('Anular factura', 'anular', true)}</div>` : ''}`,
