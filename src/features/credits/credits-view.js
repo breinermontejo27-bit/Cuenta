@@ -45,16 +45,25 @@ export function abrirDeudaCliente(clienteId, alVolver) {
     titulo: c.nombre,
     paso: pendientes.length ? `Debe en total ${dinero(deuda)}` : 'Sin deudas pendientes',
     cuerpo: pendientes.length ? html`
-      ${lista(pendientes.map((v) => fila({ datos: { venta: v.id }, titulo: `${fecha(v.fecha)} · ${v.folio ? folio(v.folio) : 'Sin factura'}`, sub: `Abonado ${dinero(abonadoVenta(v))} de ${dinero(v.total)}`, valor: dinero(saldoVenta(v)), valorClase: 'neg' })))}
-      ${nota('Toca una venta para abonar.')}
+      ${lista(pendientes.map((v) => fila({ datos: { venta: v.id }, titulo: `${fecha(v.fecha)} · ${v.folio ? folio(v.folio) : 'Sin factura'}`, sub: `Abonado ${dinero(abonadoVenta(v))} de ${dinero(v.total)}`, sub2: 'Abonar o corregir abonos ›', sub2Clase: 'enlace', valor: dinero(saldoVenta(v)), valorClase: 'neg' })))}
+      ${nota(pendientes.length > 1 ? 'Para un abono parcial, toca la venta a la que te pagan. "Liquidar deuda" paga todo lo que debe.' : 'Para un abono parcial usa "Registrar abono". "Liquidar deuda" paga todo lo que debe.')}
       ${botonTexto('Enviar recordatorio por WhatsApp', 'whatsapp')}
       <div data-zona="liquidar"></div>` : nota('Este cliente no tiene deudas pendientes.'),
-    pie: acciones(pendientes.length ? [{ texto: 'Volver', accion: 'volver' }, { texto: 'Liquidar deuda', accion: 'liquidar', tipo: 'primario' }] : [{ texto: 'Volver', accion: 'volver' }]),
+    // Créditos (dic-2026): el abono parcial es la acción principal; liquidar toda la deuda queda como opción aparte.
+    pie: pendientes.length
+      ? html`<div class="acciones-er">${acciones([{ texto: 'Volver', accion: 'volver' }, { texto: 'Liquidar deuda', accion: 'liquidar' }, { texto: 'Registrar abono', accion: 'abonar', tipo: 'primario' }])}</div>`
+      : acciones([{ texto: 'Volver', accion: 'volver' }]),
     alAtras: alVolver ? volver : null,
   });
   const el = capa.elemento;
   el.querySelector('[data-accion="volver"]').addEventListener('click', volver);
   alTocarFila(el, 'venta', async (ventaId) => { await capa.cerrar(); abrirAbono(ventaId, () => abrirDeudaCliente(clienteId, alVolver)); });
+  const abonar = el.querySelector('[data-accion="abonar"]');
+  if (abonar) abonar.addEventListener('click', async () => {
+    if (pendientes.length === 1) { await capa.cerrar(); abrirAbono(pendientes[0].id, () => abrirDeudaCliente(clienteId, alVolver)); return; }
+    el.querySelector('.fila[data-venta]').scrollIntoView({ block: 'nearest' });
+    notificar('Toca la venta a la que te están pagando para registrar el abono.');
+  });
   const wa = el.querySelector('[data-accion="whatsapp"]');
   if (wa) wa.addEventListener('click', () => abrirWhatsApp(c.telefono, `Hola ${c.nombre}, tienes un saldo pendiente de ${dinero(deuda)} en ${obtenerAjustes().nombre}. ¡Gracias!`));
   const liq = el.querySelector('[data-accion="liquidar"]');

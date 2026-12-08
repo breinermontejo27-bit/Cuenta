@@ -9,6 +9,7 @@ import { abrirHoja } from '../../ui/overlays/sheet.js';
 import { notificar } from '../../ui/notifications/toast.js';
 import { acciones, botonTexto } from '../../ui/components/fields.js';
 import { textoCompartirFactura, piezasConFicha } from '../../business/invoicing.js';
+import { saldoVenta } from '../../business/payments.js';
 import { crearPdf, compartirArchivo } from '../../services/pdf.js';
 import { descargar } from '../../services/export.js';
 import { abrirWhatsApp } from '../../services/whatsapp.js';
@@ -29,6 +30,7 @@ function abrirDocumento(v, { esFactura }) {
   const capa = abrirHoja({
     titulo: esFactura ? `Factura ${numeroDocumento(v.folio)}` : `Comprobante ${numeroDocumento(v.folio)}`,
     cuerpo: html`
+      ${esFactura && saldoVenta(v) > 0 ? html`<button type="button" class="btn btn-primario btn-bloque" data-accion="abonar">Registrar abono · debe ${dinero(saldoVenta(v))}</button>` : ''}
       <div id="zonaImpresion" class="visor-doc"><div class="escala-doc">${documento(v)}</div></div>
       <div class="acciones-doc">${botonTexto('Ver a tamaño real', 'ampliar')}</div>
       ${esFactura ? html`<div class="acciones-texto">${piezasConFicha(v).length ? botonTexto('Ficha técnica y garantía', 'ficha') : ''}${botonTexto('Editar datos de la factura', 'editar')}${botonTexto('Anular factura', 'anular', true)}</div>` : ''}`,
@@ -41,6 +43,8 @@ function abrirDocumento(v, { esFactura }) {
   el.querySelector('[data-accion="pdf"]').addEventListener('click', (e) => compartirPdf(v, e.currentTarget));
   const editar = el.querySelector('[data-accion="editar"]');
   if (editar) editar.addEventListener('click', async () => { await capa.cerrar(); abrirEdicionFactura(v.id, () => verFactura(v.id)); });
+  const abonar = el.querySelector('[data-accion="abonar"]');
+  if (abonar) abonar.addEventListener('click', async () => { await capa.cerrar(); pedirHoja('credito:abono', { ventaId: v.id, alVolver: () => verFactura(v.id) }); });
   const ficha = el.querySelector('[data-accion="ficha"]');
   if (ficha) ficha.addEventListener('click', () => pedirHoja('ficha:abrir', { ventaId: v.id }));
   const anular = el.querySelector('[data-accion="anular"]');

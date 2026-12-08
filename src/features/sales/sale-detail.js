@@ -41,6 +41,7 @@ export function abrirDetalleVenta(id) {
     paso: `${fecha(v.fecha)} · Sin factura generada`,
     cuerpo: html`
       ${cabeceraVenta(v)}
+      ${saldoVenta(v) > 0 ? html`<button type="button" class="btn btn-primario btn-bloque" data-accion="abonar">Registrar abono</button>` : ''}
       ${tarjetaLineas((v.items || []).map((it) => [html`<span class="linea-titulo">${it.cantidad} × ${it.nombre}</span><span class="linea-sub">${dinero(it.precio)} c/u</span>`, dinero(it.precio * it.cantidad)]))}
       ${v.notas ? html`<p class="nota"><strong>Notas:</strong> ${v.notas}</p>` : ''}
       ${tarjetaLineas([
@@ -62,6 +63,8 @@ export function abrirDetalleVenta(id) {
     if (r.ok) { await capa.cerrar(); notificar('Factura generada.', { tipo: 'exito' }); pedirHoja('factura:ver', { ventaId: v.id }); }
   });
   el.querySelector('[data-accion="anular"]').addEventListener('click', () => confirmarAnulacion(v.id));
+  const abonar = el.querySelector('[data-accion="abonar"]');
+  if (abonar) abonar.addEventListener('click', async () => { await capa.cerrar(); pedirHoja('credito:abono', { ventaId: v.id, alVolver: () => abrirDetalleVenta(v.id) }); });
   const ficha = el.querySelector('[data-accion="ficha"]');
   if (ficha) ficha.addEventListener('click', () => pedirHoja('ficha:abrir', { ventaId: v.id }));
 }
