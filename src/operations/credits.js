@@ -2,7 +2,8 @@
 
 import { coleccion } from '../core/state.js';
 import { guardarCambios } from '../data/database.js';
-import { abonarVenta as reglaAbonar, liquidarDeuda as reglaLiquidar } from '../business/payments.js';
+import { abonarVenta as reglaAbonar, liquidarDeuda as reglaLiquidar, corregirAbono as reglaCorregir, eliminarAbono as reglaEliminar } from '../business/payments.js';
+import { ErrorDeValidacion, ErrorDeNegocio } from '../core/errors.js';
 import { contexto } from './contexto.js';
 import { exigir, buscar, reemplazar } from './comun.js';
 
@@ -15,4 +16,27 @@ export async function abonarVenta(ventaId, formulario) {
 
 export async function liquidarDeuda(clienteId, metodo) {
   await guardarCambios({ colecciones: { ventas: reglaLiquidar(coleccion('ventas'), clienteId, metodo, contexto()) } });
+}
+
+/**
+ * Corrige un abono registrado (monto, fecha, nota, medio). `formatoDinero` arma el mensaje cuando el monto pasa
+ * de lo que falta por pagar.
+ */
+export async function corregirAbono(ventaId, abonoId, formulario, formatoDinero = String) {
+  const r = reglaCorregir(buscar('ventas', ventaId), abonoId, formulario, contexto());
+  if (!r.ok) {
+    if (r.error === 'monto') throw new ErrorDeValidacion('El monto debe ser mayor que 0.', 'monto');
+    if (r.error === 'mayor-que-saldo') throw new ErrorDeValidacion(`El abono no puede ser mayor que lo que falta por pagar (${formatoDinero(r.maximo)}).`, 'monto');
+    throw new ErrorDeNegocio('Ese abono ya no existe o la venta no es a crédito.');
+  }
+  await guardarCambios({ colecciones: { ventas: reemplazar(coleccion('ventas'), r.venta) } });
+  return r.venta;
+}
+
+/** Elimina un abono registrado por error. */
+export async function eliminarAbono(ventaId, abonoId) {
+  const r = reglaEliminar(buscar('ventas', ventaId), abonoId);
+  if (!r.ok) throw new ErrorDeNegocio('Ese abono ya no existe o la venta no es a crédito.');
+  await guardarCambios({ colecciones: { ventas: reemplazar(coleccion('ventas'), r.venta) } });
+  return r.venta;
 }

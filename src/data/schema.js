@@ -41,7 +41,7 @@ export function esImagen(v) {
   return typeof v === 'string' && (IMAGEN_DATOS.test(v) || /^archivo:img-[0-9a-f]{16,64}$/.test(v));
 }
 
-const ABONO = { id: 'texto', fecha: 'fecha', monto: 'numero', metodo: 'textoONulo', nota: 'texto' };
+const ABONO = { id: 'texto', fecha: 'fecha', monto: 'numero', metodo: 'textoONulo', nota: 'texto', corregido: 'fecha' };
 const MATERIAL = { productoId: 'textoONulo', nombre: 'texto', cantidad: 'numero' };
 // Características técnicas de una joya: en el producto (con esJoya) y, copiadas al vender, en el ítem de la venta.
 const JOYA = {
