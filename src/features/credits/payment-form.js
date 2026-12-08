@@ -1,24 +1,32 @@
 // Abono a una venta a crédito (RC-04): monto (se limita al saldo), fecha, nota y medio.
+// Créditos (dic-2026): el monto empieza VACÍO (antes venía lleno con el saldo y era fácil registrar un pago completo
+// por error); "Usar el saldo completo" lo llena a propósito. Los abonos de una venta a crédito se pueden corregir o
+// eliminar tocándolos.
 
 import { coleccion } from '../../core/state.js';
 import { hoy } from '../../core/clock.js';
 import { html } from '../../ui/html.js';
 import { dinero, fecha, folio, etiquetaMedio } from '../../ui/format.js';
 import { abrirHoja } from '../../ui/overlays/sheet.js';
+import { confirmar } from '../../ui/overlays/dialog.js';
 import { notificar } from '../../ui/notifications/toast.js';
-import { campo, filaCampos, valor, acciones } from '../../ui/components/fields.js';
+import { campo, filaCampos, valor, acciones, botonTexto } from '../../ui/components/fields.js';
 import { segmentos, conectarSegmentos } from '../../ui/components/segmented.js';
 import { seccion, tarjetaLineas, nota } from '../../ui/components/cards.js';
+import { fila, lista, alTocarFila } from '../../ui/components/list.js';
 import { operar } from '../../ui/operar.js';
-import { abonarVenta } from '../../operations/credits.js';
-import { saldoVenta, abonadoVenta } from '../../business/payments.js';
+import { abonarVenta, corregirAbono, eliminarAbono } from '../../operations/credits.js';
+import { saldoVenta, abonadoVenta, puedeCorregirAbonos } from '../../business/payments.js';
 import { compararTexto } from '../../business/text.js';
+
+const textoAbono = (a) => `${fecha(a.fecha)}${etiquetaMedio(a.metodo) ? ' · ' + etiquetaMedio(a.metodo) : ''}`;
 
 export function abrirAbono(ventaId, alVolver) {
   const v = coleccion('ventas').find((x) => x.id === ventaId);
   if (!v) return;
   const saldo = saldoVenta(v);
   const abonos = (v.abonos || []).slice().sort((a, b) => compararTexto(b.fecha, a.fecha));
+  const corregibles = puedeCorregirAbonos(v);
   const volver = async () => { await capa.cerrar(); if (alVolver) alVolver(); };
   const capa = abrirHoja({
     titulo: 'Registrar abono',
@@ -26,20 +34,71 @@ export function abrirAbono(ventaId, alVolver) {
     cuerpo: html`
       ${tarjetaLineas([['Total de la venta', dinero(v.total)], ['Abonado', dinero(abonadoVenta(v)), '', 'pos'], ['Saldo pendiente', dinero(saldo), 'fuerte', saldo > 0 ? 'neg' : 'pos']])}
       ${saldo > 0 ? html`
-        ${filaCampos(campo({ id: 'ab_monto', etiqueta: 'Monto', tipo: 'number', dinero: true, valor: saldo }), campo({ id: 'ab_fecha', etiqueta: 'Fecha', tipo: 'date', valor: hoy() }))}
+        ${filaCampos(
+          campo({ id: 'ab_monto', etiqueta: 'Monto que te pagan', tipo: 'number', dinero: true, valor: '', placeholder: 'Ej. 20000', ayuda: `Falta por pagar ${dinero(saldo)}.` }),
+          campo({ id: 'ab_fecha', etiqueta: 'Fecha', tipo: 'date', valor: hoy() }))}
+        ${botonTexto(`Usar el saldo completo (${dinero(saldo)})`, 'saldo-completo')}
         ${campo({ id: 'ab_nota', etiqueta: 'Nota (opcional)', placeholder: 'Ej. Nequi, transferencia, número de recibo' })}
         <div class="campo"><span class="etiqueta-campo">Medio de pago</span>${segmentos('medio', [['efectivo', 'Efectivo'], ['tarjeta', 'Tarjeta']], 'efectivo')}</div>`
         : nota('Esta venta ya está pagada por completo.')}
-      ${abonos.length ? seccion('Abonos registrados', tarjetaLineas(abonos.map((a) => [`${fecha(a.fecha)}${a.nota ? ' · ' + a.nota : ''}${etiquetaMedio(a.metodo) ? ' · ' + etiquetaMedio(a.metodo) : ''}`, dinero(a.monto)]))) : ''}`,
+      ${abonos.length ? seccion('Abonos registrados', corregibles
+        ? html`${lista(abonos.map((a) => fila({ datos: { abono: a.id }, titulo: textoAbono(a), sub: [a.nota, a.corregido ? `Corregido el ${fecha(a.corregido)}` : ''].filter(Boolean).join(' · ') || 'Toca para corregir o eliminar', valor: dinero(a.monto), valorClase: 'pos' })))}
+            ${nota('¿Registraste un abono con un valor equivocado? Tócalo para corregirlo o eliminarlo.')}`
+        : tarjetaLineas(abonos.map((a) => [`${textoAbono(a)}${a.nota ? ' · ' + a.nota : ''}`, dinero(a.monto)]))) : ''}`,
     pie: acciones(saldo > 0 ? [{ texto: 'Volver', accion: 'volver' }, { texto: 'Registrar abono', accion: 'guardar', tipo: 'primario' }] : [{ texto: 'Volver', accion: 'volver' }]),
     alAtras: alVolver ? volver : null,
   });
   const el = capa.elemento;
   el.querySelector('[data-accion="volver"]').addEventListener('click', volver);
   const medio = conectarSegmentos(el, 'medio');
+  const todo = el.querySelector('[data-accion="saldo-completo"]');
+  if (todo) todo.addEventListener('click', () => { const m = el.querySelector('#ab_monto'); m.value = String(saldo); m.focus(); });
   const guardar = el.querySelector('[data-accion="guardar"]');
   if (guardar) guardar.addEventListener('click', async () => {
     const r = await operar(el, guardar, () => abonarVenta(v.id, { monto: valor(el, 'ab_monto'), fecha: valor(el, 'ab_fecha'), nota: valor(el, 'ab_nota'), metodo: medio() || 'efectivo' }));
-    if (r.ok) { notificar('Abono registrado.', { tipo: 'exito' }); await volver(); }
+    if (r.ok) {
+      const quedan = saldoVenta(r.valor);
+      notificar(`Abono de ${dinero(r.valor.abonos[r.valor.abonos.length - 1].monto)} registrado. ${quedan > 0 ? `Saldo: ${dinero(quedan)}.` : 'Venta pagada por completo.'}`, { tipo: 'exito' });
+      await volver();
+    }
+  });
+  alTocarFila(el, 'abono', async (abonoId) => { await capa.cerrar(); abrirCorreccion(v.id, abonoId, () => abrirAbono(v.id, alVolver)); });
+}
+
+/** Corregir o eliminar un abono ya registrado (solo ventas a crédito). */
+export function abrirCorreccion(ventaId, abonoId, alVolver) {
+  const v = coleccion('ventas').find((x) => x.id === ventaId);
+  const a = v && (v.abonos || []).find((x) => x.id === abonoId);
+  if (!a) { if (alVolver) alVolver(); return; }
+  const maximo = saldoVenta(v) + Number(a.monto || 0);
+  const volver = async () => { await capa.cerrar(); if (alVolver) alVolver(); };
+  const capa = abrirHoja({
+    titulo: 'Corregir abono',
+    paso: `${v.clienteNombre} · ${v.folio ? folio(v.folio) + ' · ' : ''}${fecha(v.fecha)}`,
+    cuerpo: html`
+      ${tarjetaLineas([['Total de la venta', dinero(v.total)], ['Monto registrado', dinero(a.monto), 'fuerte'], ['Máximo para este abono', dinero(maximo)]])}
+      ${filaCampos(
+        campo({ id: 'ca_monto', etiqueta: 'Monto correcto', tipo: 'number', dinero: true, valor: a.monto, ayuda: `Hasta ${dinero(maximo)}.` }),
+        campo({ id: 'ca_fecha', etiqueta: 'Fecha', tipo: 'date', valor: a.fecha }))}
+      ${campo({ id: 'ca_nota', etiqueta: 'Nota (opcional)', valor: a.nota || '', placeholder: 'Ej. Nequi, transferencia, número de recibo' })}
+      <div class="campo"><span class="etiqueta-campo">Medio de pago</span>${segmentos('medio-ca', [['efectivo', 'Efectivo'], ['tarjeta', 'Tarjeta']], a.metodo === 'tarjeta' ? 'tarjeta' : 'efectivo')}</div>
+      ${nota('Al guardar, el saldo de la venta y la caja del día del abono se recalculan con el monto correcto.')}
+      ${botonTexto('Eliminar este abono', 'eliminar', true)}`,
+    pie: acciones([{ texto: 'Volver', accion: 'volver' }, { texto: 'Guardar corrección', accion: 'guardar', tipo: 'primario' }]),
+    alAtras: alVolver ? volver : null,
+  });
+  const el = capa.elemento;
+  el.querySelector('[data-accion="volver"]').addEventListener('click', volver);
+  const medio = conectarSegmentos(el, 'medio-ca');
+  const guardar = el.querySelector('[data-accion="guardar"]');
+  guardar.addEventListener('click', async () => {
+    const r = await operar(el, guardar, () => corregirAbono(v.id, a.id, { monto: valor(el, 'ca_monto'), fecha: valor(el, 'ca_fecha'), nota: valor(el, 'ca_nota'), metodo: medio() || 'efectivo' }, dinero));
+    if (r.ok) { const quedan = saldoVenta(r.valor); notificar(`Abono corregido. ${quedan > 0 ? `Saldo: ${dinero(quedan)}.` : 'Venta pagada por completo.'}`, { tipo: 'exito' }); await volver(); }
+  });
+  const borrar = el.querySelector('[data-accion="eliminar"]');
+  borrar.addEventListener('click', async () => {
+    if (!(await confirmar({ titulo: '¿Eliminar este abono?', mensaje: `Se quitará el abono de ${dinero(a.monto)} del ${fecha(a.fecha)} y el saldo de la venta subirá en ese valor.`, aceptar: 'Sí, eliminar', peligro: true }))) return;
+    const r = await operar(el, borrar, () => eliminarAbono(v.id, a.id));
+    if (r.ok) { notificar(`Abono eliminado. Saldo: ${dinero(saldoVenta(r.valor))}.`, { tipo: 'exito' }); await volver(); }
   });
 }

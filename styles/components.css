@@ -252,3 +252,7 @@ details.plegable > .nota { padding: 0 var(--e-4) var(--e-3); }
 /* Características técnicas de joyería en el formulario del producto (ficha técnica, dic-2026) */
 .seccion-tecnica { border: 1px solid var(--borde); border-radius: var(--r-md); padding: var(--e-3) var(--e-4) var(--e-2); margin-bottom: var(--e-3); background: var(--superficie); }
 .seccion-tecnica .seccion-titulo { margin-top: 0; }
+
+/* Créditos (dic-2026): acción de abonar visible en las filas de ventas con saldo */
+.fila-sub.enlace { color: var(--marca); font-weight: var(--peso-semi); }
+.cabecera-detalle + [data-accion="abonar"] { margin: calc(var(--e-2) * -1) 0 var(--e-4); }

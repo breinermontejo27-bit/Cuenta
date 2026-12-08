@@ -73,3 +73,35 @@ export function liquidarDeuda(ventas, clienteId, metodo, { hoy, nuevoId }) {
     return { ...x, abonos: [...(x.abonos || []), { id: nuevoId(), fecha: hoy, monto: saldo, nota: 'Liquidación', metodo }] };
   });
 }
+
+// ---------------- Corregir o eliminar un abono (créditos, dic-2026) ----------------
+
+/** Solo se corrigen abonos de ventas a crédito (las de contado no tienen saldo que corregir). */
+export function puedeCorregirAbonos(venta) {
+  return !!venta && venta.fiado === true;
+}
+
+/**
+ * Corrige un abono ya registrado: monto, fecha, nota y medio. El nuevo monto debe ser mayor que 0 y no puede
+ * pasar de lo que falta por pagar contando el monto anterior del mismo abono (máximo = saldo + monto anterior).
+ * Queda marcado con la fecha de la corrección (`corregido`). No cambia nada más de la venta.
+ * @returns {{ ok: true, venta: Object } | { ok: false, error: 'no-credito'|'no-existe'|'monto'|'mayor-que-saldo', maximo?: number }}
+ */
+export function corregirAbono(venta, abonoId, { monto, fecha, nota, metodo }, { hoy }) {
+  if (!puedeCorregirAbonos(venta)) return { ok: false, error: 'no-credito' };
+  const anterior = (venta.abonos || []).find((a) => a.id === abonoId);
+  if (!anterior) return { ok: false, error: 'no-existe' };
+  const nuevo = num(monto);
+  if (!(nuevo > 0)) return { ok: false, error: 'monto' };
+  const maximo = saldoVenta(venta) + num(anterior.monto);
+  if (nuevo > maximo + 1e-9) return { ok: false, error: 'mayor-que-saldo', maximo };
+  const corregido = { ...anterior, monto: nuevo, fecha: fecha || anterior.fecha, nota: String(nota || '').trim(), metodo: metodo || anterior.metodo, corregido: hoy };
+  return { ok: true, venta: { ...venta, abonos: venta.abonos.map((a) => (a.id === abonoId ? corregido : a)) } };
+}
+
+/** Elimina un abono registrado por error: el saldo de la venta vuelve a subir en ese monto. */
+export function eliminarAbono(venta, abonoId) {
+  if (!puedeCorregirAbonos(venta)) return { ok: false, error: 'no-credito' };
+  if (!(venta.abonos || []).some((a) => a.id === abonoId)) return { ok: false, error: 'no-existe' };
+  return { ok: true, venta: { ...venta, abonos: venta.abonos.filter((a) => a.id !== abonoId) } };
+}
