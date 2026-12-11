@@ -47,7 +47,7 @@ export function dibujarCaja(contenedor) {
     ${destacada({ etiqueta: `Cierre de caja · ${esDia ? fecha(fechaDia) : nombreMes(mes)}`, valor: dinero(C.neto), clase: C.neto < 0 ? 'neg' : 'pos', detalle: `${dinero(C.ingresos)} en ingresos · ${dinero(C.gastosTot)} en egresos` })}
     ${nota('Se calcula sola con tus ventas, abonos y gastos. No tienes que cerrar nada: siempre está al día.')}
     ${seccion('Ingresos', html`${cifras([{ etiqueta: 'Efectivo', valor: dinero(C.efectivo) }, { etiqueta: 'Tarjeta', valor: dinero(C.tarjeta) }])}${tarjetaLineas([['Total ingresos', dinero(C.ingresos), 'fuerte']])}${nota(`De los ingresos, ${dinero(C.abonosCred)} son abonos de créditos.`)}`)}
-    ${seccion('Egresos', tarjetaLineas([['Compras de inventario', dinero(C.compras)], ['Otros gastos', dinero(C.otros)], ['Total egresos', dinero(C.gastosTot), 'fuerte']]))}
+    ${seccion('Egresos', tarjetaLineas([['Compras de inventario', dinero(C.compras)], ['Otros gastos', dinero(C.otros)], C.devoluciones > 0 ? ['Devoluciones de anticipos', dinero(C.devoluciones)] : null, ['Total egresos', dinero(C.gastosTot), 'fuerte']]))}
     ${detalle}`);
   contenedor.querySelectorAll('[data-grupo="modo-caja"] button').forEach((b) => b.addEventListener('click', () => { escribirInterfaz('caja:modo', b.dataset.valor); dibujarCaja(contenedor); }));
   contenedor.querySelector('#caja_fecha').addEventListener('change', (e) => {

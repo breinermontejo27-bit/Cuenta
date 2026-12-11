@@ -28,7 +28,8 @@ export default {
   encabezado: () => ({ subtitulo: nombreMes(mesDe(hoy())) }),
   dibujar(contenedor, { busqueda }) {
     const todos = coleccion('gastos');
-    const items = filtrarGastos(todos, busqueda);
+    // Las devoluciones de anticipos de pedidos cancelados (dic-2026) no son gastos: se ven en Reportes › Caja.
+    const items = filtrarGastos(todos.filter((g) => g.tipo !== 'devolucion'), busqueda);
     if (!items.length) {
       montar(contenedor, estadoVacio(todos.length
         ? { icono: 'buscar', titulo: 'Sin resultados', texto: 'Prueba con otro término.' }
@@ -39,7 +40,7 @@ export default {
     // Resumen del mes con las mismas cifras de Reportes › Caja (gastos totales, compras y otros gastos).
     const mes = mesDe(hoy());
     const C = resumenCaja({ ventas: coleccion('ventas'), pedidos: coleccion('pedidos'), gastos: todos }, rangoMes(mes), hoy());
-    const resumen = busqueda ? '' : html`<div class="tarjeta resumen-lista"><div><div class="etq">Gastado este mes</div><div class="val">${dinero(C.gastosTot)}</div><div class="det">Compras de inventario ${dinero(C.compras)} · Otros gastos ${dinero(C.otros)}</div></div></div>`;
+    const resumen = busqueda ? '' : html`<div class="tarjeta resumen-lista"><div><div class="etq">Gastado este mes</div><div class="val">${dinero(C.gastosTot - C.devoluciones)}</div><div class="det">Compras de inventario ${dinero(C.compras)} · Otros gastos ${dinero(C.otros)}${C.devoluciones > 0 ? ` · Además, devoluciones de anticipos ${dinero(C.devoluciones)} (en Reportes › Caja)` : ''}</div></div></div>`;
     const grupos = [];
     for (const g of pag.visibles) {
       const m = mesDe(g.fecha);

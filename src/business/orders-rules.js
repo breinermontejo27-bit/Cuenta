@@ -1,10 +1,10 @@
 // Pendientes: pedidos, encargos y apartados (Etapa 1, Documento 2 §6: RP-01 … RP-17).
 //
-// ATENCIÓN · Total de un pendiente (D4-02, decisión 1 pendiente): la versión original lo calcula de TRES formas
-// según la pantalla. Se conservan las tres, con nombre propio, hasta que el dueño decida:
-//   totalFormularioPendiente()  → formulario y entrega: (suma − descuento %) × (1 + impuesto %)
-//   totalApartado()             → apartados en lista y detalle: suma × (1 + impuesto %), sin descuento
-//   sumaPendiente()             → pedidos/encargos en lista, detalle, abono, cancelación y flujo: suma sin descuento ni impuesto
+// Total de un pendiente (D4-02, decidido por el dueño en dic-2026): la versión original lo calculaba de tres formas
+// y el saldo de pedidos y encargos no tenía en cuenta el descuento, así que se podía cobrar más que el total real.
+// Ahora el saldo, los abonos, el detalle, la lista, el flujo y el comprobante usan totalPendiente(), que es el mismo
+// total de la venta al entregar: (suma − descuento %) × (1 + impuesto %).
+//   sumaPendiente() sigue siendo la suma de productos, sin descuento ni impuesto (solo informativa).
 
 import { num, sumar, limitar } from './numbers.js';
 import { cantidadesNecesarias, descontarStock, tieneControlStock, fichaDeProducto } from './inventory-rules.js';
@@ -23,9 +23,20 @@ export function sumaPendiente(p) {
   return sumar(p.items, (it) => num(it.precio) * num(it.cantidad));
 }
 
-/** RP-06 · Total de un apartado: suma × (1 + impuesto %), sin descuento (apartadoTotal, L1422; provisional). */
+/**
+ * Total real de un pendiente: (suma − descuento %) × (1 + impuesto %). Es el mismo total de la venta que se crea al
+ * entregar (entregarPendiente), así que los abonos nunca pueden pasar de lo que se va a cobrar.
+ */
+export function totalPendiente(p, impuestoPct = 0) {
+  const suma = sumaPendiente(p);
+  const base = suma - suma * limitar(num(p.descuentoPct), 0, 100) / 100;
+  // Redondeado a centavos: así se puede abonar exactamente el saldo que se muestra (sin residuos de decimales).
+  return Math.round((base + base * num(impuestoPct) / 100) * 100) / 100;
+}
+
+/** RP-06 · Total de un apartado (apartadoTotal, L1422). Ahora es totalPendiente: también aplica el descuento si lo hay. */
 export function totalApartado(p, impuestoPct) {
-  return sumaPendiente(p) * (1 + num(impuestoPct) / 100);
+  return totalPendiente(p, impuestoPct);
 }
 
 /** Total abonado según la lista de abonos (apartadoAbonado, L1426). */
@@ -83,9 +94,9 @@ export function agruparPendientes(pedidos, hoy, termino = '') {
   };
 }
 
-/** Saldo que muestra el detalle de un pedido/encargo: suma − anticipo (L1369; provisional, D4-02). */
-export function saldoDetallePendiente(p) {
-  return Math.max(0, sumaPendiente(p) - num(p.anticipo));
+/** Saldo de un pedido/encargo: total real (con descuento e impuesto) − lo abonado (L1369; D4-02 resuelto). */
+export function saldoDetallePendiente(p, impuestoPct = 0) {
+  return Math.max(0, totalPendiente(p, impuestoPct) - num(p.anticipo));
 }
 
 /** RP-10 · Costo de un pendiente: costo actual del producto, o el escrito si no está en inventario (costoPedido, L1145). */
@@ -168,11 +179,11 @@ export function pendienteDesdeAsistente({ tipo, cliente, carrito, fecha, anticip
 
 /**
  * RP-07 · Abono a un pedido o encargo (registrarAbonoPedido, L1306–1342). Si aún no tenía lista de abonos, el anticipo
- * pasa a ser el primero. El saldo se calcula con la suma sin descuento ni impuesto (provisional).
+ * pasa a ser el primero. El saldo se calcula con el total real (con descuento e impuesto): no se puede abonar más.
  * @returns {{ ok: false, error: 'monto'|'fecha'|'mayor-que-saldo', saldo } | { ok: true, pendiente }}
  */
-export function abonarPendiente(p, { monto, fecha, metodo }, { hoy, nuevoId }) {
-  const total = sumaPendiente(p);
+export function abonarPendiente(p, { monto, fecha, metodo }, { hoy, nuevoId, impuestoPct = 0 }) {
+  const total = totalPendiente(p, impuestoPct);
   const base = (p.abonos && p.abonos.length) ? p.abonos.slice()
     : (num(p.anticipo) > 0 ? [{ id: nuevoId(), fecha: p.fechaAnticipo || hoy, monto: Number(p.anticipo), metodo: 'efectivo', nota: 'Anticipo' }] : []);
   const saldo = Math.max(0, total - sumar(base, (a) => num(a.monto)));
@@ -271,7 +282,11 @@ export function entregarPendiente(p, opciones, { inventario, clientes, impuestoP
 // ---------------- Cancelación (RP-15) ----------------
 
 /**
- * RP-15 · Cancelar: lo abonado se devuelve como gasto "Devolución", uno por medio de pago (L1266–1297).
+ * RP-15 · Cancelar: lo abonado se devuelve, un registro por medio de pago (L1266–1297).
+ * Cambio autorizado por el dueño (dic-2026): la devolución se guarda con tipo 'devolucion' (antes 'general'). Sale de
+ * la caja el día de la cancelación, pero NO es un gasto operativo: no resta ganancia, porque el anticipo nunca contó
+ * como venta. Se guarda en la misma lista que los gastos (como las compras de inventario) para que la caja, el flujo
+ * y los movimientos del día la cuenten sin cambios; las pantallas de Gastos no la muestran como gasto.
  * @returns {{ pendiente, devoluciones: Array, porMedio: { efectivo, tarjeta }, total: number, sumaProductos: number }}
  */
 export function cancelarPendiente(p, { hoy, nuevoId }) {
@@ -281,7 +296,7 @@ export function cancelarPendiente(p, { hoy, nuevoId }) {
   const tipoTxt = NOMBRE_TIPO[p.tipo] || 'pedido';
   const devoluciones = [];
   ['efectivo', 'tarjeta'].forEach((m) => {
-    if (porMedio[m] > 0) devoluciones.push({ id: nuevoId(), tipo: 'general', metodo: m, descripcion: `Devolución por ${tipoTxt} cancelado · ${p.clienteNombre}`, monto: porMedio[m], fecha: hoy, categoria: 'Devolución' });
+    if (porMedio[m] > 0) devoluciones.push({ id: nuevoId(), tipo: 'devolucion', metodo: m, descripcion: `Devolución por ${tipoTxt} cancelado · ${p.clienteNombre}`, monto: porMedio[m], fecha: hoy, categoria: 'Devolución' });
   });
   return {
     pendiente: { ...p, estado: 'cancelado', canceladoFecha: hoy },

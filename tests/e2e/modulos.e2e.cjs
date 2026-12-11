@@ -214,12 +214,15 @@ const ESCENARIOS = [
       await n.llenar(p, 'pd_anticipo', 30000); await n.seg(p, 'pd-medio', 'tarjeta'); await n.llenar(p, 'pd_desc', 10); await n.llenar(p, 'pd_notas', 'Llamar'); await n.accion(p, 'guardar'); await n.sinHojas(p);
       const id1 = await p.evaluate(async () => (await import('./src/core/state.js')).coleccion('pedidos')[0].id);
       await n.filaLista(p, 'pendiente', id1); await n.accion(p, 'abonar'); await p.waitForSelector(`${ULT} #pa_monto`); await n.llenar(p, 'pa_monto', 20000); await n.accion(p, 'guardar');
-      await p.waitForSelector(`${ULT} [data-accion="entregar"]`); await n.accion(p, 'entregar'); await n.seg(p, 'medio-entrega', 'tarjeta'); await n.accion(p, 'entregar'); await n.sinHojas(p);
+      await p.waitForSelector(`${ULT} [data-accion="entregar"]`); await n.accion(p, 'entregar'); await n.seg(p, 'medio-entrega', 'tarjeta'); await n.accion(p, 'entregar');
+      // Desde dic-2026 la entrega ofrece la factura como una venta; "Listo, sin factura" equivale a la original.
+      await p.waitForSelector(`${ULT} [data-accion="listo"]`); await n.accion(p, 'listo'); await n.sinHojas(p);
       await n.mas(p); await n.fila(p, 'tipo', 'apartado'); await p.waitForSelector(`${ULT} #pd_cliente`); await p.selectOption(`${ULT} #pd_cliente`, 'c2');
       await n.llenar(p, 'pd_nombre', 'Gorra'); await n.llenar(p, 'pd_precio', 20000); await n.accion(p, 'agregar-item'); await n.accion(p, 'guardar'); await n.sinHojas(p);
       const id2 = await p.evaluate(async () => (await import('./src/core/state.js')).coleccion('pedidos')[1].id);
       await n.filaLista(p, 'pendiente', id2); await n.llenar(p, 'ab_monto', 20000); await n.seg(p, 'medio', 'tarjeta'); await n.accion(p, 'abonar');
-      await p.waitForSelector(`${ULT} [data-accion="entregar"]:not([disabled])`); await n.accion(p, 'entregar'); await n.sinHojas(p);
+      await p.waitForSelector(`${ULT} [data-accion="entregar"]:not([disabled])`); await n.accion(p, 'entregar');
+      await p.waitForSelector(`${ULT} [data-accion="listo"]`); await n.accion(p, 'listo'); await n.sinHojas(p);
       await n.mas(p); await n.fila(p, 'tipo', 'encargo'); await p.waitForSelector(`${ULT} #pd_cliente`); await p.selectOption(`${ULT} #pd_cliente`, 'c1');
       await n.llenar(p, 'pd_nombre', 'Reloj'); await n.llenar(p, 'pd_precio', 120000); await n.llenar(p, 'pd_costo', 80000); await n.accion(p, 'agregar-item'); await n.llenar(p, 'pd_fecha', ''); await n.llenar(p, 'pd_anticipo', 40000); await n.accion(p, 'guardar'); await n.sinHojas(p);
       const id3 = await p.evaluate(async () => (await import('./src/core/state.js')).coleccion('pedidos')[2].id);
@@ -281,6 +284,8 @@ const ESCENARIOS = [
           if (!g.metodo || !g.productoId || !(g.cantidad > 0)) difs.push('compra sin los campos contables: ' + JSON.stringify(g));
           for (const k of ['tipo', 'metodo', 'productoId', 'cantidad']) delete g[k];
         }
+        // Desviación autorizada (dic-2026): la devolución de un pendiente cancelado tiene tipo 'devolucion' (no resta ganancia).
+        if (o && o.tipo === 'general' && o.categoria === 'Devolución' && g.tipo === 'devolucion') g.tipo = 'general';
       });
       for (const c of Object.keys(CLAVES)) {
         const a = JSON.stringify(normalizar(c === 'config' ? completar(dn[c]) : dn[c])), b = JSON.stringify(normalizar(c === 'config' ? completar(dv[c]) : dv[c]));

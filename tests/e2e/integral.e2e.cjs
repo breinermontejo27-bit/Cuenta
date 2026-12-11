@@ -92,6 +92,17 @@ const aLocal = (d) => ({
       const a = await reportesOriginal(v);
       const n = await abrir(nav, 'nuevo', aLocal(d));
       const b = await reportesOrisma(n);
+      // Desviación autorizada (dic-2026, D4-02): en Flujo, "por cobrar de pedidos" (y el total por cobrar) usa el total
+      // real del pendiente, con descuento e impuesto. Se quitan esas dos cifras de cada lado y el resto debe ser igual.
+      const k = await n.evaluate(() => Promise.all([import('./src/core/state.js'), import('./src/business/accounting.js'), import('./src/business/orders-rules.js'), import('./src/core/clock.js')]).then(([st, ac, ped, cl]) => {
+        const pedidos = st.coleccion('pedidos');
+        const f = ac.flujo({ ventas: st.coleccion('ventas'), pedidos, gastos: st.coleccion('gastos') }, cl.hoy(), st.obtenerAjustes().impuesto);
+        const viejo = pedidos.filter((x) => x.estado === 'pendiente').reduce((s, x) => { const ab = (x.abonos && x.abonos.length) ? x.abonos.reduce((a, y) => a + Number(y.monto || 0), 0) : Number(x.anticipo || 0); return s + Math.max(0, ped.sumaPendiente(x) - ab); }, 0);
+        return { viejo, nuevo: f.porPedidos, credito: f.porCredito };
+      }));
+      const r2 = (x) => Math.round(x * 100) / 100;
+      const quitar = (lista, valores) => { const l = lista.slice(); for (const v of valores) { const i = l.findIndex((x) => Math.abs(x - r2(v)) < 0.011); if (i >= 0) l.splice(i, 1); } return l; };
+      if (Math.abs(k.viejo - k.nuevo) > 0.005) { a.flujo = quitar(a.flujo, [k.viejo, k.viejo + k.credito]); b.flujo = quitar(b.flujo, [k.nuevo, k.nuevo + k.credito]); }
       const dif = Object.keys(a).filter((k) => JSON.stringify(a[k]) !== JSON.stringify(b[k]));
       afirmar(!dif.length, dif.map((k) => `${k}: original ${JSON.stringify(a[k]).slice(0, 160)} · orisma ${JSON.stringify(b[k]).slice(0, 160)}`).join(' || '));
       afirmar(Object.values(a).some((x) => x.length > 3), 'sin cifras que comparar');

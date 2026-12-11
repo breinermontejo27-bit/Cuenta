@@ -97,9 +97,14 @@ test('RP-01 · estado del pedido por fecha', () => paraCada((d, o) => {
   }
 }));
 
-test('RP-05/06/10 · totales provisionales de pendientes y costo', () => paraCada((d, o) => {
+// Desviación autorizada por el dueño (dic-2026, D4-02): el total de un pendiente aplica el descuento (antes el de
+// apartados lo ignoraba). Sin descuento sigue siendo idéntico a la versión original.
+test('RP-05/06/10 · totales de pendientes y costo', () => paraCada((d, o) => {
   for (const p of d.pedidos) {
-    assert.equal(ped.totalApartado(p, d.config.impuesto), o.apartadoTotal(p));
+    const pct = Math.min(100, Math.max(0, Number(p.descuentoPct) || 0));
+    if (!pct) assert.ok(Math.abs(ped.totalApartado(p, d.config.impuesto) - o.apartadoTotal(p)) <= 0.005 + 1e-9, 'total sin descuento (redondeado a centavos)');
+    else assert.ok(Math.abs(ped.totalApartado(p, d.config.impuesto) - o.apartadoTotal(p) * (1 - pct / 100)) <= 0.005 + 1e-6, 'total con descuento (redondeado a centavos)');
+    assert.equal(ped.totalApartado(p, d.config.impuesto), ped.totalPendiente(p, d.config.impuesto));
     assert.equal(ped.abonadoPendiente(p), o.apartadoAbonado(p));
     assert.equal(ped.costoPendiente(p, d.inventario), o.costoPedido(p));
   }
@@ -130,20 +135,28 @@ test('RP-16/17 · comprobante de abono y su numeración', () => paraCada((d, o) 
     const antes = o.estado.config.siguienteComprobante;
     const doc = o.comprobanteDeAbono(p);
     const { numero, ajustes } = fac.siguienteComprobante({ siguienteComprobante: antes });
-    assert.deepEqual(fac.comprobanteDeAbono(p, d.clientes.find((c) => c.id === p.clienteId), numero, d.hoy), doc);
+    // Desviación autorizada (dic-2026, D4-02): el comprobante muestra el descuento y el total real del pendiente.
+    const { sumaItems, subtotal, descuentoTipo, descuentoPct, descuentoMonto, impuesto, total, ...resto } = fac.comprobanteDeAbono(p, d.clientes.find((c) => c.id === p.clienteId), numero, d.hoy);
+    const { sumaItems: s0, subtotal: s1, descuentoPct: d0, descuentoMonto: d1, impuesto: i0, total: t0, ...restoOriginal } = doc;
+    assert.deepEqual(resto, restoOriginal);
+    assert.equal(sumaItems, t0);
+    assert.ok(Math.abs(total - ped.totalPendiente(p, 0)) < 1e-6 && Math.abs(sumaItems - descuentoMonto - total) <= 0.005 + 1e-6 && Math.abs(impuesto) < 1e-6 && descuentoTipo === 'pct' && descuentoPct >= 0);
     assert.equal(ajustes.siguienteComprobante, o.estado.config.siguienteComprobante);
   }
 }));
 
+// Devoluciones de anticipos (dic-2026): resumenCaja agrega el campo `devoluciones`. Con datos de la versión original
+// (que no tiene ese tipo) vale 0 y todo lo demás es idéntico.
+const sinDev = ({ devoluciones, ...r }) => { assert.equal(devoluciones, 0); return r; };
 test('RK · caja por día, por mes y de toda la historia', () => paraCada((d, o) => {
   const datos = { ventas: d.ventas, pedidos: d.pedidos, gastos: d.gastos };
   const fechas = new Set([d.hoy, ...d.ventas.map((v) => v.fecha), ...d.gastos.map((g) => g.fecha), ...d.pedidos.flatMap((p) => (p.abonos || []).map((a) => a.fecha))]);
   for (const f of fechas) {
-    assert.deepEqual(cont.resumenCaja(datos, cont.rangoDia(f), d.hoy), o.cajaResumen((x) => x === f), `día ${f}`);
+    assert.deepEqual(sinDev(cont.resumenCaja(datos, cont.rangoDia(f), d.hoy)), o.cajaResumen((x) => x === f), `día ${f}`);
     const m = f.slice(0, 7);
-    assert.deepEqual(cont.resumenCaja(datos, cont.rangoMes(m), d.hoy), o.cajaResumen((x) => x.slice(0, 7) === m), `mes ${m}`);
+    assert.deepEqual(sinDev(cont.resumenCaja(datos, cont.rangoMes(m), d.hoy)), o.cajaResumen((x) => x.slice(0, 7) === m), `mes ${m}`);
   }
-  assert.deepEqual(cont.resumenCaja(datos, () => true, d.hoy), o.cajaResumen(() => true));
+  assert.deepEqual(sinDev(cont.resumenCaja(datos, () => true, d.hoy)), o.cajaResumen(() => true));
 }));
 
 test('RK · pantalla Caja (día y mes): mismos movimientos y cierres', () => paraCada((d) => {
@@ -168,7 +181,13 @@ test('RK · pantalla Caja (día y mes): mismos movimientos y cierres', () => par
 test('RL · flujo: disponible, por cobrar y acumulado por mes', () => paraCada((d, o) => {
   const f = cont.flujo({ ventas: d.ventas, pedidos: d.pedidos, gastos: d.gastos }, d.hoy);
   const filas = f.filas.slice().reverse().flatMap((x) => [$(x.entradas), $(x.salidas), $(x.efectivo), $(x.tarjeta), $(x.acumulado)]);
-  assert.deepEqual(montos(o.renderFlujoHtml()), [$(f.disponible), $(f.efectivo), $(f.tarjeta), $(f.porCredito), $(f.porPedidos), $(f.porCobrar), ...filas]);
+  const original = montos(o.renderFlujoHtml());
+  const nuestro = [$(f.disponible), $(f.efectivo), $(f.tarjeta), $(f.porCredito), $(f.porPedidos), $(f.porCobrar), ...filas];
+  // Desviación autorizada (dic-2026, D4-02): "por cobrar de pedidos" usa el total con descuento. Sin descuentos en
+  // pedidos pendientes es idéntico; con descuentos cambian solo esas dos cifras.
+  const conDescuento = d.pedidos.some((p) => p.estado === 'pendiente' && (Number(p.descuentoPct) || 0) > 0);
+  if (!conDescuento) assert.deepEqual(nuestro, original);
+  else assert.deepEqual([...nuestro.slice(0, 4), ...nuestro.slice(6)], [...original.slice(0, 4), ...original.slice(6)]);
 }));
 
 test('RR · ganancia, comparación, histórico, inventario y más vendidos (pantalla Resumen, 3 períodos)', () => paraCada((d) => {

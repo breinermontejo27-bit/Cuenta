@@ -270,7 +270,10 @@ const conReglas = (page, fn, arg) => page.evaluate(async ({ fn, arg }) => {
       fin = await ls(page);
       const c = await conReglas(page, (R, ctx, a) => R.ped.cancelarPendiente(a.p, ctx), { hoy, p: esperado });
       afirmarIgual(normalizar(c.pendiente), normalizar(fin.cuentas_pedidos[0]), 'pendiente cancelado');
-      afirmarIgual(normalizar(c.devoluciones), normalizar(fin.cuentas_gastos), 'devoluciones');
+      // Desviación autorizada (dic-2026): la devolución se guarda con tipo 'devolucion' (la original usa 'general') para
+      // que no reste ganancia. Todo lo demás del registro es idéntico.
+      afirmarIgual(c.devoluciones.map((g) => g.tipo), c.devoluciones.map(() => 'devolucion'), 'tipo de la devolución');
+      afirmarIgual(normalizar(c.devoluciones.map((g) => ({ ...g, tipo: 'general' }))), normalizar(fin.cuentas_gastos), 'devoluciones (campos de la original)');
       await page.context().close();
     });
   }

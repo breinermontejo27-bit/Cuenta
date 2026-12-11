@@ -3,6 +3,7 @@
 import { num } from './numbers.js';
 import { abonadoVenta, saldoVenta } from './payments.js';
 import { compararTexto, contiene } from './text.js';
+import { totalPendiente } from './orders-rules.js';
 
 /** RF-01 · Asigna folio si la venta no lo tiene; el contador sube 1 (generarFactura, L3204–3211). */
 export function asignarFolio(venta, ajustes) {
@@ -20,10 +21,14 @@ export function siguienteComprobante(ajustes) {
 }
 
 /** RP-17 · Documento "Comprobante de abono" de un pendiente (comprobanteDeAbono, L1230–1244). */
-export function comprobanteDeAbono(p, cliente, numero, hoy) {
+export function comprobanteDeAbono(p, cliente, numero, hoy, impuestoPct = 0) {
   const cli = cliente || {};
   const items = (p.items || []).map((it) => ({ productoId: it.productoId, nombre: it.nombre, precio: num(it.precio), cantidad: num(it.cantidad), caracteristicas: it.caracteristicas || '' }));
-  const total = items.reduce((s, it) => s + it.precio * it.cantidad, 0);
+  // Total real del pendiente (con descuento e impuesto; D4-02 resuelto en dic-2026), igual al de la venta al entregar.
+  const suma = items.reduce((s, it) => s + it.precio * it.cantidad, 0);
+  const descuentoPct = Math.min(100, Math.max(0, num(p.descuentoPct)));
+  const descuentoMonto = suma * descuentoPct / 100;
+  const total = totalPendiente(p, impuestoPct);
   const abonos = p.tipo === 'apartado'
     ? (p.abonos || []).map((a) => ({ fecha: a.fecha, monto: num(a.monto), metodo: a.metodo }))
     : (num(p.anticipo) > 0 ? [{ fecha: p.fechaAnticipo || hoy, monto: num(p.anticipo), metodo: null }] : []);
@@ -31,7 +36,7 @@ export function comprobanteDeAbono(p, cliente, numero, hoy) {
     id: p.id, folio: numero, tituloDoc: 'COMPROBANTE DE ABONO', tipoDoc: 'Comprobante', fecha: hoy,
     clienteId: p.clienteId, clienteNombre: p.clienteNombre,
     clienteDireccion: cli.direccion || '', clienteTelefono: cli.telefono || '', clienteEmail: cli.email || '',
-    items, sumaItems: total, subtotal: total, descuentoPct: 0, descuentoMonto: 0, impuesto: 0, total,
+    items, sumaItems: suma, subtotal: suma, descuentoTipo: 'pct', descuentoPct, descuentoMonto, impuesto: Math.max(0, Math.round((total - (suma - descuentoMonto)) * 100) / 100), total,
     fiado: true, abonos, metodoPago: '', notas: '',
   };
 }
