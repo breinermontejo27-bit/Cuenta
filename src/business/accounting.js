@@ -4,7 +4,7 @@
 import { num } from './numbers.js';
 import { mesDe, mesAnterior } from './dates.js';
 import { saldoVenta, totalPorCobrar } from './payments.js';
-import { abonosConAnticipo, sumaPendiente } from './orders-rules.js';
+import { abonosConAnticipo, totalPendiente } from './orders-rules.js';
 import { esPocoStock, stockDe } from './inventory-rules.js';
 
 const cuentaEnCaja = (p) => p.estado === 'pendiente' || p.estado === 'cancelado';
@@ -40,10 +40,11 @@ export function resumenCaja({ ventas, pedidos, gastos }, enRango, hoy) {
   const gastosEf = gs.filter((g) => (g.metodo || 'efectivo') === 'efectivo').reduce((s, g) => s + num(g.monto), 0);
   const gastosTj = gastosTot - gastosEf;
   const compras = gs.filter((g) => g.tipo === 'compra').reduce((s, g) => s + num(g.monto), 0);
+  const devoluciones = gs.filter((g) => g.tipo === 'devolucion').reduce((s, g) => s + num(g.monto), 0);
   const ingresos = efectivo + tarjeta;
   return {
     efectivo, tarjeta, ingresos, abonosCred, ventasTot, creditoNuevo,
-    gastosTot, compras, otros: gastosTot - compras,
+    gastosTot, compras, devoluciones, otros: gastosTot - compras - devoluciones,
     neto: ingresos - gastosTot, efectivoCaja: efectivo - gastosEf, tarjetaCaja: tarjeta - gastosTj,
   };
 }
@@ -90,14 +91,14 @@ export function diasConMovimiento({ ventas, gastos }, mes) {
 
 /**
  * RL-01 … RL-03 · Flujo: dinero disponible, por cobrar y acumulado por mes (renderFlujoHtml, L1742–1761).
- * Por cobrar de pendientes usa la suma sin descuento ni impuesto (provisional, D4-02).
+ * Por cobrar de pendientes usa el total real (con descuento e impuesto; D4-02 resuelto en dic-2026).
  */
-export function flujo(datos, hoy) {
+export function flujo(datos, hoy, impuestoPct = 0) {
   const { ventas, pedidos, gastos } = datos;
   const todo = resumenCaja(datos, () => true, hoy);
   const porCredito = ventas.reduce((s, v) => s + saldoVenta(v), 0);
   const porPedidos = pedidos.filter((p) => p.estado === 'pendiente').reduce((s, p) => {
-    const total = sumaPendiente(p);
+    const total = totalPendiente(p, impuestoPct);
     const abonado = (p.abonos && p.abonos.length) ? p.abonos.reduce((a, x) => a + num(x.monto), 0) : num(p.anticipo);
     return s + Math.max(0, total - abonado);
   }, 0);
@@ -117,14 +118,16 @@ export function flujo(datos, hoy) {
 /**
  * RR-02 · Ganancia = ventas − costo de lo vendido − otros gastos (gananciaDe, L1804).
  * Conserva el comportamiento actual: "ventas" usa el total CON impuesto (D4-05, decisión 3 pendiente).
+ * Ni las compras de inventario ni las devoluciones de anticipos de pedidos cancelados (dic-2026) son "otros gastos".
  */
 export function gananciaDe(ventas, gastos) {
   const ventasTot = ventas.reduce((s, v) => s + num(v.total), 0);
   const costo = ventas.reduce((s, v) => s + num(v.costoTotal), 0);
   const gastosTot = gastos.reduce((s, g) => s + num(g.monto), 0);
   const compras = gastos.filter((g) => g.tipo === 'compra').reduce((s, g) => s + num(g.monto), 0);
-  const otros = gastosTot - compras;
-  return { ventasTot, costo, gastosTot, compras, otros, ganancia: ventasTot - costo - otros };
+  const devoluciones = gastos.filter((g) => g.tipo === 'devolucion').reduce((s, g) => s + num(g.monto), 0);
+  const otros = gastosTot - compras - devoluciones;
+  return { ventasTot, costo, gastosTot, compras, devoluciones, otros, ganancia: ventasTot - costo - otros };
 }
 
 /** RR-04 · Los 5 productos más vendidos por unidades, agrupados por nombre (L1840–1842). */

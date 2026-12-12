@@ -14,6 +14,7 @@ import { operar } from '../../ui/operar.js';
 import { abonar, entregar } from '../../operations/orders.js';
 import { totalApartado, abonadoPendiente } from '../../business/orders-rules.js';
 import { lineasItems, recordarPorWhatsApp, mostrarComprobante, confirmarCancelacion } from './pending-detail.js';
+import { mostrarVentaRegistrada } from './sale-payment.js';
 import { abrirFormularioPendiente } from './pending-form.js';
 import { compararTexto } from '../../business/text.js';
 
@@ -54,6 +55,6 @@ export function abrirDetalleApartado(id) {
   en('entregar', async (e) => {
     if (saldo > 0) return;
     const r = await operar(el, e.currentTarget, () => entregar(p.id, undefined));
-    if (r.ok) { await cerrarTodasLasHojas(); notificar('Pedido entregado y registrado como venta. Puedes generar su factura desde Ventas.', { tipo: 'exito', duracion: 7000 }); }
+    if (r.ok) { await cerrarTodasLasHojas(); mostrarVentaRegistrada(r.valor, 'Apartado entregado'); }
   });
 }
