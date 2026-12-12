@@ -14,7 +14,8 @@ import { insignia } from '../../ui/components/list.js';
 import { lineas, tarjetaLineas, nota } from '../../ui/components/cards.js';
 import { operar } from '../../ui/operar.js';
 import { abonar, entregar, cancelar, generarComprobante } from '../../operations/orders.js';
-import { sumaPendiente, costoPendiente, estadoPorFecha, saldoDetallePendiente, abonosConAnticipo, cancelarPendiente, mensajeRecordatorio, NOMBRE_TIPO } from '../../business/orders-rules.js';
+import { sumaPendiente, totalPendiente, costoPendiente, estadoPorFecha, saldoDetallePendiente, abonosConAnticipo, cancelarPendiente, mensajeRecordatorio, NOMBRE_TIPO } from '../../business/orders-rules.js';
+import { mostrarVentaRegistrada } from './sale-payment.js';
 import { abrirWhatsApp } from '../../services/whatsapp.js';
 import { abrirFormularioPendiente } from './pending-form.js';
 
@@ -42,7 +43,10 @@ export async function mostrarComprobante(p, capa) {
 export function abrirDetallePendiente(id) {
   const p = coleccion('pedidos').find((x) => x.id === id);
   if (!p) return;
-  const total = sumaPendiente(p), anticipo = Number(p.anticipo) || 0, saldo = saldoDetallePendiente(p);
+  // Total real (con descuento e impuesto, igual al de la venta al entregar; D4-02 resuelto en dic-2026).
+  const imp = obtenerAjustes().impuesto;
+  const suma = sumaPendiente(p), total = totalPendiente(p, imp), anticipo = Number(p.anticipo) || 0, saldo = saldoDetallePendiente(p, imp);
+  const descPct = Number(p.descuentoPct) || 0;
   const estado = estadoPorFecha(p, hoy());
   // Forma de pago (ajuste autorizado por el dueño): el medio del anticipo y cada pago recibido, con su medio.
   // Son los pagos que la app ya guarda (los mismos del comprobante y de la caja); no se calcula nada nuevo.
@@ -56,15 +60,16 @@ export function abrirDetallePendiente(id) {
     cuerpo: html`
       <div class="fila-extra">${insignia('info', p.tipo === 'encargo' ? 'Encargo' : 'Pedido')}${p.fechaEntrega ? insignia(estado === 'vencido' ? 'vencido' : 'neutra', `${estado === 'vencido' ? 'Vencido · ' : estado === 'hoy' ? 'Hoy · ' : 'Entrega: '}${fecha(p.fechaEntrega)}`) : insignia('neutra', 'Sin fecha estimada')}</div>
       <div class="tarjeta">${lineasItems(p)}${lineas([
-        ['Total estimado', dinero(total), 'fuerte'],
+        ...(descPct > 0 || total !== suma ? [['Suma de productos', dinero(suma)], descPct > 0 ? [`Descuento (${descPct}%)`, '-' + dinero(suma * Math.min(100, descPct) / 100)] : null] : []),
+        ['Total', dinero(total), 'fuerte'],
         [`Anticipo${p.fechaAnticipo ? ' · ' + fecha(p.fechaAnticipo) : ''}${medioAnticipo}`, dinero(anticipo)],
         ['Saldo al entregar', dinero(saldo), 'fuerte', saldo > 0 ? 'neg' : ''],
-        ['Ganancia estimada', dinero(total - costoPendiente(p, coleccion('inventario'))), '', total - costoPendiente(p, coleccion('inventario')) < 0 ? 'neg' : 'pos'],
+        ['Ganancia estimada (se registra al entregar)', dinero(total - costoPendiente(p, coleccion('inventario'))), '', total - costoPendiente(p, coleccion('inventario')) < 0 ? 'neg' : 'pos'],
       ])}</div>
       ${pagos.length ? html`<h3 class="seccion-titulo">Pagos recibidos</h3>${tarjetaLineas(pagos.map((a) => [`${fecha(a.fecha)} · ${etiquetaMedio(a.metodo || 'efectivo') || 'Efectivo'}`, dinero(a.monto)]))}` : ''}
       ${p.notas ? nota(`Notas: ${p.notas}`) : ''}
       <div class="botones-detalle">
-        ${total - anticipo > 0 ? html`<button type="button" class="btn btn-secundario" data-accion="abonar">Registrar abono</button>` : ''}
+        ${saldo > 0 ? html`<button type="button" class="btn btn-secundario" data-accion="abonar">Registrar abono</button>` : ''}
         ${anticipo > 0 ? html`<button type="button" class="btn btn-secundario" data-accion="comprobante">Comprobante de abono</button>` : ''}
         <button type="button" class="btn btn-secundario" data-accion="whatsapp">WhatsApp</button>
         <button type="button" class="btn btn-secundario" data-accion="editar">Editar</button>
@@ -95,7 +100,8 @@ export function abrirDetallePendiente(id) {
     const modo = zona.querySelector('[data-grupo="pago-entrega"] [aria-pressed="true"]');
     const medio = zona.querySelector('[data-grupo="medio-entrega"] [aria-pressed="true"]');
     const r = await operar(el, e.currentTarget, () => entregar(p.id, { pagaAhora: modo ? modo.dataset.valor === 'pagado' : true, metodo: medio ? medio.dataset.valor : 'efectivo' }));
-    if (r.ok) { await cerrarTodasLasHojas(); notificar('Pedido entregado y registrado como venta. Puedes generar su factura desde Ventas.', { tipo: 'exito', duracion: 7000 }); }
+    // Igual que al terminar una venta (dic-2026): se ofrece generar la factura enseguida.
+    if (r.ok) { await cerrarTodasLasHojas(); mostrarVentaRegistrada(r.valor, `${(NOMBRE_TIPO[p.tipo] || 'pedido').replace(/^./, (c) => c.toUpperCase())} entregado`); }
   });
 }
 
@@ -104,7 +110,7 @@ export function abrirAbonoPendiente(id) {
   const p = coleccion('pedidos').find((x) => x.id === id);
   if (!p) return;
   const base = (p.abonos && p.abonos.length) ? p.abonos : abonosConAnticipo(p, hoy());
-  const saldo = Math.max(0, sumaPendiente(p) - base.reduce((s, a) => s + (Number(a.monto) || 0), 0));
+  const saldo = Math.max(0, totalPendiente(p, obtenerAjustes().impuesto) - base.reduce((s, a) => s + (Number(a.monto) || 0), 0));
   const volver = async () => { await capa.cerrar(); abrirDetallePendiente(id); };
   const capa = abrirHoja({
     titulo: 'Registrar abono',
@@ -133,7 +139,7 @@ export function confirmarCancelacion(p) {
     paso: p.clienteNombre,
     cuerpo: html`
       ${tarjetaLineas([[`Total del ${tipoTxt}`, dinero(vista.sumaProductos)], ['A devolver', dinero(vista.total), 'fuerte total']])}
-      ${nota(vista.total > 0 ? `Se devolverán ${dinero(vista.total)}: efectivo ${dinero(vista.porMedio.efectivo)}${vista.porMedio.tarjeta > 0 ? ' · tarjeta ' + dinero(vista.porMedio.tarjeta) : ''}. Se registrará como salida de caja hoy (${fecha(hoy())}).` : 'No tiene abonos, así que no hay dinero que devolver.')}`,
+      ${nota(vista.total > 0 ? `Se devolverán ${dinero(vista.total)}: efectivo ${dinero(vista.porMedio.efectivo)}${vista.porMedio.tarjeta > 0 ? ' · tarjeta ' + dinero(vista.porMedio.tarjeta) : ''}. Se registra como devolución: sale de la caja hoy (${fecha(hoy())}) y no resta ganancia, porque el anticipo nunca contó como venta.` : 'No tiene abonos, así que no hay dinero que devolver.')}`,
     pie: acciones([{ texto: 'No, volver', accion: 'no' }, { texto: vista.total > 0 ? 'Sí, cancelar y devolver' : 'Sí, cancelar', accion: 'si', tipo: 'peligro' }]),
   });
   const el = capa.elemento;

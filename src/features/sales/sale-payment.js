@@ -80,13 +80,16 @@ export function confirmarCobro(est, alConfirmar) {
   capa.elemento.querySelector('[data-accion="confirmar"]').addEventListener('click', (e) => alConfirmar(capa, e.currentTarget));
 }
 
-/** "Venta registrada": total, ganancia y opción de generar la factura ahora (L3174–3202). */
-export function mostrarVentaRegistrada(v) {
+/**
+ * "Venta registrada": total, ganancia y opción de generar la factura ahora (L3174–3202).
+ * También se muestra al entregar un pedido, encargo o apartado (dic-2026), con otro título.
+ */
+export function mostrarVentaRegistrada(v, titulo = 'Venta registrada') {
   const capa = abrirHoja({
-    titulo: 'Venta registrada',
+    titulo,
     paso: `Cliente: ${v.clienteNombre} · ${fecha(v.fecha)}`,
     cuerpo: html`
-      <div class="totales">${lineas([['Total cobrado', dinero(v.total), 'fuerte total'], ['Ganancia de esta venta', dinero(v.gananciaEstimada), '', v.gananciaEstimada >= 0 ? 'pos' : 'neg']])}</div>
+      <div class="totales">${lineas([[v.fiado ? 'Total de la venta' : 'Total cobrado', dinero(v.total), 'fuerte total'], ['Ganancia de esta venta', dinero(v.gananciaEstimada), '', v.gananciaEstimada >= 0 ? 'pos' : 'neg']])}</div>
       ${nota('La factura es opcional: puedes generarla ahora para enviársela al cliente, o hacerlo más tarde desde esta misma venta.')}`,
     pie: acciones([{ texto: 'Listo, sin factura', accion: 'listo' }, { texto: 'Generar factura', accion: 'factura', tipo: 'primario' }]),
   });

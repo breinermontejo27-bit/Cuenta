@@ -11,7 +11,7 @@ import { dinero, fecha, folio, etiquetaMedio } from '../../ui/format.js';
 import { fila, lista, insignia, alTocarFila } from '../../ui/components/list.js';
 import { resumenCaja, rangoDia, resumenReportes } from '../../business/accounting.js';
 import { totalPorCobrar, saldoVenta, deudasPorCliente } from '../../business/payments.js';
-import { agruparPendientes, sumaPendiente } from '../../business/orders-rules.js';
+import { agruparPendientes, totalPendiente } from '../../business/orders-rules.js';
 import { pocoStock } from '../../business/inventory-rules.js';
 import { filtrarVentas } from '../../business/sales-rules.js';
 
@@ -62,7 +62,7 @@ export default {
     const filaPendiente = (p) => fila({
       datos: { pendiente: p.id }, icono: p.tipo === 'apartado' ? 'caja' : p.tipo === 'encargo' ? 'inventario' : 'calendario', titulo: p.clienteNombre,
       sub: `${{ apartado: 'Apartado', encargo: 'Encargo' }[p.tipo] || 'Pedido'}${p.fechaEntrega ? ' · ' + fecha(p.fechaEntrega) : ''}`,
-      valor: dinero(sumaPendiente(p)), insignias: p.fechaEntrega && p.fechaEntrega < dia && p.tipo !== 'apartado' ? [insignia('vencido', 'Vencido')] : p.fechaEntrega === dia ? [insignia('info', 'Hoy')] : [],
+      valor: dinero(totalPendiente(p, obtenerAjustes().impuesto)), insignias: p.fechaEntrega && p.fechaEntrega < dia && p.tipo !== 'apartado' ? [insignia('vencido', 'Vencido')] : p.fechaEntrega === dia ? [insignia('info', 'Hoy')] : [],
     });
     montar(contenedor, html`
       <section class="panel-hoy" aria-label="Hoy">

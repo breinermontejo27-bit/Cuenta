@@ -7,7 +7,7 @@ import { dinero, fecha } from '../../ui/format.js';
 import { abrirHoja } from '../../ui/overlays/sheet.js';
 import { acciones } from '../../ui/components/fields.js';
 import { estadoVacio, fila, lista, insignia, etiquetaGrupo, alTocarFila } from '../../ui/components/list.js';
-import { agruparPendientes, estadoPorFecha, sumaPendiente, totalApartado, abonadoPendiente } from '../../business/orders-rules.js';
+import { agruparPendientes, estadoPorFecha, totalPendiente, totalApartado, abonadoPendiente } from '../../business/orders-rules.js';
 import { abrirFormularioPendiente } from './pending-form.js';
 import { abrirDetallePendiente } from './pending-detail.js';
 import { abrirDetalleApartado } from './layaway-detail.js';
@@ -21,7 +21,7 @@ function filaPendiente(p, dia) {
   const estado = estadoPorFecha(p, dia);
   const anticipo = Number(p.anticipo) || 0;
   const etiqueta = { 'sin-fecha': insignia('neutra', 'Sin fecha'), vencido: insignia('vencido', 'Vencido · ' + fecha(p.fechaEntrega)), hoy: insignia('info', 'Hoy'), proximo: insignia('neutra', p.fechaEntrega ? fecha(p.fechaEntrega) : '') }[estado];
-  return fila({ datos: { pendiente: p.id }, titulo: p.clienteNombre, sub: resumen, sub2: anticipo > 0 ? `Abono ${dinero(anticipo)} · Resto ${dinero(Math.max(0, sumaPendiente(p) - anticipo))}` : '', insignias: [etiqueta] });
+  return fila({ datos: { pendiente: p.id }, titulo: p.clienteNombre, sub: resumen, sub2: anticipo > 0 ? `Abono ${dinero(anticipo)} · Resto ${dinero(Math.max(0, totalPendiente(p, obtenerAjustes().impuesto) - anticipo))}` : '', insignias: [etiqueta] });
 }
 
 function seccion(titulo, n, contenido) {

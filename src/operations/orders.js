@@ -41,7 +41,7 @@ export async function abonar(id, formulario, formatoDinero) {
   const ctx = contexto();
   const r = p.tipo === 'apartado'
     ? R.abonarApartado(p, formulario, { impuestoPct: obtenerAjustes().impuesto, nuevoId: ctx.nuevoId })
-    : R.abonarPendiente(p, formulario, ctx);
+    : R.abonarPendiente(p, formulario, { ...ctx, impuestoPct: obtenerAjustes().impuesto });
   if (!r.ok) throw new ErrorDeValidacion(mensajeAbono(r.error, r.saldo, formatoDinero), r.error === 'fecha' ? 'fecha' : 'monto');
   await guardarCambios({ colecciones: { pedidos: reemplazar(coleccion('pedidos'), r.pendiente) } });
   return r.pendiente;
@@ -68,5 +68,5 @@ export async function generarComprobante(id) {
   const p = buscar('pedidos', id);
   const { numero, ajustes } = siguienteComprobante(obtenerAjustes());
   await guardarCambios({ ajustes });
-  return comprobanteDeAbono(p, coleccion('clientes').find((c) => c.id === p.clienteId), numero, contexto().hoy);
+  return comprobanteDeAbono(p, coleccion('clientes').find((c) => c.id === p.clienteId), numero, contexto().hoy, obtenerAjustes().impuesto);
 }
