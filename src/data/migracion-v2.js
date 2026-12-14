@@ -13,7 +13,7 @@ import { leerTodo, escribirMigracion, posicionesDe, cargarEnMemoria } from './da
 import { exportar } from './backup.js';
 import { guardarInstantanea } from './instantaneas.js';
 import { sellarAntiguo, sinEnvoltorio, nuevoUuid } from './envoltorio.js';
-import { coleccion, obtenerAjustes } from '../core/state.js';
+import { coleccionCompleta, obtenerAjustes } from '../core/state.js';
 
 export const VERSION_DATOS = 2;
 
@@ -44,7 +44,7 @@ export async function migrarDatosV2({ ahora = () => new Date(), pruebas = {} } =
     return { estado: 'ya-migrado', negocio: todo.negocios[0], usuario: todo.usuarios.find((u) => u.rol === 'dueño') || todo.usuarios[0] };
   }
   const momento = ahora().toISOString();
-  const antes = Object.fromEntries(COLECCIONES.map((c) => [c, coleccion(c)]));
+  const antes = Object.fromEntries(COLECCIONES.map((c) => [c, coleccionCompleta(c)]));
   const sumasAntes = sumasDeControl(antes);
   const contenidoAntes = huellaContenido(antes);
   // 1. Instantánea independiente (con las imágenes incluidas, como un respaldo).
@@ -61,10 +61,11 @@ export async function migrarDatosV2({ ahora = () => new Date(), pruebas = {} } =
     filas[c] = antes[c].map((r, i) => ({ k: r.id, n: pos.has(r.id) ? pos.get(r.id) : i, r: sellarAntiguo(r, negocio.id, momento) }));
   }
   const ajustesGuardados = todo.ajustes ? { ...todo.ajustes, negocioId: todo.ajustes.negocioId || negocio.id } : null;
-  await escribirMigracion({ filas, ajustes: ajustesGuardados, negocios: [negocio], usuarios: [usuario], meta: { datosVersion: VERSION_DATOS, migradoV2: { fecha: momento, instantaneaId, sumas: sumasAntes } }, fallar: !!pruebas.fallarTransaccion });
+  await escribirMigracion({ filas, ajustes: ajustesGuardados, negocios: [negocio], usuarios: [usuario], meta: { datosVersion: VERSION_DATOS, migradoV2: { fecha: momento, instantaneaId, sumas: sumasAntes } }, fallar: !!pruebas.fallarTransaccion,
+    auditoria: { negocioId: negocio.id, fecha: momento, usuarioId: 'sistema', accion: 'migrar a v2', coleccion: '*', registroId: 'v2', antes: null, despues: { instantaneaId, sumas: sumasAntes }, motivo: 'modelo de datos v2' } });
   await cargarEnMemoria();
   // 4. Verificación.
-  const despues = Object.fromEntries(COLECCIONES.map((c) => [c, coleccion(c)]));
+  const despues = Object.fromEntries(COLECCIONES.map((c) => [c, coleccionCompleta(c)]));
   if (pruebas.alterarAntesDeVerificar && despues.ventas[0]) despues.ventas = [{ ...despues.ventas[0], total: Number(despues.ventas[0].total) + 1 }, ...despues.ventas.slice(1)];
   const sumasDespues = sumasDeControl(despues);
   const igual = JSON.stringify(sumasDespues) === JSON.stringify(sumasAntes) && huellaContenido(despues) === contenidoAntes
@@ -74,7 +75,8 @@ export async function migrarDatosV2({ ahora = () => new Date(), pruebas = {} } =
     // (no tienen datos ligados) y la instantánea sigue disponible.
     const filasAntes = {};
     for (const c of COLECCIONES) { const pos = posicionesDe(c); filasAntes[c] = antes[c].map((r, i) => ({ k: r.id, n: pos.has(r.id) ? pos.get(r.id) : i, r })); }
-    await escribirMigracion({ filas: filasAntes, ajustes: todo.ajustes, negocios: [], usuarios: [], meta: { datosVersion: 1, migracionV2Revertida: { fecha: momento, instantaneaId, sumasAntes, sumasDespues } } });
+    await escribirMigracion({ filas: filasAntes, ajustes: todo.ajustes, negocios: [], usuarios: [], meta: { datosVersion: 1, migracionV2Revertida: { fecha: momento, instantaneaId, sumasAntes, sumasDespues } },
+      auditoria: { negocioId: negocio.id, fecha: momento, usuarioId: 'sistema', accion: 'revertir migración a v2', coleccion: '*', registroId: 'v2', antes: { sumas: sumasDespues }, despues: { sumas: sumasAntes }, motivo: 'la verificación no cuadró' } });
     await cargarEnMemoria();
     return { estado: 'revertido', instantaneaId, sumasAntes, sumasDespues };
   }

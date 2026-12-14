@@ -10,6 +10,8 @@ export function abonadoVenta(venta) {
 
 /** RC-02 · Saldo de una venta: solo las fiadas tienen saldo (saldoVenta, L556). */
 export function saldoVenta(venta) {
+  // Una venta anulada (Etapa 3) ya no se debe.
+  if (venta.estadoRegistro === 'anulado') return 0;
   return venta.fiado ? Math.max(0, num(venta.total) - abonadoVenta(venta)) : 0;
 }
 
@@ -44,7 +46,7 @@ export function ventasConSaldo(ventas, clienteId) {
 
 /** Ventas fiadas de un cliente, de la más nueva a la más antigua (formulario de cliente, L1929). */
 export function ventasFiadasCliente(ventas, clienteId) {
-  return ventas.filter((v) => v.clienteId === clienteId && v.fiado).sort((a, b) => compararTexto(b.fecha, a.fecha));
+  return ventas.filter((v) => v.clienteId === clienteId && v.fiado && v.estadoRegistro !== 'anulado').sort((a, b) => compararTexto(b.fecha, a.fecha));
 }
 
 /**
@@ -78,7 +80,7 @@ export function liquidarDeuda(ventas, clienteId, metodo, { hoy, nuevoId }) {
 
 /** Solo se corrigen abonos de ventas a crédito (las de contado no tienen saldo que corregir). */
 export function puedeCorregirAbonos(venta) {
-  return !!venta && venta.fiado === true;
+  return !!venta && venta.fiado === true && venta.estadoRegistro !== 'anulado';
 }
 
 /**

@@ -87,7 +87,8 @@ const abrirNuevo = async (p) => { await p.goto(BASE + '/index.html'); await p.wa
       const filas = Object.values(t.filas).flat();
       return { base, datosVersion: t.meta.datosVersion, negocios: t.negocios, usuarios: t.usuarios, sinSobre: filas.filter((f) => !f.r.negocioId || f.r.version !== 1 || f.r.creadoPor !== 'sistema' || f.r.estadoRegistro !== 'activo').length, otroNegocio: filas.filter((f) => f.r.negocioId !== t.negocios[0].id).length, ajustesNegocio: t.ajustes.negocioId === t.negocios[0].id, sesion: se.sesionActual() };
     });
-    afirmar(r.base.version === 2 && r.base.almacenes.includes('negocios') && r.base.almacenes.includes('usuarios') && r.base.indices.includes('negocio') && r.base.indices.includes('negocio_fecha'), JSON.stringify(r.base));
+    // Etapa 3: la base sube a v3 (almacén de auditoría); la estructura v2 sigue intacta.
+    afirmar(r.base.version === 3 && r.base.almacenes.includes('auditoria') && r.base.almacenes.includes('negocios') && r.base.almacenes.includes('usuarios') && r.base.indices.includes('negocio') && r.base.indices.includes('negocio_fecha'), JSON.stringify(r.base));
     afirmar(r.datosVersion === 2 && r.negocios.length === 1 && r.negocios[0].nombre === d0.config.nombre && r.usuarios.length === 1 && r.usuarios[0].rol === 'dueño', JSON.stringify([r.negocios, r.usuarios]));
     afirmar(r.sinSobre === 0 && r.otroNegocio === 0 && r.ajustesNegocio, `${r.sinSobre} sin envoltorio, ${r.otroNegocio} de otro negocio`);
     afirmar(r.sesion.negocioId === r.negocios[0].id && r.sesion.usuarioId === r.usuarios[0].id, 'sesión');
@@ -105,7 +106,7 @@ const abrirNuevo = async (p) => { await p.goto(BASE + '/index.html'); await p.wa
       const una = lista.find((x) => x.motivo === 'antes de migrar a v2');
       const leida = await ins.leerInstantanea(una.id);
       const datos = JSON.parse(leida.contenido).datos;
-      return { cuantas: lista.length, conteos: ['clientes', 'inventario', 'ventas', 'gastos', 'movimientos', 'pedidos'].map((c) => datos[c].length), sinNegocio: datos.ventas.every((v) => !v.negocioId) };
+      return { cuantas: lista.filter((x) => x.motivo !== 'diaria').length, conteos: ['clientes', 'inventario', 'ventas', 'gastos', 'movimientos', 'pedidos'].map((c) => datos[c].length), sinNegocio: datos.ventas.every((v) => !v.negocioId) };
     });
     afirmar(r.cuantas === 1 && JSON.stringify(r.conteos) === JSON.stringify(antes.conteos) && r.sinNegocio, JSON.stringify(r));
   });
@@ -113,7 +114,7 @@ const abrirNuevo = async (p) => { await p.goto(BASE + '/index.html'); await p.wa
     await abrirNuevo(p);
     const r = await p.evaluate(async () => {
       const ins = await import('./src/data/instantaneas.js'); const st = await import('./src/core/state.js');
-      return { instantaneas: (await ins.listarInstantaneas()).length, versiones: [...new Set(st.coleccion('ventas').map((v) => v.version))] };
+      return { instantaneas: (await ins.listarInstantaneas()).filter((x) => x.motivo !== 'diaria').length, versiones: [...new Set(st.coleccion('ventas').map((v) => v.version))] };
     });
     afirmar(r.instantaneas === 1 && JSON.stringify(r.versiones) === '[1]', JSON.stringify(r));
   });
@@ -180,7 +181,7 @@ const abrirNuevo = async (p) => { await p.goto(BASE + '/index.html'); await p.wa
     const r = await p.evaluate(async () => {
       const b = await import('./src/operations/backup.js'); const st = await import('./src/core/state.js'); const se = await import('./src/core/sesion.js');
       const viejo = { app: 'cuentas', version: 2, fecha: '2026-11-01', datos: { clientes: [{ id: 'cx', nombre: 'Del respaldo', telefono: '', email: '', direccion: '' }], inventario: [], ventas: [], gastos: [], movimientos: [], pedidos: [], config: { nombre: 'Tienda vieja', moneda: '$' } } };
-      const a = b.analizarRespaldo(JSON.stringify(viejo));
+      const a = await b.analizarRespaldo(JSON.stringify(viejo));
       if (!a.ok) return { error: a.errores };
       await b.restaurarRespaldo(a);
       return { clientes: st.coleccion('clientes'), sesion: se.sesionActual() };
@@ -194,7 +195,7 @@ const abrirNuevo = async (p) => { await p.goto(BASE + '/index.html'); await p.wa
       const usr = { id: 'usr-otro', negocioId: 'neg-otro', nombre: 'Dueña', rol: 'dueño', estado: 'activo', creadoEn: '2026-12-01T00:00:00.000Z', credencial: null };
       const cli = { id: 'cy', nombre: 'De la otra', telefono: '', email: '', direccion: '', negocioId: 'neg-otro', creadoEn: '2026-12-01T00:00:00.000Z', creadoPor: 'usr-otro', modificadoEn: '2026-12-01T00:00:00.000Z', modificadoPor: 'usr-otro', version: 3, estadoRegistro: 'activo' };
       const resp = { app: 'orisma', version: 3, esquema: 2, fecha: '2026-12-01', datos: { clientes: [cli], inventario: [], ventas: [], gastos: [], movimientos: [], pedidos: [], config: { nombre: 'Otra joyería', moneda: '$', negocioId: 'neg-otro' }, negocios: [neg], usuarios: [usr] } };
-      const a = b.analizarRespaldo(JSON.stringify(resp));
+      const a = await b.analizarRespaldo(JSON.stringify(resp));
       if (!a.ok) return { error: a.errores };
       await b.restaurarRespaldo(a);
       const repo = (await import('./src/data/repositorios.js')).repositorio('clientes');

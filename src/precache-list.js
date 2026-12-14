@@ -1,7 +1,7 @@
 // GENERADO por tools/precache.js — no editar a mano.
 // Archivos que el service worker guarda para funcionar sin conexión.
 self.ORISMA_PRECACHE = {
-  "version": "9e23958f94e8",
+  "version": "9811267c921f",
   "archivos": [
     "./",
     "./assets/icons/apple-touch-icon.png",
@@ -22,6 +22,7 @@ self.ORISMA_PRECACHE = {
     "./src/business/numbers.js",
     "./src/business/orders-rules.js",
     "./src/business/payments.js",
+    "./src/business/permisos.js",
     "./src/business/sales-rules.js",
     "./src/business/text.js",
     "./src/business/validation.js",
@@ -32,7 +33,9 @@ self.ORISMA_PRECACHE = {
     "./src/core/navigation.js",
     "./src/core/sesion.js",
     "./src/core/state.js",
+    "./src/data/auditoria.js",
     "./src/data/backup.js",
+    "./src/data/cifrado.js",
     "./src/data/database.js",
     "./src/data/envoltorio.js",
     "./src/data/files.js",
@@ -79,6 +82,7 @@ self.ORISMA_PRECACHE = {
     "./src/features/sales/technical-sheet.js",
     "./src/features/settings/backup-section.js",
     "./src/features/settings/business-section.js",
+    "./src/features/settings/history-section.js",
     "./src/features/settings/invoice-section.js",
     "./src/features/settings/lock-screen.js",
     "./src/features/settings/lock-section.js",
@@ -93,7 +97,9 @@ self.ORISMA_PRECACHE = {
     "./src/operations/contexto.js",
     "./src/operations/credits.js",
     "./src/operations/diagnostics.js",
+    "./src/operations/eliminados.js",
     "./src/operations/expenses.js",
+    "./src/operations/historial.js",
     "./src/operations/invoices.js",
     "./src/operations/lock.js",
     "./src/operations/migration.js",

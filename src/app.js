@@ -14,6 +14,7 @@ import { leerRegistroErrores, guardarRegistroErrores } from './operations/diagno
 import { protegerConPin, vigilarSegundoPlano } from './features/settings/lock-screen.js';
 import { avisarSiCambioLaVersionAnterior } from './features/settings/migration-section.js';
 import { limpiarImagenes } from './operations/migration.js';
+import { instantaneaDiaria } from './operations/backup.js';
 
 import clientes from './features/clients/index.js';
 import inventario from './features/inventory/index.js';
@@ -54,6 +55,8 @@ function mantenimiento() {
   luego(() => {
     avisarSiCambioLaVersionAnterior();
     limpiarImagenes().catch((e) => registrarError(e, 'limpiar imágenes'));
+    // Copia diaria automática en la base independiente, con su retención (Etapa 3).
+    instantaneaDiaria().catch((e) => registrarError(e, 'copia diaria'));
     retirarCacheDeLaAppAnterior().catch((e) => registrarError(e, 'caché anterior'));
   });
 }

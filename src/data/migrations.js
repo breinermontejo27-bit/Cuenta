@@ -32,6 +32,17 @@ export const PASOS = [
       }
     },
   },
+  {
+    version: 3,
+    descripcion: 'Auditoría (modernización, Etapa 3): historial de cambios de solo agregar, encadenado con huellas',
+    aplicar(db) {
+      if (db.objectStoreNames.contains('auditoria')) return;
+      const a = db.createObjectStore('auditoria', { keyPath: 'id', autoIncrement: true });
+      a.createIndex('negocio', 'negocioId');
+      a.createIndex('registro', ['coleccion', 'registroId']);
+      a.createIndex('fecha', 'fecha');
+    },
+  },
 ];
 
 // Colecciones que se consultan por fecha (índice negocio + fecha).

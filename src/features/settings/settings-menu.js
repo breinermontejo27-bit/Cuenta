@@ -14,9 +14,16 @@ import { abrirProductos, abrirMoneda } from './products-section.js';
 import { abrirBloqueo, resumenBloqueo } from './lock-section.js';
 import { abrirMigracion, hayMigracion } from './migration-section.js';
 import { abrirGarantia } from './warranty-section.js';
+import { abrirEliminados, abrirHistorial } from './history-section.js';
+import { listarEliminados } from '../../operations/eliminados.js';
 
 let pintarResumenBloqueo = () => {};
-const ABRIR = { migracion: abrirMigracion, bloqueo: () => abrirBloqueo(() => pintarResumenBloqueo()), negocio: abrirNegocio, factura: abrirFactura, garantia: abrirGarantia, productos: abrirProductos, moneda: abrirMoneda, respaldo: abrirRespaldo, creditos: () => pedirHoja('creditos:lista', {}) };
+const ABRIR = { migracion: abrirMigracion, bloqueo: () => abrirBloqueo(() => pintarResumenBloqueo()), negocio: abrirNegocio, factura: abrirFactura, garantia: abrirGarantia, productos: abrirProductos, moneda: abrirMoneda, respaldo: abrirRespaldo, eliminados: abrirEliminados, historial: abrirHistorial, creditos: () => pedirHoja('creditos:lista', {}) };
+
+function resumenEliminados() {
+  const n = Object.values(listarEliminados()).reduce((s, l) => s + l.length, 0);
+  return n ? `${n} para recuperar` : 'Nada eliminado';
+}
 
 function secciones(aj) {
   return [
@@ -27,6 +34,8 @@ function secciones(aj) {
     { id: 'productos', icono: 'inventario', titulo: 'Productos', resumen: `Poco stock desde ${aj.stockMinimo} unid.` + (aj.margenDefault ? ` · Ganancia por defecto ${aj.margenDefault}%` : '') },
     { id: 'moneda', icono: 'gastos', titulo: 'Moneda e impuestos', resumen: `${aj.moneda} · Impuesto ${aj.impuesto}%` },
     { id: 'respaldo', icono: 'compartir', titulo: 'Respaldo', resumen: 'Descargar o restaurar tus datos' },
+    { id: 'eliminados', icono: 'borrar', titulo: 'Elementos eliminados', resumen: resumenEliminados() },
+    { id: 'historial', icono: 'facturas', titulo: 'Historial de cambios', resumen: 'Qué cambió, cuándo y por quién' },
     { id: 'bloqueo', icono: 'candado', titulo: 'Bloqueo con PIN', resumen: '…' },
     { id: 'migracion', icono: 'atras', titulo: 'Versión anterior', resumen: 'Datos traídos de la app "Cuentas"' },
   ];
@@ -38,6 +47,8 @@ export default {
   icono: 'ajustes',
   orden: 90,
   pestana: false,
+  // Para abrir la sección de respaldo desde el aviso de Inicio (Etapa 3).
+  hojas: { 'respaldo:abrir': () => abrirRespaldo() },
   padre: 'mas',
   buscador: null,
   subvistas: [],

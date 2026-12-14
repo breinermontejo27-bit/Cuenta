@@ -7,10 +7,11 @@
 //   La configuración se MEZCLA con la actual, como en la versión original (RB-03); cambiarlo es la decisión 9.
 
 import { completarAjustes } from '../core/config.js';
-import { coleccion, obtenerAjustes } from '../core/state.js';
+import { coleccionCompleta, obtenerAjustes } from '../core/state.js';
 import { COLECCIONES, VERSION_ESQUEMA, revisarDatos, revisarRegistro } from './schema.js';
 import { leerTodo, reemplazarTodo } from './database.js';
 import { inflarImagenes, dataUrlDeArchivo } from './files.js';
+import { huellaTexto, cifrarTexto, descifrarTexto } from './cifrado.js';
 
 /** Datos actuales con las imágenes incluidas, en el formato 3. */
 export async function exportar(ahora = () => new Date()) {
@@ -19,7 +20,7 @@ export async function exportar(ahora = () => new Date()) {
   for (const a of archivos) imagenes.set(a.id, await dataUrlDeArchivo(a));
   const resolver = (id) => imagenes.get(id) || '';
   const datos = {};
-  for (const c of COLECCIONES) datos[c] = coleccion(c).map((r) => inflarImagenes(c, r, resolver));
+  for (const c of COLECCIONES) datos[c] = coleccionCompleta(c).map((r) => inflarImagenes(c, r, resolver));
   datos.config = inflarImagenes('ajustes', obtenerAjustes(), resolver);
   // Modelo v2: el negocio y sus usuarios viajan en el respaldo (la app original los ignora).
   datos.negocios = negocios;
@@ -76,4 +77,40 @@ export async function restaurar(analisis) {
   // Se mezcla con los ajustes actuales CON sus imágenes (las referencias "archivo:" dejan de existir al reemplazar todo).
   const ajustes = completarAjustes({ ...respaldoActual.datos.config, ...(analisis.datos.ajustes || {}) });
   return reemplazarTodo({ colecciones: analisis.datos.colecciones, ajustes, negocios: analisis.datos.negocios || null, usuarios: analisis.datos.usuarios || null, respaldoPrevio: previo, motivo: 'antes de restaurar' });
+}
+
+// ---------------- Formato 4 (modernización, Etapa 3; docs/06 §3) ----------------
+// { app: 'orisma', version: 4, esquema, fecha, huella: SHA-256(JSON de "datos"), datos }            (sin cifrar)
+// { app: 'orisma', version: 4, esquema, fecha, huella, cifrado: { alg, kdf, iteraciones, sal, iv }, datosCifrados }
+// La app original sigue pudiendo leer un respaldo SIN cifrar (solo usa "datos"); uno cifrado solo lo abre Orisma.
+
+/** Texto del archivo de respaldo, con huella y, si se da una frase, cifrado. */
+export async function empaquetar(respaldo, frase = '') {
+  const datos = JSON.stringify(respaldo.datos);
+  const cabecera = { app: 'orisma', version: 4, esquema: respaldo.esquema, fecha: respaldo.fecha, huella: await huellaTexto(datos) };
+  if (!frase) return JSON.stringify({ ...cabecera, datos: respaldo.datos });
+  const { cifrado, datosCifrados } = await cifrarTexto(datos, frase);
+  return JSON.stringify({ ...cabecera, cifrado, datosCifrados });
+}
+
+/**
+ * Prepara el texto de un archivo para analizar(): descifra si hace falta y comprueba la huella.
+ * @returns {Promise<{ ok: true, texto: string, cifrado: boolean } | { ok: false, necesitaFrase?: true, errores: string[] }>}
+ */
+export async function desempaquetar(texto, frase = '') {
+  let obj;
+  try { obj = JSON.parse(texto); } catch (_) { return { ok: false, errores: ['El archivo no es un respaldo (no es JSON válido).'] }; }
+  if (!obj || typeof obj !== 'object') return { ok: false, errores: ['El archivo no es un respaldo.'] };
+  let datosTexto = null;
+  if (obj.cifrado) {
+    if (!frase) return { ok: false, necesitaFrase: true, errores: ['Este respaldo está protegido con una frase.'] };
+    try { datosTexto = await descifrarTexto(obj.cifrado, obj.datosCifrados, frase); } catch (e) { return { ok: false, errores: [e.message] }; }
+    try { obj.datos = JSON.parse(datosTexto); } catch (_) { return { ok: false, errores: ['El contenido del respaldo está dañado.'] }; }
+    delete obj.cifrado; delete obj.datosCifrados;
+  }
+  if (obj.huella) {
+    const calculada = await huellaTexto(datosTexto !== null ? datosTexto : JSON.stringify(obj.datos));
+    if (calculada !== obj.huella) return { ok: false, errores: ['El respaldo está dañado o fue modificado: su huella de verificación no coincide.'] };
+  }
+  return { ok: true, texto: JSON.stringify(obj), cifrado: datosTexto !== null };
 }

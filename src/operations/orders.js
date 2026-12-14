@@ -8,11 +8,12 @@ import { siguienteComprobante, comprobanteDeAbono } from '../business/invoicing.
 import { MENSAJES, mensajeAbono } from '../business/validation.js';
 import { validarMateriales } from '../business/inventory-rules.js';
 import { contexto } from './contexto.js';
-import { exigir, buscar, reemplazar } from './comun.js';
+import { exigir, buscar, reemplazar, exigirPermiso } from './comun.js';
 import { verificarDisponible } from './sales.js';
 
 /** Crea o edita un pendiente desde su formulario (sin validar stock, como la versión original: D4-18). */
 export async function guardarPendiente(id, formulario) {
+  exigirPermiso('vender');
   const anterior = id ? buscar('pedidos', id) : null;
   if (!coleccion('clientes').length) throw new ErrorDeNegocio(MENSAJES.sinClientes);
   const cliente = coleccion('clientes').find((c) => c.id === formulario.clienteId) || null;
@@ -24,6 +25,7 @@ export async function guardarPendiente(id, formulario) {
 
 /** Pendiente desde el asistente de venta (valida stock salvo en encargos; no guarda el descuento: D4-03). */
 export async function crearPendienteDesdeAsistente(datos) {
+  exigirPermiso('vender');
   if (!datos.carrito.length) throw new ErrorDeNegocio('Agrega productos primero.');
   const msg = validarMateriales(datos.carrito.map((it) => ({ ...it, productoId: null })), coleccion('pedidos'), coleccion('inventario'));
   if (msg) throw new ErrorDeNegocio(msg);
@@ -37,6 +39,7 @@ export async function crearPendienteDesdeAsistente(datos) {
 
 /** Abono a un pedido o encargo (RP-07) o a un apartado (RP-08). `formatoDinero` arma el mensaje de error. */
 export async function abonar(id, formulario, formatoDinero) {
+  exigirPermiso('vender');
   const p = buscar('pedidos', id);
   const ctx = contexto();
   const r = p.tipo === 'apartado'
@@ -49,6 +52,7 @@ export async function abonar(id, formulario, formatoDinero) {
 
 /** Entrega: crea la venta, descuenta stock y marca entregado, en una transacción (RP-10 … RP-14). */
 export async function entregar(id, opciones) {
+  exigirPermiso('vender');
   const p = buscar('pedidos', id);
   const r = R.entregarPendiente(p, opciones, { inventario: coleccion('inventario'), clientes: coleccion('clientes'), impuestoPct: obtenerAjustes().impuesto, ...contexto() });
   if (!r.ok) throw new ErrorDeNegocio(`No hay suficiente stock de ${r.faltante.nombre} para entregar este pedido (disponibles: ${r.faltante.stock}).`);
@@ -58,6 +62,7 @@ export async function entregar(id, opciones) {
 
 /** Cancela y registra la devolución de lo abonado como gasto (RP-15). */
 export async function cancelar(id) {
+  exigirPermiso('anular');
   const r = R.cancelarPendiente(buscar('pedidos', id), contexto());
   await guardarCambios({ colecciones: { gastos: [...coleccion('gastos'), ...r.devoluciones], pedidos: reemplazar(coleccion('pedidos'), r.pendiente) } });
   return r;

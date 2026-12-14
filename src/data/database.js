@@ -5,14 +5,15 @@
 //  - Ningún error se silencia: se convierte en ErrorDeAlmacenamiento y sube a quien llamó.
 // Estado propio de este módulo: la conexión abierta y la posición de cada registro (orden de las listas).
 
-import { NOMBRE_BD } from '../core/config.js';
+import { NOMBRE_BD, completarAjustes } from '../core/config.js';
 import { ErrorDeAlmacenamiento } from '../core/errors.js';
-import { coleccion, reemplazarColecciones, reemplazarAjustes, registrarArchivo } from '../core/state.js';
+import { coleccionCompleta, reemplazarColecciones, reemplazarAjustes, registrarArchivo, obtenerAjustes } from '../core/state.js';
 import { COLECCIONES, VERSION_ESQUEMA, revisarRegistro, revisarDatos } from './schema.js';
 import { VERSION_BD, actualizarEstructura } from './migrations.js';
 import { extraerImagenes, registroDeArchivo, urlDeArchivo, referenciasDeImagen } from './files.js';
 import { sesionActual, establecerSesion } from '../core/sesion.js';
 import { sellar, sellarAntiguo } from './envoltorio.js';
+import { entradasDe, encadenar, verificarCadena } from './auditoria.js';
 
 let db = null;
 const posiciones = Object.fromEntries(COLECCIONES.map((c) => [c, new Map()]));
@@ -110,7 +111,7 @@ export async function cargarEnMemoria() {
     const negocio = negocios.find((n) => n.id === s.negocioId) || negocios[0];
     const usuario = usuarios.find((u) => u.negocioId === negocio.id && u.id === s.usuarioId)
       || usuarios.find((u) => u.negocioId === negocio.id && u.rol === 'dueño') || usuarios.find((u) => u.negocioId === negocio.id);
-    establecerSesion({ negocioId: negocio.id, usuarioId: usuario ? usuario.id : null });
+    establecerSesion({ negocioId: negocio.id, usuarioId: usuario ? usuario.id : null, rol: usuario ? usuario.rol : null });
   }
   const cambios = {};
   for (const c of COLECCIONES) {
@@ -160,30 +161,60 @@ export function planDeCambios(vieja, posVieja, nueva) {
 }
 
 /**
- * Guarda cambios de una operación en una sola transacción y, si se confirma, actualiza la memoria.
- * @param {{ colecciones?: Object<string, Array>, ajustes?: Object }} cambios  listas completas nuevas (como en la versión original)
+ * Borrado lógico (Etapa 3): las operaciones trabajan con coleccion() (sin eliminados) y entregan esa lista cambiada.
+ * Aquí se vuelven a poner los eliminados en su lugar (después del registro que los precedía), para que nunca se
+ * borren de la base y el orden no cambie (así solo se escriben las filas que de verdad cambiaron).
  */
-export async function guardarCambios({ colecciones = {}, ajustes = undefined }) {
+export function conEliminados(completa, nueva) {
+  if (!completa.some((r) => r.estadoRegistro === 'eliminado')) return nueva;
+  const enNueva = new Set(nueva.map((r) => r.id));
+  const tras = new Map(); // id del registro anterior (o '') → eliminados que iban después
+  let anterior = '';
+  for (const r of completa) {
+    if (r.estadoRegistro === 'eliminado' && !enNueva.has(r.id)) {
+      const k = enNueva.has(anterior) || anterior === '' ? anterior : '§fin';
+      if (!tras.has(k)) tras.set(k, []);
+      tras.get(k).push(r);
+    } else anterior = r.id;
+  }
+  const r = [...(tras.get('') || [])];
+  for (const x of nueva) { r.push(x); if (tras.has(x.id)) r.push(...tras.get(x.id)); }
+  return [...r, ...(tras.get('§fin') || [])];
+}
+
+/**
+ * Guarda cambios de una operación en una sola transacción y, si se confirma, actualiza la memoria.
+ * @param {{ colecciones?: Object<string, Array>, ajustes?: Object, motivo?: string, completas?: boolean }} cambios
+ *   listas nuevas (como en la versión original). Si `completas`, ya incluyen los eliminados (no se reinsertan).
+ *   `motivo` queda en la auditoría.
+ */
+export async function guardarCambios({ colecciones = {}, ajustes = undefined, motivo = '', completas = false }) {
   const planes = {};
   const archivos = new Map();
   const listas = {};
   // Modelo v2: cada registro que cambia se sella con el negocio y el usuario de la sesión (data/envoltorio.js).
   const sesion = { ...sesionActual(), ahora: new Date().toISOString() };
-  for (const [c, nueva] of Object.entries(colecciones)) {
+  const cambiosAuditoria = [];
+  for (let [c, nueva] of Object.entries(colecciones)) { // eslint-disable-line prefer-const
     if (!COLECCIONES.includes(c)) throw new Error(`Colección desconocida: ${c}`);
-    const actuales = coleccion(c);
+    const actuales = coleccionCompleta(c);
+    nueva = completas ? nueva : conEliminados(actuales, nueva);
     const plan = planDeCambios(actuales, posiciones[c], nueva);
-    const anteriores = plan.poner.length ? new Map(actuales.map((r) => [r.id, r])) : null;
+    const anteriores = new Map(actuales.map((r) => [r.id, r]));
     const reemplazos = new Map();
     for (const fila of plan.poner) {
-      fila.r = sellar(fila.r, anteriores.get(fila.k) || null, sesion);
+      const antes = anteriores.get(fila.k) || null;
+      if (antes === fila.r) continue; // solo cambió de posición: se reescribe tal cual (sin sellar ni auditar)
+      fila.r = sellar(fila.r, antes, sesion);
       const problemas = revisarRegistro(c, fila.r);
       if (problemas.length) throw new Error(`Registro no válido: ${problemas.join('; ')}`);
       const { registro, archivos: arch } = await extraerImagenes(c, fila.r);
       for (const [id, d] of arch) archivos.set(id, d);
       reemplazos.set(fila.k, registro);
       fila.r = registro;
+      cambiosAuditoria.push({ coleccion: c, antes, despues: registro });
     }
+    for (const id of plan.quitar) cambiosAuditoria.push({ coleccion: c, antes: anteriores.get(id) || null, despues: null });
     planes[c] = plan;
     listas[c] = nueva.map((r) => reemplazos.get(r.id) || r);
   }
@@ -195,11 +226,18 @@ export async function guardarCambios({ colecciones = {}, ajustes = undefined }) 
     const { registro, archivos: arch } = await extraerImagenes('ajustes', ajustes);
     for (const [id, d] of arch) archivos.set(id, d);
     ajustesGuardar = registro;
+    cambiosAuditoria.push({ coleccion: 'ajustes', antes: { id: 'ajustes', ...completarAjustes(obtenerAjustes()) }, despues: { id: 'ajustes', ...completarAjustes(registro) } });
   }
+  // Auditoría (Etapa 3): las entradas se encadenan antes de abrir la transacción (las huellas son asíncronas) y se
+  // escriben dentro de ella: o se guarda el cambio con su historial, o nada.
+  const ultima = await leerMeta('auditoriaUltima', '');
+  const { entradas, ultima: nuevaUltima } = await encadenar(entradasDe(cambiosAuditoria, { negocioId: sesion.negocioId, usuarioId: sesion.usuarioId, fecha: sesion.ahora, motivo }), ultima);
   const filasArchivo = [...archivos].map(([id, d]) => registroDeArchivo(id, d));
-  const almacenes = [...Object.keys(planes), ...(ajustesGuardar ? ['ajustes'] : []), ...(filasArchivo.length ? ['archivos'] : [])];
+  const almacenes = [...Object.keys(planes), ...(ajustesGuardar ? ['ajustes'] : []), ...(filasArchivo.length ? ['archivos'] : []), ...(entradas.length ? ['auditoria', 'meta'] : [])];
   if (!almacenes.length) return;
   await transaccion(almacenes, 'readwrite', (almacen) => {
+    for (const e of entradas) almacen('auditoria').add(e);
+    if (entradas.length) almacen('meta').put({ k: 'auditoriaUltima', v: nuevaUltima });
     for (const a of filasArchivo) almacen('archivos').put(a);
     for (const [c, plan] of Object.entries(planes)) {
       for (const fila of plan.poner) almacen(c).put(fila);
@@ -247,7 +285,11 @@ export async function reemplazarTodo({ colecciones, ajustes, respaldoPrevio = nu
     ajustesGuardar = registro;
   }
   const filasArchivo = [...archivos].map(([id, d]) => registroDeArchivo(id, d));
-  await transaccion([...COLECCIONES, 'ajustes', 'archivos', 'respaldos', 'meta', 'negocios', 'usuarios'], 'readwrite', (almacen) => {
+  const s = sesionActual();
+  const { entradas, ultima } = await encadenar([{ negocioId: negocioId || null, fecha: ahora, usuarioId: s.usuarioId, accion: 'reemplazar todo', coleccion: '*', registroId: motivo || 'reemplazar', antes: null, despues: { conteos: Object.fromEntries(COLECCIONES.map((c) => [c, colecciones[c].length])) }, motivo: motivo || '' }], await leerMeta('auditoriaUltima', ''));
+  await transaccion([...COLECCIONES, 'ajustes', 'archivos', 'respaldos', 'meta', 'negocios', 'usuarios', 'auditoria'], 'readwrite', (almacen) => {
+    for (const e of entradas) almacen('auditoria').add(e);
+    almacen('meta').put({ k: 'auditoriaUltima', v: ultima });
     if (respaldoPrevio) agregarRespaldo(almacen, motivo, respaldoPrevio);
     if (negocios) { almacen('negocios').clear(); for (const n of negocios) almacen('negocios').put(n); }
     if (usuarios) { almacen('usuarios').clear(); for (const u of usuarios) almacen('usuarios').put(u); }
@@ -363,8 +405,11 @@ export async function limpiarArchivosSinUso() {
  * los ajustes, el negocio y el usuario iniciales y la marca de versión de datos. No toca las imágenes.
  * `fallar` (solo pruebas) lanza un error dentro de la transacción para comprobar que no queda nada a medias.
  */
-export async function escribirMigracion({ filas, ajustes, negocios, usuarios, meta, fallar = false }) {
-  await transaccion([...COLECCIONES, 'ajustes', 'negocios', 'usuarios', 'meta'], 'readwrite', (almacen) => {
+export async function escribirMigracion({ filas, ajustes, negocios, usuarios, meta, fallar = false, auditoria = null }) {
+  const { entradas, ultima } = auditoria ? await encadenar([auditoria], await leerMeta('auditoriaUltima', '')) : { entradas: [], ultima: '' };
+  await transaccion([...COLECCIONES, 'ajustes', 'negocios', 'usuarios', 'meta', 'auditoria'], 'readwrite', (almacen) => {
+    for (const e of entradas) almacen('auditoria').add(e);
+    if (entradas.length) almacen('meta').put({ k: 'auditoriaUltima', v: ultima });
     for (const c of COLECCIONES) for (const f of filas[c] || []) almacen(c).put(f);
     if (ajustes) almacen('ajustes').put({ k: 'ajustes', r: ajustes });
     for (const n of negocios || []) almacen('negocios').put(n);
@@ -377,4 +422,19 @@ export async function escribirMigracion({ filas, ajustes, negocios, usuarios, me
 /** Posiciones actuales de una colección (id → n), para reescribir sin cambiar el orden. */
 export function posicionesDe(c) {
   return new Map(posiciones[c]);
+}
+
+/** Entradas de la auditoría (las más recientes primero). `filtro(e)` opcional; `limite` por defecto 200. */
+export async function listarAuditoria({ filtro = null, limite = 200 } = {}) {
+  const base = await abrir();
+  const todas = await pedir(base.transaction('auditoria').objectStore('auditoria').getAll());
+  const r = [];
+  for (let i = todas.length - 1; i >= 0 && r.length < limite; i--) if (!filtro || filtro(todas[i])) r.push(todas[i]);
+  return r;
+}
+
+/** Verifica la cadena completa de la auditoría. */
+export async function verificarAuditoria() {
+  const base = await abrir();
+  return verificarCadena(await pedir(base.transaction('auditoria').objectStore('auditoria').getAll()));
 }

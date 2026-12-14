@@ -16,6 +16,8 @@ import { abrirWhatsApp } from '../../services/whatsapp.js';
 import { documento, aplicarColor } from './invoice-document.js';
 import { conectarVisor } from '../../ui/components/document-viewer.js';
 import { abrirEdicionFactura } from './invoice-edit.js';
+import { esAnulada } from '../../business/sales-rules.js';
+import { avisoAnulada } from '../../ui/components/cards.js';
 
 export function verFactura(ventaId) {
   const v = coleccion('ventas').find((x) => x.id === ventaId);
@@ -30,11 +32,12 @@ function abrirDocumento(v, { esFactura }) {
   const capa = abrirHoja({
     titulo: esFactura ? `Factura ${numeroDocumento(v.folio)}` : `Comprobante ${numeroDocumento(v.folio)}`,
     cuerpo: html`
-      ${esFactura && saldoVenta(v) > 0 ? html`<button type="button" class="btn btn-primario btn-bloque" data-accion="abonar">Registrar abono · debe ${dinero(saldoVenta(v))}</button>`
+      ${esFactura ? avisoAnulada(v) : ''}
+      ${esFactura && esAnulada(v) ? '' : esFactura && saldoVenta(v) > 0 ? html`<button type="button" class="btn btn-primario btn-bloque" data-accion="abonar">Registrar abono · debe ${dinero(saldoVenta(v))}</button>`
         : esFactura && v.fiado && (v.abonos || []).length ? html`<button type="button" class="btn btn-secundario btn-bloque" data-accion="abonar">Ver o corregir abonos</button>` : ''}
       <div id="zonaImpresion" class="visor-doc"><div class="escala-doc">${documento(v)}</div></div>
       <div class="acciones-doc">${botonTexto('Ver a tamaño real', 'ampliar')}</div>
-      ${esFactura ? html`<div class="acciones-texto">${piezasConFicha(v).length ? botonTexto('Ficha técnica y garantía', 'ficha') : ''}${botonTexto('Editar datos de la factura', 'editar')}${botonTexto('Anular factura', 'anular', true)}</div>` : ''}`,
+      ${esFactura ? html`<div class="acciones-texto">${piezasConFicha(v).length ? botonTexto('Ficha técnica y garantía', 'ficha') : ''}${esAnulada(v) ? '' : html`${botonTexto('Editar datos de la factura', 'editar')}${botonTexto('Anular factura', 'anular', true)}`}</div>` : ''}`,
     pie: html`${acciones([{ texto: 'Imprimir', accion: 'imprimir', icono: 'imprimir' }, { texto: 'Compartir PDF', accion: 'pdf', tipo: 'primario', icono: 'compartir' }])}`,
   });
   const el = capa.elemento;

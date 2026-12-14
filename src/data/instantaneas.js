@@ -59,3 +59,56 @@ export async function leerInstantanea(id) {
 export function cerrarInstantaneas() {
   if (db) { db.close(); db = null; }
 }
+
+/** Borra una instantánea (solo la retención la usa). */
+async function borrar(base, id) {
+  const tx = base.transaction('instantaneas', 'readwrite');
+  tx.objectStore('instantaneas').delete(id);
+  await new Promise((ok, ko) => { tx.oncomplete = ok; tx.onerror = () => ko(tx.error); });
+}
+
+const semana = (iso) => { const d = new Date(iso); const j = new Date(Date.UTC(d.getUTCFullYear(), 0, 1)); return `${d.getUTCFullYear()}-${Math.floor((d - j) / 604800000)}`; };
+
+/**
+ * Qué instantáneas se conservan (docs/06 §2). Pura: recibe la lista (sin contenido) y devuelve los ids a borrar.
+ *  - "antes de migrar…": todas, siempre.
+ *  - diarias: las 7 más recientes; de las demás, la más reciente de cada una de 4 semanas y de cada uno de 3 meses.
+ *  - otras (antes de restaurar, antes de traer de nuevo…): las 10 más recientes.
+ */
+export function idsParaBorrar(lista) {
+  const borrar = [];
+  const porFecha = (a, b) => (a.fecha < b.fecha ? 1 : -1);
+  const diarias = lista.filter((x) => x.motivo === 'diaria').sort(porFecha);
+  const semanas = new Set(), meses = new Set();
+  diarias.forEach((x, i) => {
+    if (i < 7) return;
+    const s = semana(x.fecha), m = x.fecha.slice(0, 7);
+    if (!semanas.has(s) && semanas.size < 4) { semanas.add(s); return; }
+    if (!meses.has(m) && meses.size < 3) { meses.add(m); return; }
+    borrar.push(x.id);
+  });
+  lista.filter((x) => x.motivo !== 'diaria' && !String(x.motivo).startsWith('antes de migrar')).sort(porFecha).slice(10).forEach((x) => borrar.push(x.id));
+  return borrar;
+}
+
+/** Aplica la retención. Devuelve cuántas se borraron. */
+export async function aplicarRetencion() {
+  const base = await abrir();
+  const ids = idsParaBorrar(await listarInstantaneas());
+  for (const id of ids) await borrar(base, id);
+  return ids.length;
+}
+
+/**
+ * Instantánea diaria: si la última diaria tiene más de 24 h (o no hay), guarda una con `contenido()` (función que
+ * arma el respaldo, para no prepararlo si no hace falta) y aplica la retención.
+ * @returns {Promise<{ guardada: boolean, id?: number }>}
+ */
+export async function asegurarDiaria(contenido, ahora = new Date()) {
+  const diarias = (await listarInstantaneas()).filter((x) => x.motivo === 'diaria');
+  const ultima = diarias.reduce((m, x) => (x.fecha > m ? x.fecha : m), '');
+  if (ultima && ahora - new Date(ultima) < 24 * 3600 * 1000) return { guardada: false };
+  const id = await guardarInstantanea('diaria', await contenido());
+  await aplicarRetencion();
+  return { guardada: true, id };
+}

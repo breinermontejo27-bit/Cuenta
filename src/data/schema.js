@@ -62,6 +62,9 @@ const ITEM = {
 const ENVOLTORIO = {
   negocioId: 'texto', creadoEn: 'texto', creadoPor: 'texto', modificadoEn: 'texto', modificadoPor: 'texto',
   version: 'numero', estadoRegistro: 'texto',
+  // Etapa 3: quién, cuándo y por qué se eliminó o se anuló (el registro no se borra).
+  eliminacion: { objeto: { fecha: 'texto', por: 'texto', motivo: 'texto' } },
+  anulacion: { objeto: { fecha: 'texto', por: 'texto', motivo: 'texto' } },
 };
 
 export const FORMAS = {

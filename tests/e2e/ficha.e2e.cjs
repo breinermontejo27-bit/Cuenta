@@ -237,7 +237,7 @@ const DATOS = {
     const r = await p.evaluate(async () => {
       const b = await import('./src/operations/backup.js'); const st = await import('./src/core/state.js');
       const antes = JSON.stringify([st.coleccion('inventario'), st.coleccion('ventas')]);
-      const { texto } = await b.prepararRespaldo(); const a = b.analizarRespaldo(texto);
+      const { texto } = await b.prepararRespaldo(); const a = await b.analizarRespaldo(texto);
       if (!a.ok) return 'respaldo inválido: ' + a.errores.slice(0, 3).join('; ');
       await b.restaurarRespaldo(a);
       return antes === JSON.stringify([st.coleccion('inventario'), st.coleccion('ventas')]) ? 'ok' : 'cambió algo';

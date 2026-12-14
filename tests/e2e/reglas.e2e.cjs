@@ -27,6 +27,7 @@ async function caso(nombre, fn) {
   try { await fn(); resultados.push(['OK', nombre]); } catch (e) { resultados.push(['FALLA', nombre, e.message.slice(0, 1500)]); }
 }
 const afirmarIgual = (a, b, msg) => { const x = JSON.stringify(a), y = JSON.stringify(b); if (x !== y) throw new Error(`${msg}\n nueva:    ${x.slice(0, 600)}\n original: ${y.slice(0, 600)}`); };
+const afirmar = (c, m) => { if (!c) throw new Error(m); };
 // Los códigos generados (ids, marcas de tiempo y referencias a un producto recién creado) son aleatorios: se igualan.
 const SEMBRADOS = new Set(['p1', 'p2', 'p3', 'p4', 'c1', 'c2']);
 const normalizar = (o) => JSON.parse(JSON.stringify(o, (k, v) => {
@@ -344,8 +345,12 @@ const conReglas = (page, fn, arg) => page.evaluate(async ({ fn, arg }) => {
     const antes = fin;
     await page.click('#listWrap li.row'); await page.click('#deleteVentaBtn'); await page.click('#anSi');
     fin = await ls(page);
-    const an = await conReglas(page, (R, ctx, a) => R.ventas.anularVenta(a.v, { ventas: a.ventas, inventario: a.inv }, ctx), { hoy, v: antes.cuentas_ventas[0], ventas: antes.cuentas_ventas, inv: antes.cuentas_inventario });
-    afirmarIgual(an.ventas, fin.cuentas_ventas, 'ventas tras anular');
+    const an = await conReglas(page, (R, ctx, a) => R.ventas.anularVenta(a.v, { ventas: a.ventas, inventario: a.inv }, ctx, { motivo: 'prueba', por: 'u1' }), { hoy, v: antes.cuentas_ventas[0], ventas: antes.cuentas_ventas, inv: antes.cuentas_inventario });
+    // Desviación documentada (Etapa 3, D-21): la original BORRA la venta; Orisma la conserva marcada como anulada y
+    // registra la devolución del dinero. El stock y los movimientos de inventario siguen siendo idénticos.
+    afirmar(an.ok && an.venta.estadoRegistro === 'anulado' && an.venta.anulacion.motivo === 'prueba', 'venta marcada como anulada');
+    afirmarIgual(an.ventas.filter((v) => v.estadoRegistro !== 'anulado'), fin.cuentas_ventas, 'ventas activas tras anular');
+    afirmar(an.devoluciones.reduce((t, g) => t + g.monto, 0) === Number(antes.cuentas_ventas[0].total) && an.devoluciones.every((g) => g.tipo === 'devolucion' && g.fecha === hoy), 'devolución del dinero hoy');
     afirmarIgual(an.inventario, fin.cuentas_inventario, 'stock tras anular');
     afirmarIgual(normalizar(an.movimientos), normalizar(fin.cuentas_movimientos), 'devoluciones de inventario');
     await page.context().close();

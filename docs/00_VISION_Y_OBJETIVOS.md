@@ -67,8 +67,8 @@ Para todas las decisiones de esta tabla:
 | D-08 | Una base con `negocioId` e índices (no una base por negocio) | Aplicada (Etapa 2) | — | `04` |
 | D-09 | El estado del registro se llama `estadoRegistro` (los pedidos ya usan `estado`) | Aplicada (Etapa 2) | — | `04` |
 | D-10 | `pagos[]` y los almacenes de módulos nuevos se crean en la etapa que los usa | Aplicada (Etapa 2) | — | `04`, `07` |
-| D-20 | Usuarios: el modelo se hace en la Etapa 3; la pantalla para empleados puede esperar | Pendiente | Solo el dueño al principio | `05` |
-| D-21 | Anular con historia y movimientos correctivos (resuelve D4-08) | Pendiente | Sí | `05` |
+| D-20 | Usuarios: el modelo se hace en la Etapa 3; la pantalla para empleados puede esperar | Pendiente | Solo el dueño al principio. **Aplicado en la Etapa 3:** roles y permisos listos; la sesión es la del dueño | `05` |
+| D-21 | Anular con historia y movimientos correctivos (resuelve D4-08) | Pendiente | Sí. **Aplicado en la Etapa 3** (ventas): venta marcada, devolución del dinero el día de la anulación, reverso en reportes | `05` §7 |
 | D-22 | No cifrar la base local; sí los respaldos exportados (opcional) | Propuesta | — | `05` |
 | D-30 | Proveedor de nube | Pendiente | Ninguno; diseño sin depender de un proveedor | `08` |
 | D-40 | PDF con texto real en vez de imagen | Pendiente | Se evalúa en la Etapa 5 | `09` |

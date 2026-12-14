@@ -112,7 +112,7 @@ const DATOS = {
       const b = await import('./src/operations/backup.js'); const st = await import('./src/core/state.js');
       const { texto } = await b.prepararRespaldo();
       const enArchivo = JSON.parse(texto).datos.inventario.find((q) => q.id === 'p1');
-      const a = b.analizarRespaldo(texto);
+      const a = await b.analizarRespaldo(texto);
       if (!a.ok) return { error: a.errores.slice(0, 3).join('; ') };
       await b.restaurarRespaldo(a);
       return { enArchivo, tras: st.coleccion('inventario').find((q) => q.id === 'p1'), p2: st.coleccion('inventario').find((q) => q.id === 'p2') };

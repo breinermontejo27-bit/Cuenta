@@ -454,7 +454,7 @@ const cerrar = (p) => p.evaluate(() => import('./src/core/navigation.js').then((
     const ida = await s.evaluate(async () => {
       const b = await import('./src/operations/backup.js');
       const { texto } = await b.prepararRespaldo();
-      const a = b.analizarRespaldo(texto);
+      const a = await b.analizarRespaldo(texto);
       if (!a.ok) return 'respaldo inválido: ' + a.errores.slice(0, 3).join('; ');
       await b.restaurarRespaldo(a);
       const st = await import('./src/core/state.js');

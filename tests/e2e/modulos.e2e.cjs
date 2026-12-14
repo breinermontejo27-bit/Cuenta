@@ -249,7 +249,7 @@ const ESCENARIOS = [
       await n.ir(p, 'facturas'); await n.mas(p); await n.fila(p, 'venta', 'v1'); await p.waitForSelector(`${ULT} [data-accion="editar"]`); await n.accion(p, 'editar');
       await p.waitForSelector(`${ULT} #fe_nombre`); await n.llenar(p, 'fe_nombre', 'Ana P.'); await n.llenar(p, 'fe_notas', 'Cambios 8 días'); await n.accion(p, 'guardar');
       await p.waitForSelector(`${ULT} [data-accion="pdf"]`); await p.click(`${ULT} [data-accion="cerrar"]`); await n.sinHojas(p);
-      await n.ir(p, 'ventas/ventas'); await p.click('#contenido .fila[data-id="v2"]'); await n.accion(p, 'anular'); await p.waitForSelector(`${ULT} [data-accion="si"]`); await n.accion(p, 'si'); await n.sinHojas(p);
+      await n.ir(p, 'ventas/ventas'); await p.click('#contenido .fila[data-id="v2"]'); await n.accion(p, 'anular'); await p.waitForSelector(`${ULT} [data-accion="si"]`); await p.fill(`${ULT} #motivoAnulacion`, 'prueba de anulación'); await n.accion(p, 'si'); await n.sinHojas(p);
     },
   },
   {
@@ -290,6 +290,16 @@ const ESCENARIOS = [
         // Desviación autorizada (dic-2026): la devolución de un pendiente cancelado tiene tipo 'devolucion' (no resta ganancia).
         if (o && o.tipo === 'general' && o.categoria === 'Devolución' && g.tipo === 'devolucion') g.tipo = 'general';
       });
+      // Desviación autorizada (Etapa 3, D-21 y borrado lógico): Orisma no borra; marca "eliminado" o "anulado" y, al
+      // anular, devuelve lo pagado con un gasto 'devolucion'. Se comprueba la marca y se quitan para comparar el resto.
+      for (const c of ['clientes', 'inventario', 'gastos']) {
+        (dn[c] || []).filter((r) => r.estadoRegistro === 'eliminado' && !(r.eliminacion && r.eliminacion.fecha)).forEach((r) => difs.push(`${c} eliminado sin datos de eliminación: ${r.id}`));
+        dn[c] = (dn[c] || []).filter((r) => r.estadoRegistro !== 'eliminado');
+      }
+      const anuladas = new Set((dn.ventas || []).filter((v) => v.estadoRegistro === 'anulado').map((v) => v.id));
+      (dn.ventas || []).filter((v) => anuladas.has(v.id) && !(v.anulacion && v.anulacion.motivo)).forEach((v) => difs.push('venta anulada sin motivo: ' + v.id));
+      dn.ventas = (dn.ventas || []).filter((v) => !anuladas.has(v.id));
+      dn.gastos = dn.gastos.filter((g) => !(g.tipo === 'devolucion' && anuladas.has(g.ventaId)));
       for (const c of Object.keys(CLAVES)) {
         const a = JSON.stringify(normalizar(c === 'config' ? completar(dn[c]) : dn[c])), b = JSON.stringify(normalizar(c === 'config' ? completar(dv[c]) : dv[c]));
         if (a !== b) difs.push(`${c}\n   Orisma:   ${a.slice(0, 700)}\n   original: ${b.slice(0, 700)}`);

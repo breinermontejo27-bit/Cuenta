@@ -2,7 +2,7 @@
 // y sin los registros eliminados (salvo que se pidan). En la Etapa 4 cada módulo dejará de leer coleccion()
 // directamente y usará su repositorio; así ningún negocio puede ver datos de otro.
 
-import { coleccion } from '../core/state.js';
+import { coleccionCompleta } from '../core/state.js';
 import { sesionActual } from '../core/sesion.js';
 import { COLECCIONES } from './schema.js';
 
@@ -15,7 +15,7 @@ export function repositorio(nombre) {
   const delNegocio = ({ incluirEliminados = false } = {}) => {
     const { negocioId } = sesionActual();
     if (!negocioId) return [];
-    return coleccion(nombre).filter((r) => r.negocioId === negocioId && (incluirEliminados || r.estadoRegistro !== 'eliminado'));
+    return coleccionCompleta(nombre).filter((r) => r.negocioId === negocioId && (incluirEliminados || r.estadoRegistro !== 'eliminado'));
   };
   return {
     /** Todos los registros del negocio (en el orden guardado). */

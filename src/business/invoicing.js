@@ -80,14 +80,14 @@ export function filtrarFacturas(ventas, termino) {
     facturas: ventas.filter((v) => v.folio)
       .filter((v) => contiene(v.clienteNombre, t) || ('f' + v.folio).includes(t) || String(v.folio).padStart(4, '0').includes(t))
       .sort((a, b) => b.folio - a.folio),
-    sinFactura: ventas.filter((v) => !v.folio).length,
+    sinFactura: ventas.filter((v) => !v.folio && v.estadoRegistro !== 'anulado').length,
     hayFacturas: ventas.some((v) => v.folio),
   };
 }
 
 /** Ventas sin factura, más recientes primero (openSinFacturaPicker, L3250–3252). */
 export function ventasSinFactura(ventas) {
-  return ventas.filter((v) => !v.folio).sort((a, b) => compararTexto(b.fecha, a.fecha) || (b.creadoTs || 0) - (a.creadoTs || 0));
+  return ventas.filter((v) => !v.folio && v.estadoRegistro !== 'anulado').sort((a, b) => compararTexto(b.fecha, a.fecha) || (b.creadoTs || 0) - (a.creadoTs || 0));
 }
 
 // ---------------- Ficha técnica y constancia de garantía de joyería (dic-2026) ----------------

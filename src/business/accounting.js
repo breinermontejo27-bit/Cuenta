@@ -6,6 +6,7 @@ import { mesDe, mesAnterior } from './dates.js';
 import { saldoVenta, totalPorCobrar } from './payments.js';
 import { abonosConAnticipo, totalPendiente } from './orders-rules.js';
 import { esPocoStock, stockDe } from './inventory-rules.js';
+import { ventasContables } from './sales-rules.js';
 
 const cuentaEnCaja = (p) => p.estado === 'pendiente' || p.estado === 'cancelado';
 
@@ -14,7 +15,11 @@ const cuentaEnCaja = (p) => p.estado === 'pendiente' || p.estado === 'cancelado'
  * @param {{ ventas, pedidos, gastos }} datos
  * @param {(fecha: string) => boolean} enRango
  */
-export function resumenCaja({ ventas, pedidos, gastos }, enRango, hoy) {
+export function resumenCaja({ ventas: lista, pedidos, gastos }, enRango, hoy) {
+  // Etapa 3: el dinero de una venta anulada se queda en los días en que entró; lo devuelto es un gasto 'devolucion'.
+  // "Ventas" del rango sí resta la venta anulada el día de la anulación (reverso), igual que los reportes.
+  const contables = ventasContables(lista);
+  const ventas = contables.filter((x) => !x.reverso);
   let efectivo = 0, tarjeta = 0, abonosCred = 0;
   ventas.forEach((x) => {
     (x.abonos || []).forEach((a) => {
@@ -33,7 +38,7 @@ export function resumenCaja({ ventas, pedidos, gastos }, enRango, hoy) {
       if (a.metodo === 'tarjeta') tarjeta += monto; else efectivo += monto;
     });
   });
-  const ventasTot = ventas.filter((x) => enRango(x.fecha)).reduce((s, x) => s + num(x.total), 0);
+  const ventasTot = contables.filter((x) => enRango(x.fecha)).reduce((s, x) => s + num(x.total), 0);
   const creditoNuevo = ventas.filter((x) => x.fiado && enRango(x.fecha)).reduce((s, x) => s + num(x.total), 0);
   const gs = gastos.filter((g) => enRango(g.fecha));
   const gastosTot = gs.reduce((s, g) => s + num(g.monto), 0);
@@ -58,7 +63,8 @@ export const rangoMes = (mes) => (f) => mesDe(f) === mes;
  * Movimientos de caja de un día, en el orden de la versión original (L1655–1671). Datos sin formato:
  * tipo 'venta' | 'abono-credito' | 'venta-anterior' | 'abono-pendiente' | 'gasto'.
  */
-export function movimientosDelDia({ ventas, pedidos, gastos }, dia, hoy) {
+export function movimientosDelDia({ ventas: lista, pedidos, gastos }, dia, hoy) {
+  const ventas = lista.filter((x) => !x.reverso);
   const movs = [];
   ventas.forEach((x) => {
     (x.abonos || []).forEach((a) => {
@@ -133,15 +139,17 @@ export function gananciaDe(ventas, gastos) {
 /** RR-04 · Los 5 productos más vendidos por unidades, agrupados por nombre (L1840–1842). */
 export function masVendidos(ventas, cantidad = 5) {
   const contador = {};
-  ventas.forEach((v) => (v.items || []).forEach((it) => { contador[it.nombre] = (contador[it.nombre] || 0) + it.cantidad; }));
-  return Object.entries(contador).sort((a, b) => b[1] - a[1]).slice(0, cantidad);
+  ventasContables(ventas).forEach((v) => (v.items || []).forEach((it) => { contador[it.nombre] = (contador[it.nombre] || 0) + it.cantidad; }));
+  // Una venta anulada en el mismo periodo deja su producto en cero: no aparece.
+  return Object.entries(contador).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]).slice(0, cantidad);
 }
 
 /**
  * RR-01 … RR-04 · Resumen de Reportes (renderReportes, L1824–1853).
  * @param {'mes'|'anterior'|'todo'} periodo
  */
-export function resumenReportes({ ventas, gastos, inventario }, periodo, ajustes, hoy) {
+export function resumenReportes({ ventas: lista, gastos, inventario }, periodo, ajustes, hoy) {
+  const ventas = ventasContables(lista); // Etapa 3: la venta anulada se resta el día de la anulación.
   const hoyKey = mesDe(hoy);
   const prevKey = mesAnterior(hoy);
   const clave = periodo === 'mes' ? hoyKey : prevKey;
@@ -189,13 +197,14 @@ export function estadoDeResultados({ ventas, gastos, inventario, pedidos = [] },
       porcentaje: sinDatosAnterior || base === 0 ? null : (actual[k] - base) / Math.abs(base) * 100,
     };
   }
-  const ventasDelMes = ventas.filter((v) => mesDe(v.fecha) === mes);
+  // Etapa 3: neto de anulaciones (una venta anulada en el mes resta una venta y su impuesto ese mes).
+  const ventasDelMes = ventasContables(ventas).filter((v) => mesDe(v.fecha) === mes);
   const caja = resumenCaja({ ventas, pedidos, gastos }, rangoMes(mes), hoy);
   return {
     mes, mesAnterior: mesAnt, actual, anterior, sinDatosAnterior, comparacion,
     margenBruto: actual.ventas > 0 ? actual.utilidadBruta / actual.ventas * 100 : null,
     margenNeto: actual.ventas > 0 ? actual.utilidadNeta / actual.ventas * 100 : null,
-    numeroVentas: ventasDelMes.length,
+    numeroVentas: ventasDelMes.reduce((n, v) => n + (v.reverso ? -1 : 1), 0),
     impuestoIncluido: ventasDelMes.reduce((s, v) => s + num(v.impuesto), 0),
     masVendidos: r.masVendidos,
     caja: { efectivo: caja.efectivo, tarjeta: caja.tarjeta, ingresos: caja.ingresos, abonosCred: caja.abonosCred, gastosTot: caja.gastosTot, neto: caja.neto },

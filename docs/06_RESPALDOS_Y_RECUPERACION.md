@@ -1,4 +1,4 @@
-# 06 · Respaldos y recuperación (Etapa 1 · propuesta por aprobar)
+# 06 · Respaldos y recuperación (Etapa 1 · diseño; Etapa 3 · implementado, ver §7)
 
 **Objetivo:** cerrar los riesgos P1 a P6 de la auditoría. Es la **prioridad** de la Etapa 3. Una parte pequeña
 (recordatorio e indicador) se puede adelantar si el dueño lo pide.
@@ -57,3 +57,46 @@ En **Ajustes › Respaldo** y como aviso en Inicio:
 - Recuperación selectiva de un registro sin tocar el resto.
 - Política de retención de las instantáneas.
 - Borrar la base principal: la base de respaldos sigue intacta y permite recuperar.
+
+## 7. Implementado en la Etapa 3 (2.1.0-alfa.2)
+
+**Formato 4** (`data/backup.js › empaquetar / desempaquetar`)
+```
+{ app: 'orisma', version: 4, esquema: 2, fecha, huella: SHA-256(JSON de datos),
+  datos }                                   ← sin frase
+  cifrado: { alg: 'AES-GCM', kdf: 'PBKDF2-SHA256', iteraciones: 200000, sal, iv }, datosCifrados   ← con frase
+```
+- **Ajuste al diseño:** el número de formato sigue en `version` (no `formato`), y sin frase `datos` queda a la vista,
+  para que **la app original "Cuentas" pueda seguir leyendo un respaldo de Orisma** (camino de regreso, prueba B2 de
+  `datos.e2e.cjs`). Un respaldo con frase solo lo abre Orisma. `conteos`, `negocioId` y `dispositivo` no se agregaron:
+  los conteos se calculan al analizar, y el negocio viaja dentro de `datos.negocios`.
+- Al abrir un archivo: si trae frase, se pide; una frase equivocada no abre (mensaje claro). Después se comprueba la
+  huella: un archivo dañado o modificado a mano se rechaza. Los formatos 2 y 3 se siguen aceptando (sin huella).
+- La frase: mínimo 6 caracteres y repetida para confirmar. El archivo se llama `…-protegido.json`.
+
+**Copias automáticas (nivel 1)** en la base aparte `orisma-respaldos` (`data/instantaneas.js`)
+- Diaria: al abrir la app, si la última diaria tiene más de 24 h. También "antes de restaurar", "antes de traer de
+  nuevo" y "antes de migrar a v2".
+- Retención: 7 diarias + 4 semanales + 3 mensuales; las de "antes de migrar" nunca se borran; de las demás, las 10
+  más recientes.
+- Cada copia lleva su huella y se verifica al abrirla.
+
+**Archivo y copia externa (niveles 2 y 3)**
+- "Descargar respaldo" y "Guardar en Drive o compartir" (menú de compartir del teléfono, el mismo de los PDF).
+- La escritura programada en una carpeta (File System Access) **no se implementó**: ni Chrome en Android ni Safari en
+  iPhone la tienen. El recordatorio cumple esa función.
+
+**Recuperación**
+- Restaurar desde un archivo: igual que antes, más la frase y la huella; antes se guarda una copia "antes de restaurar".
+- Desde una copia automática: lista de lo que la copia tiene y ya no está en los datos, con casillas para traer
+  **registros sueltos**; o "Restaurar todo desde esta copia". (Traer una colección entera se hace marcando todos.)
+- Elementos eliminados: ver `05` §7.
+
+**Visibilidad**
+- Ajustes › Respaldo: último respaldo en archivo (verde, amarillo desde 7 días, rojo desde 14 o nunca), copias
+  automáticas, almacenamiento protegido (`navigator.storage.persisted()`) y espacio usado. Umbrales fijos por ahora.
+- Inicio: aviso tocable cuando hace 7 días o más (o nunca) que no se descarga un respaldo; abre Ajustes › Respaldo.
+
+**Pruebas** (`tests/data/etapa3.test.js` y `tests/e2e/etapa3.e2e.cjs`): huella conocida, cifrado de ida y vuelta,
+frase equivocada, archivo alterado, formato 4 con y sin frase, retención, recuperación selectiva, borrar la base
+principal y recuperar todo desde la base de copias.

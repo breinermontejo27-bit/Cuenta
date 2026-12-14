@@ -4,6 +4,8 @@
 /** Texto para cada campo o código de error. */
 export const MENSAJES = Object.freeze({
   nombre: 'Escribe el nombre.',
+  motivoAnulacion: 'Escribe por qué se anula (queda en el historial).',
+  anulada: 'Esta venta ya está anulada.',
   cliente: 'Elige un cliente.',
   fecha: 'Elige la fecha.',
   items: 'Agrega al menos un producto.',
