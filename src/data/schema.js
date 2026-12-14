@@ -4,7 +4,9 @@
 //  - 'legado'  (datos propios de localStorage): nunca bloquea por tipos; solo informa. Se conserva todo.
 //  - 'estricto' (archivo de respaldo que viene de fuera): los errores bloquean la restauración (D4-11).
 
-export const VERSION_ESQUEMA = 1;
+// 2 = modelo v2 (envoltorio con negocio, usuario, fechas, versión y estado; negocios y usuarios). Un respaldo con un
+// esquema mayor que este se rechaza (es de una versión más nueva de la app).
+export const VERSION_ESQUEMA = 2;
 
 import { COLECCIONES, AJUSTES_INICIALES, CONFIG_DEFAULTS } from '../core/config.js';
 
@@ -56,14 +58,21 @@ const ITEM = {
   foto: 'imagen', materiales: { lista: MATERIAL }, costo: 'numero', joya: { objeto: FICHA_JOYA },
 };
 
+// Envoltorio v2 (data/envoltorio.js), común a todos los registros de negocio.
+const ENVOLTORIO = {
+  negocioId: 'texto', creadoEn: 'texto', creadoPor: 'texto', modificadoEn: 'texto', modificadoPor: 'texto',
+  version: 'numero', estadoRegistro: 'texto',
+};
+
 export const FORMAS = {
-  clientes: { _requeridos: ['id', 'nombre'], id: 'texto', nombre: 'texto', telefono: 'texto', email: 'texto', direccion: 'texto' },
+  clientes: { _requeridos: ['id', 'nombre'], id: 'texto', nombre: 'texto', telefono: 'texto', email: 'texto', direccion: 'texto', ...ENVOLTORIO },
   inventario: {
     _requeridos: ['id', 'nombre'], id: 'texto', nombre: 'texto', categoria: 'texto', descripcion: 'texto',
     costo: 'numero', margen: 'numeroOVacio', precio: 'numeroOVacio', stock: 'numeroOVacio', foto: 'imagen',
     stockMinimo: 'numeroOVacio', sinAlerta: 'booleano',
     // Características técnicas de joyería (opcionales; ficha técnica, dic-2026)
     ...JOYA,
+    ...ENVOLTORIO,
   },
   ventas: {
     _requeridos: ['id', 'clienteNombre', 'fecha', 'items'], id: 'texto', folio: 'numeroONulo', creadoTs: 'numero',
@@ -71,19 +80,23 @@ export const FORMAS = {
     items: { lista: ITEM }, sumaItems: 'numero', descuentoTipo: 'texto', descuentoPct: 'numero', descuentoMonto: 'numero',
     subtotal: 'numero', impuesto: 'numero', total: 'numero', costoTotal: 'numero', gananciaEstimada: 'numero',
     notas: 'texto', fecha: 'fecha', metodoPago: 'texto', fiado: 'booleano', abonos: { lista: ABONO },
+    ...ENVOLTORIO,
   },
   gastos: {
     _requeridos: ['id', 'descripcion', 'fecha'], id: 'texto', tipo: 'texto', metodo: 'texto', descripcion: 'texto',
     monto: 'numero', fecha: 'fecha', categoria: 'texto', productoId: 'texto', cantidad: 'numero',
+    ...ENVOLTORIO,
   },
   movimientos: {
     _requeridos: ['id'], id: 'texto', tipo: 'texto', ts: 'numero', productoId: 'texto', productoNombre: 'texto', fecha: 'fecha',
     stockAnterior: 'numeroOVacio', stockNuevo: 'numeroOVacio', cantidad: 'numero', motivo: 'texto',
+    ...ENVOLTORIO,
   },
   pedidos: {
     _requeridos: ['id', 'clienteNombre', 'items'], id: 'texto', tipo: 'texto', estado: 'texto', clienteId: 'texto', clienteNombre: 'texto',
     fechaEntrega: 'fecha', anticipo: 'numeroOVacio', anticipoMetodo: 'texto', fechaAnticipo: 'fecha', descuentoPct: 'numero',
     abonos: { lista: ABONO }, items: { lista: ITEM }, notas: 'texto', creadoTs: 'numero', canceladoFecha: 'fecha',
+    ...ENVOLTORIO,
   },
   ajustes: {
     _requeridos: [], nombre: 'texto', moneda: 'texto', impuesto: 'numero', siguienteFolio: 'numero', siguienteComprobante: 'numero',
@@ -93,6 +106,14 @@ export const FORMAS = {
     mostrarFirma: 'booleano', mostrarPie: 'booleano', mostrarFotos: 'booleano', mostrarSello: 'booleano',
     // Garantía de la ficha técnica (la define el negocio; vacía por defecto)
     garantiaPlazo: 'texto', garantiaCobertura: 'texto', garantiaExclusiones: 'texto', garantiaCuidados: 'texto', garantiaProcedimiento: 'texto',
+    // Modelo v2: los ajustes son del negocio
+    negocioId: 'texto',
+  },
+  // Modelo v2 (docs/04): negocios y usuarios. No son colecciones de COLECCIONES: tienen su propio almacén.
+  negocios: { _requeridos: ['id', 'nombre'], id: 'texto', nombre: 'texto', creadoEn: 'texto', estado: 'texto', plan: 'texto' },
+  usuarios: {
+    _requeridos: ['id', 'negocioId', 'nombre', 'rol'], id: 'texto', negocioId: 'texto', nombre: 'texto', rol: 'texto',
+    estado: 'texto', creadoEn: 'texto', credencial: 'textoONulo',
   },
 };
 

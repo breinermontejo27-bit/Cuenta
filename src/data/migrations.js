@@ -19,11 +19,27 @@ export const PASOS = [
       db.createObjectStore('meta', { keyPath: 'k' });
     },
   },
+  {
+    version: 2,
+    descripcion: 'Modelo v2 (modernización, Etapa 2): negocios y usuarios, e índices por negocio (y negocio + fecha) en las colecciones',
+    aplicar(db, tx) {
+      if (!db.objectStoreNames.contains('negocios')) db.createObjectStore('negocios', { keyPath: 'id' });
+      if (!db.objectStoreNames.contains('usuarios')) db.createObjectStore('usuarios', { keyPath: 'id' }).createIndex('negocio', 'negocioId');
+      for (const c of COLECCIONES) {
+        const almacen = tx.objectStore(c);
+        if (!almacen.indexNames.contains('negocio')) almacen.createIndex('negocio', 'r.negocioId');
+        if (CON_FECHA.includes(c) && !almacen.indexNames.contains('negocio_fecha')) almacen.createIndex('negocio_fecha', ['r.negocioId', 'r.fecha']);
+      }
+    },
+  },
 ];
+
+// Colecciones que se consultan por fecha (índice negocio + fecha).
+const CON_FECHA = ['ventas', 'gastos', 'movimientos'];
 
 export const VERSION_BD = PASOS[PASOS.length - 1].version;
 
 /** Ejecuta los pasos pendientes (se llama dentro de onupgradeneeded). */
-export function actualizarEstructura(db, versionAnterior) {
-  for (const paso of PASOS) if (paso.version > versionAnterior) paso.aplicar(db);
+export function actualizarEstructura(db, versionAnterior, tx) {
+  for (const paso of PASOS) if (paso.version > versionAnterior) paso.aplicar(db, tx);
 }

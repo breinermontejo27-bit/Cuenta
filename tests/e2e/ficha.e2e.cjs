@@ -21,6 +21,10 @@ async function caso(nombre, fn) {
   try { await fn(); resultados.push(['OK', nombre, '', Date.now() - t]); } catch (e) { resultados.push(['FALLA', nombre, e.message.split('\n')[0], Date.now() - t]); }
 }
 const afirmar = (c, m) => { if (!c) throw new Error(m); };
+const SOBRE = ['negocioId', 'creadoEn', 'creadoPor', 'modificadoEn', 'modificadoPor', 'version', 'estadoRegistro'];
+// Modelo v2 (Etapa 2): los registros llevan además el envoltorio; estas pruebas comparan el contenido de siempre.
+const sinSobre = (x) => { if (!x) return x; const y = { ...x }; for (const k of SOBRE) delete y[k]; return y; };
+
 const ULT = '#capas .velo:last-child';
 const VENTA_ANTIGUA = { id: 'v0', creadoTs: 1, clienteId: 'c1', clienteNombre: 'Laura Gómez', fecha: '2026-11-02', items: [{ productoId: 'p9', nombre: 'Anillo vendido antes', precio: 300000, cantidad: 1, costo: 200000 }], sumaItems: 300000, subtotal: 300000, impuesto: 0, total: 300000, costoTotal: 200000, gananciaEstimada: 100000, metodoPago: 'efectivo', fiado: false, abonos: [], folio: 23 };
 const DATOS = {
@@ -45,7 +49,7 @@ const DATOS = {
   const ir = async (h) => { await p.evaluate((x) => { location.hash = x; }, h); await p.waitForTimeout(150); };
   const cerrar = () => p.evaluate(() => import('./src/core/navigation.js').then((m) => m.cerrarTodasLasHojas()));
   const col = (c) => p.evaluate((x) => import('./src/core/state.js').then((m) => m.coleccion(x)), c);
-  const producto = async (nombre) => (await col('inventario')).find((q) => q.nombre === nombre);
+  const producto = async (nombre) => sinSobre((await col('inventario')).find((q) => q.nombre === nombre));
   const nuevo = async () => { await ir('#/inventario/productos'); await p.click('#accionMovil'); await p.waitForSelector(`${ULT} #f_nombre`); };
   const guardar = async () => { await p.click(`${ULT} [data-accion="guardar"]`); await p.waitForFunction(() => !document.querySelector('#capas .velo')); };
   const visible = (id) => p.evaluate((x) => { const c = document.querySelector(`#capas .velo:last-child [data-campo="${x}"]`); return !!c && c.offsetParent !== null; }, id);
@@ -135,7 +139,7 @@ const DATOS = {
     afirmar(await p.locator(`${ULT} [data-accion="ficha"]`).count() === 1, 'no hay botón de ficha');
     await cerrar();
     const v0 = (await col('ventas')).find((q) => q.id === 'v0');
-    afirmar(JSON.stringify(v0) === JSON.stringify(VENTA_ANTIGUA), 'se modificó una venta antigua');
+    afirmar(JSON.stringify(sinSobre(v0)) === JSON.stringify(VENTA_ANTIGUA) && v0.version === 1, 'se modificó una venta antigua');
     await p.evaluate(() => import('./src/core/navigation.js').then((m) => m.pedirHoja('factura:ver', { ventaId: 'v0' })));
     afirmar(await p.locator(`${ULT} [data-accion="ficha"]`).count() === 0, 'la venta antigua ofrece ficha');
     await cerrar();

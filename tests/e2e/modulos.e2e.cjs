@@ -17,7 +17,10 @@ const servidor = http.createServer((q, r) => {
 }).listen(PUERTO);
 
 const SEMBRADOS = new Set(['p1', 'p2', 'p3', 'p4', 'c1', 'c2', 'v1', 'v2', 'pd1']);
+// Modelo v2 (Etapa 2): el envoltorio (negocio, fechas, versión, estado) solo existe en Orisma; se quita al comparar.
+const SOBRE = new Set(['negocioId', 'creadoEn', 'creadoPor', 'modificadoEn', 'modificadoPor', 'version', 'estadoRegistro']);
 const normalizar = (o) => JSON.parse(JSON.stringify(o, (k, v) => {
+  if (SOBRE.has(k)) return undefined;
   if ((k === 'id' || k === 'creadoTs' || k === 'ts') && typeof v !== 'object') return SEMBRADOS.has(v) ? v : '·';
   if ((k === 'productoId' || k === 'clienteId') && typeof v === 'string' && !SEMBRADOS.has(v)) return '·nuevo';
   return v;

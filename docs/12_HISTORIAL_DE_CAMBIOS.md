@@ -17,3 +17,4 @@ El detalle de cada versión está en `docs/orisma-2.0/` (informes por etapa y po
 | 2026-12-14 | — | **Etapa 0 de la modernización:** auditoría (`01_AUDITORIA_ACTUAL.md`), sin cambios de código |
 | 2026-12-14 | — | **Etapa 1 de la modernización:** diseño arquitectónico (`02` a `11` y registro de decisiones en `00`), sin cambios de código |
 | 2026-12-14 | rc.11 | Retiro de la copia `/prueba/` (página que borra su copia guardada y lleva a la app). El service worker solo responde con la app en su propia dirección (antes respondía a cualquier dirección del sitio) |
+| 2026-12-14 | 2.1.0-alfa.1 (sin instalar) | **Etapa 2 · infraestructura y datos:** modelo v2 (envoltorio en cada registro, negocio y dueño, base IndexedDB v2 con índices por negocio), instantánea independiente antes de migrar, migración verificada con vuelta atrás, sellado al guardar, sesión, repositorios por negocio, `redondearDinero`, avisos de arquitectura, respaldos con negocio y usuarios (esquema 2) |

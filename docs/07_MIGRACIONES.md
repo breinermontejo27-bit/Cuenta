@@ -23,7 +23,40 @@
 6. **Idempotente:** si se interrumpe (por ejemplo, se cierra la app), se puede reanudar sin duplicar.
 7. **Documentada:** cada migración tiene su sección aquí y en `12_HISTORIAL_DE_CAMBIOS.md`.
 
-## 3. Migración v1 → v2 (Etapa 2)
+## 3. Migración v1 → v2 (Etapa 2) · implementada
+
+**Dónde está:**
+- estructura: `src/data/migrations.js` (paso 2);
+- datos: `src/data/migracion-v2.js`;
+- instantánea independiente: `src/data/instantaneas.js`;
+- envoltorio: `src/data/envoltorio.js`.
+
+**Pruebas:** `tests/e2e/modelo-v2.e2e.cjs` (15 casos) y `tests/data/modelo-v2.test.js` (10).
+
+**Ajustes respecto del diseño:**
+1. En la versión 2 de IndexedDB solo se crean `negocios` y `usuarios`, más los índices `negocio` y
+   `negocio_fecha`. Los almacenes de módulos nuevos (lotes, compras y demás) se crean en su propio paso, en la etapa
+   que los usa: crearlos vacíos ahora no aporta nada y fijaría un diseño que todavía puede cambiar.
+2. El paso 2.5 (`pagos[]`) pasa a la Etapa 6 (ver `04`, §4).
+3. **Cómo se ejecuta:**
+   - corre una sola vez, al abrir, después de cargar los datos;
+   - es una única transacción;
+   - después se comprueba: el contenido sin envoltorio debe ser idéntico registro por registro y las sumas de control
+     (conteos, total y costo de ventas, abonos, gastos, stock y abonos de pedidos) deben ser iguales;
+   - si algo no cuadra, se vuelven a escribir los registros de antes, la versión de datos queda en 1, se guarda
+     `migracionV2Revertida` con las sumas y se avisa en la app.
+4. **Restaurar** un respaldo sin envoltorio (Cuentas o Orisma rc.11 o anterior) o **traer de nuevo** la app anterior
+   sella los registros con el negocio activo. Un respaldo v2 de otro negocio trae su negocio y la sesión pasa a él.
+
+**Medición (`npm run rendimiento`):**
+- con 5.000 ventas, la **primera** apertura después de actualizar pasa de 1,1 s a 2,3 s (instantánea más
+  verificación, una sola vez);
+- las aperturas siguientes (0,3 s) y las pantallas (menos de 30 ms) no cambian.
+
+**Vuelta atrás:**
+- la versión rc.11 no puede abrir una base v2: muestra un error y no toca los datos (comprobado, caso M13);
+- para volver a la rc.11 hay que restaurar la instantánea "antes de migrar a v2" o un respaldo descargado antes de
+  actualizar.
 
 | Paso | Qué hace | Cómo se deshace |
 |---|---|---|

@@ -8,19 +8,22 @@
 
 import { completarAjustes } from '../core/config.js';
 import { coleccion, obtenerAjustes } from '../core/state.js';
-import { COLECCIONES, VERSION_ESQUEMA, revisarDatos } from './schema.js';
+import { COLECCIONES, VERSION_ESQUEMA, revisarDatos, revisarRegistro } from './schema.js';
 import { leerTodo, reemplazarTodo } from './database.js';
 import { inflarImagenes, dataUrlDeArchivo } from './files.js';
 
 /** Datos actuales con las imágenes incluidas, en el formato 3. */
 export async function exportar(ahora = () => new Date()) {
-  const { archivos } = await leerTodo();
+  const { archivos, negocios, usuarios } = await leerTodo();
   const imagenes = new Map();
   for (const a of archivos) imagenes.set(a.id, await dataUrlDeArchivo(a));
   const resolver = (id) => imagenes.get(id) || '';
   const datos = {};
   for (const c of COLECCIONES) datos[c] = coleccion(c).map((r) => inflarImagenes(c, r, resolver));
   datos.config = inflarImagenes('ajustes', obtenerAjustes(), resolver);
+  // Modelo v2: el negocio y sus usuarios viajan en el respaldo (la app original los ignora).
+  datos.negocios = negocios;
+  datos.usuarios = usuarios;
   const f = ahora();
   const fecha = `${f.getFullYear()}-${String(f.getMonth() + 1).padStart(2, '0')}-${String(f.getDate()).padStart(2, '0')}`;
   return { app: 'orisma', version: 3, esquema: VERSION_ESQUEMA, fecha, datos };
@@ -53,7 +56,13 @@ export function analizar(texto) {
   };
   const ajustes = d.config && typeof d.config === 'object' && !Array.isArray(d.config) ? d.config : null;
   const { errores, advertencias, conteos } = revisarDatos({ colecciones, ajustes }, 'estricto');
-  return { ok: errores.length === 0, formato, fecha: obj.fecha || '', datos: { colecciones, ajustes }, conteos, errores, advertencias };
+  // Modelo v2 (esquema 2): negocios y usuarios, opcionales. Los respaldos anteriores no los traen.
+  const negocios = Array.isArray(d.negocios) && d.negocios.length ? d.negocios : null;
+  const usuarios = negocios && Array.isArray(d.usuarios) ? d.usuarios : null;
+  for (const [c, lista] of [['negocios', negocios], ['usuarios', usuarios]]) {
+    (lista || []).forEach((r, i) => errores.push(...revisarRegistro(c, r, `${c}[${i}]`)));
+  }
+  return { ok: errores.length === 0, formato, fecha: obj.fecha || '', datos: { colecciones, ajustes, negocios, usuarios }, conteos, errores, advertencias };
 }
 
 /**
@@ -66,5 +75,5 @@ export async function restaurar(analisis) {
   const previo = JSON.stringify(respaldoActual);
   // Se mezcla con los ajustes actuales CON sus imágenes (las referencias "archivo:" dejan de existir al reemplazar todo).
   const ajustes = completarAjustes({ ...respaldoActual.datos.config, ...(analisis.datos.ajustes || {}) });
-  return reemplazarTodo({ colecciones: analisis.datos.colecciones, ajustes, respaldoPrevio: previo, motivo: 'antes de restaurar' });
+  return reemplazarTodo({ colecciones: analisis.datos.colecciones, ajustes, negocios: analisis.datos.negocios || null, usuarios: analisis.datos.usuarios || null, respaldoPrevio: previo, motivo: 'antes de restaurar' });
 }

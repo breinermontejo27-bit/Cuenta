@@ -64,7 +64,9 @@ Para todas las decisiones de esta tabla:
 | D-05 | Dinero en número decimal con redondeo a centavos en el dominio | Propuesta | — | `02` |
 | D-06 | Metales: gramos con 3 decimales y ley en milésimas (declarada y verificada) | Propuesta | — | `02`, `10` |
 | D-07 | Fechas de negocio `AAAA-MM-DD` y marcas de tiempo ISO 8601 | Propuesta | — | `02` |
-| D-08 | Una base con `negocioId` e índices (no una base por negocio) | Propuesta | — | `04` |
+| D-08 | Una base con `negocioId` e índices (no una base por negocio) | Aplicada (Etapa 2) | — | `04` |
+| D-09 | El estado del registro se llama `estadoRegistro` (los pedidos ya usan `estado`) | Aplicada (Etapa 2) | — | `04` |
+| D-10 | `pagos[]` y los almacenes de módulos nuevos se crean en la etapa que los usa | Aplicada (Etapa 2) | — | `04`, `07` |
 | D-20 | Usuarios: el modelo se hace en la Etapa 3; la pantalla para empleados puede esperar | Pendiente | Solo el dueño al principio | `05` |
 | D-21 | Anular con historia y movimientos correctivos (resuelve D4-08) | Pendiente | Sí | `05` |
 | D-22 | No cifrar la base local; sí los respaldos exportados (opcional) | Propuesta | — | `05` |

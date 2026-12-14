@@ -12,7 +12,7 @@ ni renombra** los campos existentes, para que los datos, los respaldos y las reg
 | `creadoEn`, `modificadoEn` | ISO 8601 | Marcas de tiempo |
 | `creadoPor`, `modificadoPor` | texto (id de usuario) | `sistema` para lo migrado |
 | `version` | número entero | Sube en cada cambio. Sirve para auditoría y para detectar conflictos al sincronizar |
-| `estado` | texto | `activo` \| `anulado` \| `eliminado`, según la colección |
+| `estadoRegistro` | texto | `activo` \| `anulado` \| `eliminado`. **Ajuste de la Etapa 2:** se llama `estadoRegistro` y no `estado`, porque los pedidos ya usan `estado` (pendiente, entregado o cancelado) |
 | `anulacion` / `eliminacion` | `{ fecha, por, motivo }` | Se llena al anular o eliminar. **El registro no se borra** |
 
 El campo `n` (posición) de las filas actuales se conserva solo como orden de la app original.
@@ -104,6 +104,9 @@ venta.pagos[] = { id, fecha, medioId, monto, metal?: { loteId, peso, ley, precio
   El valor acordado puede diferir del calculado; se guardan los dos.
 - **Compatibilidad:** `abonos[]` y `metodoPago` siguen existiendo y se derivan de `pagos[]`, para que reportes,
   facturas y respaldos antiguos funcionen igual. La migración de `abonos` a `pagos` es reversible (ver `07`).
+- **Ajuste de la Etapa 2:** `pagos[]` **no se crea todavía**. Se creará en la Etapa 6, junto con los medios de pago.
+  Tenerlo antes duplicaría la información de `abonos[]` sin ningún uso, con riesgo de que las dos listas dejen de
+  coincidir.
 
 ## 5. Almacenamiento en IndexedDB (base `orisma`, versión 2)
 

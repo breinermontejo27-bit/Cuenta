@@ -25,8 +25,12 @@ function recorrer(c) {
 }
 const capaDe = (rel) => (rel.includes('/') ? rel.split('/')[0] : 'app');
 
+// Modernización (docs/02 §1.1): reglas que pasarán a ser errores a medida que cada módulo se migre en la Etapa 4.
+// Por ahora solo se cuentan como avisos: (1) las pantallas no deben importar servicios (infraestructura); (2) las
+// pantallas no deben leer el estado en memoria con coleccion() (deben usar consultas filtradas por negocio).
 export function revisar() {
   const problemas = [];
+  const avisos = [];
   const archivos = recorrer(SRC).filter((f) => f.endsWith('.js')).map((f) => relative(SRC, f).split(sep).join('/'));
   for (const rel of archivos) {
     if (rel === 'precache-list.js') continue;
@@ -51,16 +55,20 @@ export function revisar() {
       if (!existsSync(absoluto)) problemas.push(`${rel}: importa un archivo que no existe (${destino})`);
       const capaDestino = capaDe(destRel);
       if (!PERMITIDO[capa].includes(capaDestino)) problemas.push(`${rel}: la capa "${capa}" no puede importar de "${capaDestino}" (${destino})`);
+      if (capa === 'features' && capaDestino === 'services') avisos.push(`${rel}: una pantalla importa un servicio (${destino})`);
+      if (capa === 'features' && destRel === 'core/state.js' && /\bcoleccion\b/.test(m[0])) avisos.push(`${rel}: una pantalla lee coleccion() directamente`);
       if (capa === 'features' && capaDestino === 'features' && rel.split('/')[1] !== destRel.split('/')[1]) {
         problemas.push(`${rel}: un módulo no puede importar de otro módulo (${destino})`);
       }
     }
   }
-  return { archivos: archivos.length, listado: archivos, problemas };
+  return { archivos: archivos.length, listado: archivos, problemas, avisos };
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
-  const { archivos, problemas } = revisar();
+  const { archivos, problemas, avisos } = revisar();
   if (problemas.length) { console.error(`Infracciones de arquitectura (${problemas.length}):\n- ` + problemas.join('\n- ')); process.exit(1); }
   console.log(`Arquitectura correcta: ${archivos} archivos revisados.`);
+  if (avisos.length) console.log(`Avisos de la modernización (pasarán a error al migrar cada módulo en la Etapa 4): ${avisos.length}. Detalle: node tools/check-architecture.js --avisos`);
+  if (process.argv.includes('--avisos')) for (const a of avisos) console.log('  · ' + a);
 }

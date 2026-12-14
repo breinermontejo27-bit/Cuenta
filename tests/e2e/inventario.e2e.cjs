@@ -18,6 +18,10 @@ async function caso(nombre, fn) {
   try { await fn(); resultados.push(['OK', nombre, '', Date.now() - t]); } catch (e) { resultados.push(['FALLA', nombre, e.message.split('\n')[0], Date.now() - t]); }
 }
 const afirmar = (c, m) => { if (!c) throw new Error(m); };
+const SOBRE = ['negocioId', 'creadoEn', 'creadoPor', 'modificadoEn', 'modificadoPor', 'version', 'estadoRegistro'];
+// Modelo v2 (Etapa 2): los registros llevan además el envoltorio; estas pruebas comparan el contenido de siempre.
+const sinSobre = (x) => { if (!x) return x; const y = { ...x }; for (const k of SOBRE) delete y[k]; return y; };
+
 const ULT = '#capas .velo:last-child';
 const EXTRA = { material: 'Oro amarillo', quilataje: '18k', ley: '750', peso: 3.2, talla: '7', dimensiones: '2 × 1,5 cm' };
 const JOYA = { id: 'p1', nombre: 'Anillo solitario', categoria: 'Anillos', descripcion: 'Oro 18k', costo: 300000, margen: 50, precio: 450000, stock: 3, foto: '', stockMinimo: 1, sinAlerta: false, ...EXTRA };
@@ -40,7 +44,7 @@ const DATOS = {
   await p.reload(); await p.waitForSelector('.pestanas');
   await p.evaluate(() => document.querySelectorAll('.toast').forEach((t) => t.remove()));
   const ir = async (h) => { await p.evaluate((x) => { location.hash = x; }, h); await p.waitForTimeout(150); };
-  const producto = (id) => p.evaluate((x) => import('./src/core/state.js').then((m) => m.coleccion('inventario').find((q) => q.id === x)), id);
+  const producto = async (id) => sinSobre(await p.evaluate((x) => import('./src/core/state.js').then((m) => m.coleccion('inventario').find((q) => q.id === x)), id));
   const abrir = async (id) => { await ir('#/inventario/productos'); await p.click(`#contenido .fila[data-id="${id}"]`); await p.waitForSelector(`${ULT} #f_nombre`); };
   const cerrar = () => p.evaluate(() => import('./src/core/navigation.js').then((m) => m.cerrarTodasLasHojas()));
   const guardar = async () => { await p.click(`${ULT} [data-accion="guardar"]`); await p.waitForFunction(() => !document.querySelector('#capas .velo')); };
@@ -82,6 +86,7 @@ const DATOS = {
     await p.fill(`${ULT} #f_nombre`, 'Aretes'); await p.fill(`${ULT} #f_costo`, '50000'); await p.fill(`${ULT} #f_precio`, '90000');
     await guardar();
     const r = await p.evaluate(() => import('./src/core/state.js').then((s) => { const x = s.coleccion('inventario').find((q) => q.nombre === 'Aretes'); return { x, alta: s.coleccion('movimientos').find((m) => m.productoId === x.id) }; }));
+    r.x = sinSobre(r.x);
     afirmar(JSON.stringify(Object.keys(r.x)) === JSON.stringify(['id', 'nombre', 'categoria', 'descripcion', 'costo', 'margen', 'precio', 'stock', 'foto', 'stockMinimo', 'sinAlerta']), 'campos: ' + Object.keys(r.x));
     afirmar(r.x.stock === 0 && r.x.costo === 50000 && r.x.precio === 90000, JSON.stringify(r.x));
     afirmar(r.alta && r.alta.tipo === 'alta' && r.alta.stockNuevo === 0, 'alta: ' + JSON.stringify(r.alta));

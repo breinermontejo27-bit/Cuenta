@@ -66,9 +66,17 @@ const leerOrisma = (page) => page.evaluate(async () => {
   const t = await db.leerTodo(); const img = new Map();
   for (const a of t.archivos) img.set(a.id, await f.dataUrlDeArchivo(a));
   const r = (id) => img.get(id) || '';
-  const col = {}; for (const [c, filas] of Object.entries(t.filas)) col[c] = filas.map((x) => f.inflarImagenes(c, x.r, r));
-  return { col, ajustes: t.ajustes ? f.inflarImagenes('ajustes', t.ajustes, r) : null, meta: t.meta, archivos: t.archivos.length, crudos: t.filas };
+  // Modelo v2 (Etapa 2): cada registro lleva además el envoltorio (negocio, fechas, versión, estado) y los ajustes el
+  // negocio. Se comprueba que esté y se compara el resto, que debe seguir idéntico al original.
+  const env = await import('./src/data/envoltorio.js');
+  const col = {}; let sinNegocio = 0;
+  for (const [c, filas] of Object.entries(t.filas)) col[c] = filas.map((x) => { if (!x.r.negocioId) sinNegocio++; return env.sinEnvoltorio(f.inflarImagenes(c, x.r, r)); });
+  let ajustes = t.ajustes ? f.inflarImagenes('ajustes', t.ajustes, r) : null;
+  if (ajustes) { ajustes = { ...ajustes }; delete ajustes.negocioId; }
+  return { col, ajustes, meta: t.meta, archivos: t.archivos.length, crudos: t.filas, sinNegocio, negocios: t.negocios.length };
 });
+const SOBRE = ['negocioId', 'creadoEn', 'creadoPor', 'modificadoEn', 'modificadoPor', 'version', 'estadoRegistro'];
+const sinSobre = (lista) => (lista || []).map((x) => { const y = { ...x }; for (const k of SOBRE) delete y[k]; return y; });
 const COLS = { clientes: 'cuentas_clientes', inventario: 'cuentas_inventario', ventas: 'cuentas_ventas', gastos: 'cuentas_gastos', movimientos: 'cuentas_movimientos', pedidos: 'cuentas_pedidos' };
 
 (async () => {
@@ -111,6 +119,7 @@ const COLS = { clientes: 'cuentas_clientes', inventario: 'cuentas_inventario', v
     const o = await leerOrisma(page);
     for (const [c, k] of Object.entries(COLS)) afirmar(JSON.stringify(o.col[c]) === antes[k], `${c} no coincide`);
     afirmar(JSON.stringify(o.ajustes) === antes.cuentas_config, 'ajustes no coinciden');
+    afirmar(o.sinNegocio === 0 && o.negocios === 1 && o.meta.datosVersion === 2, `modelo v2: ${o.sinNegocio} registros sin negocio, ${o.negocios} negocios, datos v${o.meta.datosVersion}`);
   });
 
   await caso('A4 · localStorage queda exactamente igual (no se borra ni se modifica)', async () => {
@@ -156,8 +165,9 @@ const COLS = { clientes: 'cuentas_clientes', inventario: 'cuentas_inventario', v
     archivoOrisma = path.join(os.tmpdir(), 'respaldo-orisma.json');
     await d.saveAs(archivoOrisma);
     const r = JSON.parse(fs.readFileSync(archivoOrisma, 'utf8'));
-    afirmar(r.app === 'orisma' && r.version === 3 && d.suggestedFilename().startsWith('orisma-respaldo-'), 'formato');
-    for (const [c, k] of Object.entries(COLS)) afirmar(JSON.stringify(r.datos[c]) === antes[k], `${c} distinto en el respaldo`);
+    afirmar(r.app === 'orisma' && r.version === 3 && r.esquema === 2 && d.suggestedFilename().startsWith('orisma-respaldo-'), 'formato');
+    afirmar(Array.isArray(r.datos.negocios) && r.datos.negocios.length === 1 && r.datos.usuarios.length === 1, 'el respaldo no trae el negocio y el dueño');
+    for (const [c, k] of Object.entries(COLS)) afirmar(JSON.stringify(sinSobre(r.datos[c])) === antes[k], `${c} distinto en el respaldo`);
     afirmar(r.datos.inventario.find((p) => p.nombre === 'Collar').foto.startsWith('data:image/jpeg'), 'foto no incluida');
   });
   await ctx.close();
@@ -168,7 +178,8 @@ const COLS = { clientes: 'cuentas_clientes', inventario: 'cuentas_inventario', v
     await v.click('#gearBtn'); await v.click('.row[data-sec="respaldo"]');
     await v.setInputFiles('#resFile', archivoOrisma); await v.click('#resSi');
     const ls = await leerLS(v);
-    for (const k of Object.values(COLS)) afirmar(ls[k] === antes[k], `${k} distinto tras restaurar en la app original`);
+    // La app original guarda los registros tal como vienen: con los campos del envoltorio v2, que ignora.
+    for (const k of Object.values(COLS)) afirmar(JSON.stringify(sinSobre(JSON.parse(ls[k]))) === antes[k], `${k} distinto tras restaurar en la app original`);
     const cfg = JSON.parse(ls.cuentas_config);
     afirmar(cfg.nombre === 'Tienda Prueba' && cfg.tengaTexto === 'Cambios en 8 días', 'ajustes');
     await v.click('.tab[data-view="inventario"]');

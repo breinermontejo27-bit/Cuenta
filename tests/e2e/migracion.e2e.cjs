@@ -228,7 +228,8 @@ const SEMILLA = {
     await t.waitForSelector('#contenido .lista', { timeout: 15000 });
     afirmar(await t.isVisible('.aviso-prueba'), 'no se ve el aviso de copia de prueba');
     afirmar((await estado(t)).ventas === 1, 'no trajo los datos');
-    afirmar(JSON.stringify(await bases()) === '["orisma-prueba"]', 'bases: ' + JSON.stringify(await bases()));
+    // Modelo v2 (Etapa 2): cada base tiene además su base de instantáneas independiente ("<base>-respaldos").
+    afirmar(JSON.stringify(await bases()) === '["orisma-prueba","orisma-prueba-respaldos"]', 'bases: ' + JSON.stringify(await bases()));
     await t.waitForFunction(() => caches.keys().then((k) => k.some((x) => x.startsWith('orisma-prueba-'))), null, { timeout: 15000 });
     const k = await t.evaluate(() => caches.keys());
     afirmar(k.includes('cuentas-v3') && !k.some((x) => /^orisma-(?!prueba)/.test(x)), 'cachés: ' + k.join(','));
@@ -259,7 +260,7 @@ const SEMILLA = {
     const nombres = await t.evaluate(() => import('./src/core/state.js').then((m) => m.coleccion('clientes').map((c) => c.nombre)));
     afirmar(nombres.includes('Nuevo en la app anterior') && !nombres.includes('Solo en la prueba'), nombres.join(','));
     afirmar(!(await t.isVisible('.aviso-prueba')), 'la app real muestra el aviso de prueba');
-    afirmar(JSON.stringify(await bases()) === '["orisma","orisma-prueba"]', 'bases: ' + JSON.stringify(await bases()));
+    afirmar(JSON.stringify(await bases()) === '["orisma","orisma-prueba","orisma-prueba-respaldos","orisma-respaldos"]', 'bases: ' + JSON.stringify(await bases()));
     afirmar(!t.errores.length, t.errores.join(' | '));
   });
   await cp.close();
