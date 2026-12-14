@@ -43,6 +43,11 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
   if (req.mode === 'navigate') {
+    // Solo la dirección de la app (con o sin index.html) se responde con la página guardada. Otras direcciones del
+    // mismo sitio (p. ej. la copia de prueba retirada en "/prueba/") van a la red. Antes se respondía con index.html a
+    // cualquier navegación, y esas páginas se rompían (dic-2026).
+    const raiz = new URL('./', self.registration.scope).pathname;
+    if (url.pathname !== raiz && url.pathname !== raiz + 'index.html') return;
     e.respondWith(
       caches.match('./index.html', { cacheName: CACHE }).then((guardada) => guardada || fetch(req)),
     );
