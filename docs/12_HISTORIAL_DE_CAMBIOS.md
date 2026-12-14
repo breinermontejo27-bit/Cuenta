@@ -1,0 +1,17 @@
+# 12 · Historial de cambios
+
+El detalle de cada versión está en `docs/orisma-2.0/` (informes por etapa y por actualización) y en
+`docs/orisma-2.0/SEGUIMIENTO.md`.
+
+| Fecha | Versión | Cambio |
+|---|---|---|
+| 2026-11-19 a 20 | 2.0.0-rc.1 | Reconstrucción de Orisma 2.0 en 10 etapas: módulos, IndexedDB, reglas probadas contra la original, seguridad, migración y pruebas integrales |
+| 2026-11-21 | rc.2 · rc.3 | Ajuste visual (Estilo 1, factura A); producto nuevo con 0 unidades; forma de pago en pedidos |
+| 2026-11-21 | rc.4 | Preparación de la instalación (aviso falso de versión nueva y caché anterior) |
+| 2026-11-21 | rc.4 instalada | Orisma reemplaza a "Cuentas" en la dirección principal |
+| 2026-11-27 | rc.5 instalada | Compras desde el producto como compra de inventario; Estado de resultados |
+| 2026-12-02 | rc.6 · rc.7 | Conservar los campos al editar un producto; datos de joyería (reemplazados en la rc.8) |
+| 2026-12-03 | rc.8 instalada | Características técnicas de joyería; ficha técnica y constancia de garantía |
+| 2026-12-08 | rc.9 instalada | Créditos: abono visible, monto vacío, corregir o eliminar abonos |
+| 2026-12-12 | rc.10 instalada | Pendientes: saldo con descuento, devolución sin restar ganancia, factura al entregar |
+| 2026-12-14 | — | **Etapa 0 de la modernización:** auditoría (`01_AUDITORIA_ACTUAL.md`), sin cambios de código |
