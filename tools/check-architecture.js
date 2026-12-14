@@ -13,9 +13,9 @@ export const PERMITIDO = {
   core: ['core'],
   data: ['core', 'data'],
   business: ['business'],
-  operations: ['business', 'data', 'core', 'operations'],
+  operations: ['business', 'data', 'core', 'services', 'operations'],
   services: ['core', 'services'],
-  features: ['operations', 'business', 'ui', 'services', 'core', 'features'],
+  features: ['operations', 'business', 'ui', 'core', 'features'],
   ui: ['core', 'ui'],
   app: ['core', 'data', 'business', 'operations', 'services', 'features', 'ui'],
 };
@@ -25,9 +25,9 @@ function recorrer(c) {
 }
 const capaDe = (rel) => (rel.includes('/') ? rel.split('/')[0] : 'app');
 
-// Modernización (docs/02 §1.1): reglas que pasarán a ser errores a medida que cada módulo se migre en la Etapa 4.
-// Por ahora solo se cuentan como avisos: (1) las pantallas no deben importar servicios (infraestructura); (2) las
-// pantallas no deben leer el estado en memoria con coleccion() (deben usar consultas filtradas por negocio).
+// Modernización (docs/02 §1.1), errores desde la Etapa 4: (1) las pantallas no importan servicios (infraestructura):
+// los piden a operations; (2) las pantallas no leen el estado en memoria con coleccion() ni coleccionCompleta():
+// usan las consultas de operations/consultas.js, filtradas por negocio. `avisos` queda para reglas futuras.
 export function revisar() {
   const problemas = [];
   const avisos = [];
@@ -45,7 +45,7 @@ export function revisar() {
       for (const n of nombres) if (!new RegExp(`\\b${n}\\b`).test(sinImports)) problemas.push(`${rel}: importa "${n}" y no lo usa`);
     }
     if (/\bvoid\s+\w+;/.test(texto)) problemas.push(`${rel}: usa "void" para silenciar una importación sin uso`);
-    for (const m of texto.matchAll(/^\s*import\s[^'"]*?['"]([^'"]+)['"]/gm)) {
+    for (const m of texto.matchAll(/^\s*(?:import\s[^'"]*?|export\s*\{[^}]*\}\s*from\s*)['"]([^'"]+)['"]/gm)) {
       const destino = m[1];
       if (!destino.startsWith('.')) { problemas.push(`${rel}: importa un paquete externo "${destino}"`); continue; }
       if (!destino.endsWith('.js')) problemas.push(`${rel}: la importación "${destino}" debe terminar en .js`);
@@ -55,8 +55,7 @@ export function revisar() {
       if (!existsSync(absoluto)) problemas.push(`${rel}: importa un archivo que no existe (${destino})`);
       const capaDestino = capaDe(destRel);
       if (!PERMITIDO[capa].includes(capaDestino)) problemas.push(`${rel}: la capa "${capa}" no puede importar de "${capaDestino}" (${destino})`);
-      if (capa === 'features' && capaDestino === 'services') avisos.push(`${rel}: una pantalla importa un servicio (${destino})`);
-      if (capa === 'features' && destRel === 'core/state.js' && /\bcoleccion\b/.test(m[0])) avisos.push(`${rel}: una pantalla lee coleccion() directamente`);
+      if (capa === 'features' && destRel === 'core/state.js' && /\bcoleccion(?:Completa)?\b/.test(m[0])) problemas.push(`${rel}: una pantalla lee el estado con coleccion(); usa las consultas de operations`);
       if (capa === 'features' && capaDestino === 'features' && rel.split('/')[1] !== destRel.split('/')[1]) {
         problemas.push(`${rel}: un módulo no puede importar de otro módulo (${destino})`);
       }
@@ -69,6 +68,6 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const { archivos, problemas, avisos } = revisar();
   if (problemas.length) { console.error(`Infracciones de arquitectura (${problemas.length}):\n- ` + problemas.join('\n- ')); process.exit(1); }
   console.log(`Arquitectura correcta: ${archivos} archivos revisados.`);
-  if (avisos.length) console.log(`Avisos de la modernización (pasarán a error al migrar cada módulo en la Etapa 4): ${avisos.length}. Detalle: node tools/check-architecture.js --avisos`);
+  if (avisos.length) console.log(`Avisos: ${avisos.length}. Detalle: node tools/check-architecture.js --avisos`);
   if (process.argv.includes('--avisos')) for (const a of avisos) console.log('  · ' + a);
 }

@@ -6,8 +6,7 @@ import {
   prepararRespaldo, analizarRespaldo, restaurarRespaldo, resumenDatos, registrarRespaldoEnArchivo,
   analizarInstantanea, registrosRecuperables, recuperarRegistros,
 } from '../../operations/backup.js';
-import { descargar } from '../../services/export.js';
-import { compartirArchivo } from '../../services/pdf.js';
+import { descargar, compartirArchivo } from '../../operations/documentos.js';
 import { informarError, erroresRegistrados } from '../../core/errors.js';
 import { VERSION_APP } from '../../core/config.js';
 import { html, montar } from '../../ui/html.js';

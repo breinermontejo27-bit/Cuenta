@@ -1,6 +1,7 @@
 // Ver factura o comprobante: imprimir, compartir PDF por WhatsApp, editar y anular (L3425–3514, L1247–1264).
 
-import { coleccion, obtenerAjustes } from '../../core/state.js';
+import { obtenerAjustes } from '../../core/state.js';
+import { listar } from '../../operations/consultas.js';
 import { pedirHoja } from '../../core/navigation.js';
 import { informarError } from '../../core/errors.js';
 import { html } from '../../ui/html.js';
@@ -10,9 +11,8 @@ import { notificar } from '../../ui/notifications/toast.js';
 import { acciones, botonTexto } from '../../ui/components/fields.js';
 import { textoCompartirFactura, piezasConFicha } from '../../business/invoicing.js';
 import { saldoVenta } from '../../business/payments.js';
-import { crearPdf, compartirArchivo } from '../../services/pdf.js';
-import { descargar } from '../../services/export.js';
-import { abrirWhatsApp } from '../../services/whatsapp.js';
+import { crearPdf, compartirArchivo, descargar } from '../../operations/documentos.js';
+import { abrirWhatsApp } from '../../operations/contacto.js';
 import { documento, aplicarColor } from './invoice-document.js';
 import { conectarVisor } from '../../ui/components/document-viewer.js';
 import { abrirEdicionFactura } from './invoice-edit.js';
@@ -20,7 +20,7 @@ import { esAnulada } from '../../business/sales-rules.js';
 import { avisoAnulada } from '../../ui/components/cards.js';
 
 export function verFactura(ventaId) {
-  const v = coleccion('ventas').find((x) => x.id === ventaId);
+  const v = listar('ventas').find((x) => x.id === ventaId);
   if (v) abrirDocumento(v, { esFactura: true });
 }
 
@@ -72,7 +72,7 @@ async function compartirPdf(v, boton) {
     nodo.remove();
     if (await compartirArchivo(blob, nombre, texto)) return;
     descargar(blob, nombre, 'application/pdf');
-    const cli = coleccion('clientes').find((c) => c.id === v.clienteId);
+    const cli = listar('clientes').find((c) => c.id === v.clienteId);
     notificar('Se descargó el PDF. Ábrelo y compártelo en WhatsApp. Te abrimos el chat del cliente.', { tipo: 'exito', duracion: 7000 });
     abrirWhatsApp(cli ? cli.telefono : v.clienteTelefono, texto);
   } catch (e) {

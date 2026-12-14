@@ -3,7 +3,8 @@
 // producto actual del inventario: si el producto se edita después, la ficha de una venta anterior no cambia.
 // Se ve, imprime, descarga y comparte con el mismo visor, pdf.js e impresión de la factura y el estado de resultados.
 
-import { coleccion, obtenerAjustes } from '../../core/state.js';
+import { obtenerAjustes } from '../../core/state.js';
+import { listar } from '../../operations/consultas.js';
 import { informarError } from '../../core/errors.js';
 import { html, imagenSegura } from '../../ui/html.js';
 import { fecha, iniciales, numeroDocumento } from '../../ui/format.js';
@@ -14,12 +15,11 @@ import { nota } from '../../ui/components/cards.js';
 import { conectarVisor, colorDocumento } from '../../ui/components/document-viewer.js';
 import { piezasConFicha, numeroFicha, lineasGarantia, CAMPOS_GARANTIA } from '../../business/invoicing.js';
 import { nombreTipoJoya, valorJoya, campoPertinente, ETIQUETAS_JOYERIA } from '../../business/inventory-rules.js';
-import { crearPdf, compartirArchivo } from '../../services/pdf.js';
-import { descargar } from '../../services/export.js';
+import { crearPdf, compartirArchivo, descargar } from '../../operations/documentos.js';
 
 /** Ventana previa: elegir la pieza (si hay varias) y revisar los textos de garantía de esta ficha. */
 export function abrirFicha(ventaId) {
-  const v = coleccion('ventas').find((x) => x.id === ventaId);
+  const v = listar('ventas').find((x) => x.id === ventaId);
   if (!v) return;
   const piezas = piezasConFicha(v);
   if (!piezas.length) { notificar('Esta venta no tiene joyas con características técnicas guardadas.'); return; }

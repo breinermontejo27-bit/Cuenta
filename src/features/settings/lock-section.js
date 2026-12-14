@@ -6,8 +6,7 @@ import { abrirHoja } from '../../ui/overlays/sheet.js';
 import { notificar } from '../../ui/notifications/toast.js';
 import { campo, valor, acciones, mostrarError, limpiarErrores } from '../../ui/components/fields.js';
 import { nota } from '../../ui/components/cards.js';
-import { pinValido, crearHuellaPin, comprobarPin } from '../../services/pin.js';
-import { leerBloqueo, guardarBloqueo, quitarBloqueo } from '../../operations/lock.js';
+import { pinValido, crearHuellaPin, comprobarPin, leerBloqueo, guardarBloqueo, quitarBloqueo } from '../../operations/lock.js';
 
 const AVISO = 'El PIN evita que otra persona abra la app por casualidad en tu teléfono. No cifra tus datos: alguien con el teléfono desbloqueado y conocimientos técnicos podría leerlos igual. Se pide al abrir la app y al volver después de 5 minutos.';
 const pinCampo = (id, etiqueta) => campo({ id, etiqueta, tipo: 'password', modo: 'numeric', autocompletar: 'new-password', placeholder: '4 a 8 números' });

@@ -7,7 +7,7 @@ import { abrirHoja } from '../../ui/overlays/sheet.js';
 import { confirmar } from '../../ui/overlays/dialog.js';
 import { notificar } from '../../ui/notifications/toast.js';
 import { lineas, nota, banner } from '../../ui/components/cards.js';
-import { coleccion } from '../../core/state.js';
+import { listar } from '../../operations/consultas.js';
 import { estadoMigracion, traerDeNuevoDatosAnteriores } from '../../operations/migration.js';
 
 const NOMBRES = { clientes: 'Clientes', inventario: 'Productos', ventas: 'Ventas', gastos: 'Gastos', pedidos: 'Pendientes', movimientos: 'Movimientos' };
@@ -32,7 +32,7 @@ export async function abrirMigracion() {
   let e;
   try { e = await estadoMigracion(); } catch (err) { informarError(err, 'versión anterior'); return; }
   const filas = (conteos) => Object.entries(NOMBRES).map(([c, n]) => [n, String((conteos && conteos[c]) ?? 0)]);
-  const ahora = Object.fromEntries(Object.keys(NOMBRES).map((c) => [c, coleccion(c).length]));
+  const ahora = Object.fromEntries(Object.keys(NOMBRES).map((c) => [c, listar(c).length]));
   let cuerpo;
   if (!e.importado) {
     cuerpo = nota('En este navegador hay datos de la versión anterior que todavía no se trajeron. Se traen solos la próxima vez que abras la app con la base vacía.');

@@ -1,6 +1,7 @@
 // Reportes › Caja: cierre diario y mensual, movimientos del día y cierre de cada día (renderCajaHtml, L1645–1740).
 
-import { coleccion, leerInterfaz, escribirInterfaz } from '../../core/state.js';
+import { leerInterfaz, escribirInterfaz } from '../../core/state.js';
+import { listar } from '../../operations/consultas.js';
 import { hoy } from '../../core/clock.js';
 import { html, montar } from '../../ui/html.js';
 import { dinero, fecha, folio } from '../../ui/format.js';
@@ -26,7 +27,7 @@ export function dibujarCaja(contenedor) {
   const modo = leerInterfaz('caja:modo', 'dia');
   const fechaDia = leerInterfaz('caja:fecha', dia);
   const mes = leerInterfaz('caja:mes', dia.slice(0, 7));
-  const datos = { ventas: coleccion('ventas'), pedidos: coleccion('pedidos'), gastos: coleccion('gastos') };
+  const datos = { ventas: listar('ventas'), pedidos: listar('pedidos'), gastos: listar('gastos') };
   const esDia = modo === 'dia';
   const C = resumenCaja(datos, esDia ? rangoDia(fechaDia) : rangoMes(mes), dia);
   let detalle = '';

@@ -1,7 +1,8 @@
 // Registrar compra desde el producto (openCompraForm, L2172–2276). Desde la actualización contable (nov-2026) la compra
 // queda registrada igual que desde Gastos: como compra de inventario, con su medio de pago, producto y cantidad.
 
-import { coleccion, obtenerAjustes } from '../../core/state.js';
+import { obtenerAjustes } from '../../core/state.js';
+import { listar } from '../../operations/consultas.js';
 import { hoy } from '../../core/clock.js';
 import { html } from '../../ui/html.js';
 import { dinero } from '../../ui/format.js';
@@ -14,7 +15,7 @@ import { comprarDesdeProducto } from '../../operations/purchases.js';
 import { sincronizarCompra, tieneControlStock } from '../../business/inventory-rules.js';
 
 export function abrirCompra(productoId) {
-  const p = coleccion('inventario').find((x) => x.id === productoId);
+  const p = listar('inventario').find((x) => x.id === productoId);
   if (!p) return;
   const aj = obtenerAjustes();
   const stockActual = tieneControlStock(p) ? Number(p.stock) : 0;

@@ -1,6 +1,7 @@
 // Gastos: nuevo (general o compra de inventario de un producto existente o nuevo) y edición (L2277–2582).
 
-import { coleccion, obtenerAjustes } from '../../core/state.js';
+import { obtenerAjustes } from '../../core/state.js';
+import { listar } from '../../operations/consultas.js';
 import { hoy } from '../../core/clock.js';
 import { html, montar } from '../../ui/html.js';
 import { dinero } from '../../ui/format.js';
@@ -19,7 +20,7 @@ import { contiene } from '../../business/text.js';
 const MEDIOS = [['efectivo', 'Efectivo'], ['tarjeta', 'Tarjeta']];
 
 export function abrirEditarGasto(id) {
-  const g = coleccion('gastos').find((x) => x.id === id);
+  const g = listar('gastos').find((x) => x.id === id);
   if (!g) return;
   const aj = obtenerAjustes();
   const capa = abrirHoja({
@@ -98,13 +99,13 @@ export function abrirNuevoGasto() {
       const t = buscar.value.trim().toLowerCase();
       const res = $('[data-zona="resultados"]');
       if (!t) { res.hidden = true; return; }
-      const encontrados = coleccion('inventario').filter((x) => contiene(x.nombre, t)).slice(0, 8);
+      const encontrados = listar('inventario').filter((x) => contiene(x.nombre, t)).slice(0, 8);
       res.hidden = false;
       montar(res, encontrados.length
         ? html`${encontrados.map((x) => html`<li><button type="button" class="fila" data-producto="${x.id}"><span class="fila-principal"><span class="fila-titulo">${x.nombre}</span></span><span class="fila-valor"><span class="monto">${dinero(x.precio)}</span></span></button></li>`)}`
         : html`<li class="nota">Sin productos con ese nombre</li>`);
       res.querySelectorAll('[data-producto]').forEach((b) => b.addEventListener('click', () => {
-        estado.producto = coleccion('inventario').find((x) => x.id === b.dataset.producto);
+        estado.producto = listar('inventario').find((x) => x.id === b.dataset.producto);
         estado.ultimo = Number(estado.producto.margen) ? 'margen' : 'precio';
         pintar();
       }));

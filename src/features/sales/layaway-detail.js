@@ -1,6 +1,7 @@
 // Detalle de un apartado: abonos, comprobante, WhatsApp, editar, entregar (solo pagado) y cancelar (L1459–1533).
 
-import { coleccion, obtenerAjustes } from '../../core/state.js';
+import { obtenerAjustes } from '../../core/state.js';
+import { listar } from '../../operations/consultas.js';
 import { cerrarTodasLasHojas } from '../../core/navigation.js';
 import { hoy } from '../../core/clock.js';
 import { html } from '../../ui/html.js';
@@ -19,7 +20,7 @@ import { abrirFormularioPendiente } from './pending-form.js';
 import { compararTexto } from '../../business/text.js';
 
 export function abrirDetalleApartado(id) {
-  const p = coleccion('pedidos').find((x) => x.id === id);
+  const p = listar('pedidos').find((x) => x.id === id);
   if (!p) return;
   const total = totalApartado(p, obtenerAjustes().impuesto), abonado = abonadoPendiente(p), saldo = Math.max(0, total - abonado);
   const abonos = (p.abonos || []).slice().sort((a, b) => compararTexto(a.fecha, b.fecha));

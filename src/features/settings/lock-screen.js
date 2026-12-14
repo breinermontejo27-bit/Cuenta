@@ -8,8 +8,7 @@ import { informarError } from '../../core/errors.js';
 import { html, icono, montar } from '../../ui/html.js';
 import { campo, valor } from '../../ui/components/fields.js';
 import { notificar } from '../../ui/notifications/toast.js';
-import { comprobarPin } from '../../services/pin.js';
-import { leerBloqueo, leerIntentos, anotarFallo, reiniciarIntentos, quitarBloqueo, BLOQUEAR_TRAS_MS } from '../../operations/lock.js';
+import { comprobarPin, leerBloqueo, leerIntentos, anotarFallo, reiniciarIntentos, quitarBloqueo, BLOQUEAR_TRAS_MS } from '../../operations/lock.js';
 
 export const FRASE_QUITAR = 'QUITAR PIN';
 let abierta = null;

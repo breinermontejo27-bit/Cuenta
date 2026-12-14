@@ -1,6 +1,7 @@
 // Formulario de producto: crear, editar (con ajuste de stock), eliminar, historial de compras (L1997–2170).
 
-import { coleccion, obtenerAjustes } from '../../core/state.js';
+import { obtenerAjustes } from '../../core/state.js';
+import { listar } from '../../operations/consultas.js';
 import { informarError } from '../../core/errors.js';
 import { html } from '../../ui/html.js';
 import { dinero, fecha } from '../../ui/format.js';
@@ -13,7 +14,7 @@ import { seccion, tarjetaLineas, nota, cifras } from '../../ui/components/cards.
 import { operar } from '../../ui/operar.js';
 import { guardarProducto, eliminarProducto } from '../../operations/products.js';
 import { categorias, comprasDeProducto, recalcularProducto, vistaPreviaProducto, tieneControlStock, gananciaUnitaria, esPocoStock, umbralStock, CAMPOS_JOYERIA, TIPOS_JOYA, ETIQUETAS_JOYERIA, campoPertinente, lineasFichaJoya } from '../../business/inventory-rules.js';
-import { prepararImagen } from '../../services/images.js';
+import { prepararImagen } from '../../operations/documentos.js';
 import { abrirCompra } from './purchase-form.js';
 
 // Características técnicas de joyería (ficha técnica, dic-2026). Se habilitan con "Es una joya"; son opcionales y
@@ -30,7 +31,7 @@ const LISTA_DE = { material: 'material', colorMetal: 'colorMetal', quilatajeDecl
 const NUMEROS = { peso: 'Ej. 3,2', longitud: 'Ej. 45', anchoMm: 'Ej. 4', altoMm: 'Ej. 20', diametroMm: 'Ej. 15' };
 
 function seccionTecnica(p) {
-  const inv = coleccion('inventario');
+  const inv = listar('inventario');
   const opciones = (lista) => [...new Set([...SUGERENCIAS[lista], ...inv.flatMap((x) => Object.entries(LISTA_DE).filter(([, l]) => l === lista).map(([c]) => x[c])).filter((v) => typeof v === 'string' && v)])];
   const datalist = (lista) => html`<datalist id="lista_${lista}">${opciones(lista).map((v) => html`<option value="${v}">`)}</datalist>`;
   const v = (clave) => (p && p[clave] !== undefined && p[clave] !== null ? (typeof p[clave] === 'number' ? String(p[clave]).replace('.', ',') : p[clave]) : '');
@@ -61,11 +62,11 @@ function detalleTecnico(p) {
 }
 
 export function abrirFormularioProducto(id) {
-  const p = id ? coleccion('inventario').find((x) => x.id === id) : null;
+  const p = id ? listar('inventario').find((x) => x.id === id) : null;
   if (id && !p) return;
   const aj = obtenerAjustes();
   let foto = p && p.foto ? p.foto : '';
-  const hist = p ? comprasDeProducto(p, coleccion('gastos'), coleccion('ventas')) : null;
+  const hist = p ? comprasDeProducto(p, listar('gastos'), listar('ventas')) : null;
   const historial = p ? seccion('Historial de compras', hist.compras.length ? html`
     ${tarjetaLineas([['Unidades compradas', hist.unidades, 'fuerte'], ['Total invertido', dinero(hist.invertido)], ['Costo promedio por unidad', dinero(hist.costoPromedio)], ['Unidades vendidas', hist.vendidas]])}
     ${tarjetaLineas(hist.compras.map((g) => [html`<span class="linea-titulo">${fecha(g.fecha)} · ${g.cantidad} unid.</span><span class="linea-sub">${dinero(g.cantidad ? g.monto / g.cantidad : 0)} por unidad</span>`, dinero(g.monto)]))}`
@@ -89,7 +90,7 @@ export function abrirFormularioProducto(id) {
       ${campo({ id: 'f_nombre', etiqueta: 'Nombre del producto', valor: p ? p.nombre : '', placeholder: 'Nombre' })}
       ${selectorImagen('pfoto', 'Foto del producto (opcional)', foto, 'Sin foto')}
       ${campo({ id: 'f_categoria', etiqueta: 'Categoría (opcional)', valor: p ? (p.categoria || '') : '', placeholder: 'Ej. Bebidas, Ropa, Accesorios', lista: 'listaCategorias' })}
-      <datalist id="listaCategorias">${categorias(coleccion('inventario')).map((c) => html`<option value="${c}">`)}</datalist>
+      <datalist id="listaCategorias">${categorias(listar('inventario')).map((c) => html`<option value="${c}">`)}</datalist>
       ${campo({ id: 'f_descripcion', etiqueta: 'Descripción para la factura (opcional)', tipo: 'textarea', valor: p ? (p.descripcion || '') : '', placeholder: 'Ej. Balines #4 en oro 18k, nacional, diamantado' })}
       ${interruptor('f_esJoya', 'Es una joya (habilita las características técnicas)', !!p && p.esJoya === true)}
       ${seccionTecnica(p)}

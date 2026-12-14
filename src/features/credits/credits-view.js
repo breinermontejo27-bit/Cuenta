@@ -1,6 +1,7 @@
 // Créditos: clientes que deben y deuda de un cliente (liquidar y recordatorio por WhatsApp).
 
-import { coleccion, obtenerAjustes } from '../../core/state.js';
+import { obtenerAjustes } from '../../core/state.js';
+import { listar } from '../../operations/consultas.js';
 import { html } from '../../ui/html.js';
 import { dinero, fecha, folio } from '../../ui/format.js';
 import { abrirHoja } from '../../ui/overlays/sheet.js';
@@ -13,12 +14,12 @@ import { destacada, nota } from '../../ui/components/cards.js';
 import { operar } from '../../ui/operar.js';
 import { liquidarDeuda } from '../../operations/credits.js';
 import { deudores, ventasConSaldo, saldoVenta, abonadoVenta } from '../../business/payments.js';
-import { abrirWhatsApp } from '../../services/whatsapp.js';
+import { abrirWhatsApp } from '../../operations/contacto.js';
 import { abrirAbono } from './payment-form.js';
 
 export function abrirDeudores(alVolver) {
-  const ventas = coleccion('ventas');
-  const lista_ = deudores(coleccion('clientes'), ventas);
+  const ventas = listar('ventas');
+  const lista_ = deudores(listar('clientes'), ventas);
   const total = lista_.reduce((s, x) => s + x.deuda, 0);
   const volver = async () => { await capa.cerrar(); if (alVolver) alVolver(); };
   const capa = abrirHoja({
@@ -36,9 +37,9 @@ export function abrirDeudores(alVolver) {
 }
 
 export function abrirDeudaCliente(clienteId, alVolver) {
-  const c = coleccion('clientes').find((x) => x.id === clienteId);
+  const c = listar('clientes').find((x) => x.id === clienteId);
   if (!c) { if (alVolver) alVolver(); return; }
-  const pendientes = ventasConSaldo(coleccion('ventas'), clienteId);
+  const pendientes = ventasConSaldo(listar('ventas'), clienteId);
   const deuda = pendientes.reduce((s, v) => s + saldoVenta(v), 0);
   const volver = async () => { await capa.cerrar(); if (alVolver) alVolver(); };
   const capa = abrirHoja({

@@ -1,6 +1,6 @@
 // Ventas › Ventas: lista agrupada por día (teléfono) y tabla (computador) (renderVentasLista, L1553–1574).
 
-import { coleccion } from '../../core/state.js';
+import { listar } from '../../operations/consultas.js';
 import { hoy } from '../../core/clock.js';
 import { html, montar } from '../../ui/html.js';
 import { dinero, fecha, folio, etiquetaMedio } from '../../ui/format.js';
@@ -10,7 +10,7 @@ import { saldoVenta } from '../../business/payments.js';
 import { abrirDetalleVenta } from './sale-detail.js';
 
 export function dibujarVentas(contenedor, busqueda) {
-  const todas = coleccion('ventas');
+  const todas = listar('ventas');
   const items = filtrarVentas(todas, busqueda);
   if (!items.length) {
     montar(contenedor, estadoVacio(todas.length

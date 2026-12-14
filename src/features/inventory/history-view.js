@@ -1,6 +1,6 @@
 // Inventario › Historial: ventas, compras, ajustes, altas, bajas y devoluciones (renderHistorialHtml, L681–707).
 
-import { coleccion } from '../../core/state.js';
+import { listar } from '../../operations/consultas.js';
 import { html, montar } from '../../ui/html.js';
 import { dinero, fecha, folio } from '../../ui/format.js';
 import { estadoVacio } from '../../ui/components/list.js';
@@ -17,9 +17,9 @@ function detalle(e) {
 }
 
 export function dibujarHistorial(contenedor, busqueda) {
-  const ventas = coleccion('ventas'), gastos = coleccion('gastos'), movimientos = coleccion('movimientos');
+  const ventas = listar('ventas'), gastos = listar('gastos'), movimientos = listar('movimientos');
   const termino = String(busqueda || '').trim().toLowerCase();
-  const evs = historialInventario(ventas, gastos, movimientos, coleccion('inventario')).filter((e) => contiene(e.nombre, termino));
+  const evs = historialInventario(ventas, gastos, movimientos, listar('inventario')).filter((e) => contiene(e.nombre, termino));
   if (!evs.length) {
     const nada = movimientos.length + ventas.length + gastos.length === 0;
     montar(contenedor, estadoVacio(nada

@@ -1,6 +1,6 @@
 // Formulario de cliente: crear, editar, eliminar, importar de contactos y créditos del cliente (L1927–1991).
 
-import { coleccion } from '../../core/state.js';
+import { listar } from '../../operations/consultas.js';
 import { pedirHoja } from '../../core/navigation.js';
 import { html } from '../../ui/html.js';
 import { dinero, fecha, folio } from '../../ui/format.js';
@@ -13,17 +13,16 @@ import { lineas, seccion, nota } from '../../ui/components/cards.js';
 import { operar } from '../../ui/operar.js';
 import { guardarCliente, eliminarCliente } from '../../operations/clients.js';
 import { ventasFiadasCliente, saldoVenta, abonadoVenta, deudaCliente } from '../../business/payments.js';
-import { puedeImportarContactos, elegirContacto } from '../../services/contacts.js';
-import { abrirWhatsApp, numeroWhatsApp } from '../../services/whatsapp.js';
+import { puedeImportarContactos, elegirContacto, abrirWhatsApp, numeroWhatsApp } from '../../operations/contacto.js';
 import { icono } from '../../ui/html.js';
 
 export function abrirFormularioCliente(id) {
-  const c = id ? coleccion('clientes').find((x) => x.id === id) : null;
+  const c = id ? listar('clientes').find((x) => x.id === id) : null;
   if (id && !c) return;
-  const ventas = coleccion('ventas');
+  const ventas = listar('ventas');
   const fiadas = c ? ventasFiadasCliente(ventas, c.id) : [];
   const deuda = fiadas.reduce((s, v) => s + saldoVenta(v), 0);
-  const pendientes = c ? coleccion('pedidos').filter((p) => p.clienteId === c.id && p.estado === 'pendiente').length : 0;
+  const pendientes = c ? listar('pedidos').filter((p) => p.clienteId === c.id && p.estado === 'pendiente').length : 0;
   const creditos = fiadas.length ? seccion('Créditos', html`
     ${lineas([['Saldo pendiente', dinero(deuda), 'fuerte', deuda > 0 ? 'neg' : 'pos']])}
     ${lista(fiadas.map((v) => fila({ datos: { venta: v.id }, titulo: `${fecha(v.fecha)} · ${v.folio ? folio(v.folio) : 'Sin factura'}`, sub: `Abonado ${dinero(abonadoVenta(v))} de ${dinero(v.total)}`, valor: saldoVenta(v) > 0 ? dinero(saldoVenta(v)) : 'Pagado', valorClase: saldoVenta(v) > 0 ? 'neg' : 'pos' })))}

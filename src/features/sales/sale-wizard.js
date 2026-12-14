@@ -1,7 +1,8 @@
 // Asistente de nueva venta (openVentaWizard, L2587–3172): paso 1 cliente; paso 2 carrito, descuento, total,
 // tipo de registro (venta, pedido, encargo, apartado) y forma de pago.
 
-import { coleccion, obtenerAjustes } from '../../core/state.js';
+import { obtenerAjustes } from '../../core/state.js';
+import { listar } from '../../operations/consultas.js';
 import { irA, cerrarTodasLasHojas } from '../../core/navigation.js';
 import { hoy } from '../../core/clock.js';
 import { informarError } from '../../core/errors.js';
@@ -30,7 +31,7 @@ const AVISO_PENDIENTE = {
 };
 
 export function abrirAsistente() {
-  if (!coleccion('clientes').length) {
+  if (!listar('clientes').length) {
     const c = abrirHoja({ titulo: 'Necesitas un cliente', cuerpo: html`<p class="nota">Antes de registrar una venta, registra al menos un cliente en la pestaña Clientes.</p>`, pie: acciones([{ texto: 'Entendido', accion: 'ok', tipo: 'primario' }]) });
     c.elemento.querySelector('[data-accion="ok"]').addEventListener('click', c.cerrar);
     return;
@@ -50,11 +51,11 @@ export function abrirAsistente() {
     ponerPaso('Paso 1 de 2 · elige el cliente');
     const pintarClientes = (t) => {
       const term = t.trim().toLowerCase();
-      const items = coleccion('clientes').filter((c) => contiene(c.nombre, term));
+      const items = listar('clientes').filter((c) => contiene(c.nombre, term));
       montar(zonaPaso.querySelector('[data-zona="clientes"]'), items.length
         ? lista(items.map((c) => fila({ datos: { cliente: c.id }, iniciales: c.nombre, titulo: c.nombre, sub: c.telefono || '' })))
         : estadoVacio({ icono: 'buscar', titulo: 'Sin resultados', texto: 'Prueba con otro nombre.' }));
-      alTocarFila(zonaPaso, 'cliente', (id) => { est.cliente = coleccion('clientes').find((c) => c.id === id); paso2(); });
+      alTocarFila(zonaPaso, 'cliente', (id) => { est.cliente = listar('clientes').find((c) => c.id === id); paso2(); });
     };
     montar(zonaPaso, html`${campo({ id: 'w_buscarCliente', etiqueta: 'Buscar cliente', placeholder: 'Nombre' })}<div data-zona="clientes"></div>`);
     montar(zonaPie, acciones([{ texto: 'Cancelar', accion: 'cancelar' }]));
@@ -88,7 +89,7 @@ export function abrirAsistente() {
 
     const pintarTodo = () => { pintarCarrito(); pintarTotales(); pintarGanancia(); actualizarResto($('[data-zona="pago"]'), est); btnGuardar.disabled = est.carrito.length === 0; };
     const agregar = (item) => { est.carrito.push(item); pintarTodo(); };
-    const maximo = (productoId) => disponible(coleccion('pedidos'), coleccion('inventario'), productoId);
+    const maximo = (productoId) => disponible(listar('pedidos'), listar('inventario'), productoId);
     const avisoStock = (nombre, productoId) => notificar(mensajeSinStock(nombre, maximo(productoId)), { tipo: 'error' });
 
     function pintarCarrito() {
@@ -163,11 +164,11 @@ export function abrirAsistente() {
       const t = e.target.value.trim().toLowerCase();
       const res = $('[data-zona="resultados"]');
       if (!t) { res.hidden = true; return; }
-      const encontrados = coleccion('inventario').filter((p) => contiene(p.nombre, t)).slice(0, 8);
+      const encontrados = listar('inventario').filter((p) => contiene(p.nombre, t)).slice(0, 8);
       res.hidden = false;
       montar(res, encontrados.length ? html`${encontrados.map((p) => html`<li><button type="button" class="fila" data-producto="${p.id}"><span class="fila-principal"><span class="fila-titulo">${p.nombre}</span></span><span class="fila-valor"><span class="monto">${dinero(p.precio)}</span></span></button></li>`)}` : html`<li class="nota">Sin productos con ese nombre</li>`);
       res.querySelectorAll('[data-producto]').forEach((b) => b.addEventListener('click', () => {
-        const p = coleccion('inventario').find((x) => x.id === b.dataset.producto);
+        const p = listar('inventario').find((x) => x.id === b.dataset.producto);
         const existente = est.carrito.find((it) => it.productoId === p.id);
         if ((existente ? existente.cantidad : 0) + 1 > maximo(p.id)) { avisoStock(p.nombre, p.id); return; }
         if (existente) existente.cantidad += 1;

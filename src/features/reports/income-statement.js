@@ -3,7 +3,8 @@
 // El documento se ve, descarga, comparte e imprime igual que una factura (mismo visor, pdf.js e impresión).
 // Las cifras salen de estadoDeResultados() (business/accounting.js), que reutiliza resumenReportes()/gananciaDe().
 
-import { coleccion, obtenerAjustes } from '../../core/state.js';
+import { obtenerAjustes } from '../../core/state.js';
+import { listar } from '../../operations/consultas.js';
 import { hoy } from '../../core/clock.js';
 import { informarError } from '../../core/errors.js';
 import { html, imagenSegura } from '../../ui/html.js';
@@ -15,8 +16,7 @@ import { nota } from '../../ui/components/cards.js';
 import { conectarVisor, colorDocumento } from '../../ui/components/document-viewer.js';
 import { estadoDeResultados } from '../../business/accounting.js';
 import { mesDe, mesAnterior } from '../../business/dates.js';
-import { crearPdf, compartirArchivo } from '../../services/pdf.js';
-import { descargar } from '../../services/export.js';
+import { crearPdf, compartirArchivo, descargar } from '../../operations/documentos.js';
 
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 const nombreMes = (m) => `${MESES[Number(m.slice(5, 7)) - 1]} de ${m.slice(0, 4)}`;
@@ -64,7 +64,7 @@ export function abrirEstadoResultados() {
 /** Documento generado, con Descargar PDF, Compartir PDF e Imprimir. */
 export function verEstadoResultados(mes) {
   const aj = obtenerAjustes();
-  const e = estadoDeResultados({ ventas: coleccion('ventas'), gastos: coleccion('gastos'), inventario: coleccion('inventario'), pedidos: coleccion('pedidos') }, mes, aj, hoy());
+  const e = estadoDeResultados({ ventas: listar('ventas'), gastos: listar('gastos'), inventario: listar('inventario'), pedidos: listar('pedidos') }, mes, aj, hoy());
   const capa = abrirHoja({
     titulo: 'Estado de resultados',
     paso: conMayuscula(nombreMes(mes)),

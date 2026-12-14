@@ -3,7 +3,7 @@
 // por error); "Usar el saldo completo" lo llena a propósito. Los abonos de una venta a crédito se pueden corregir o
 // eliminar tocándolos.
 
-import { coleccion } from '../../core/state.js';
+import { listar } from '../../operations/consultas.js';
 import { hoy } from '../../core/clock.js';
 import { html } from '../../ui/html.js';
 import { dinero, fecha, folio, etiquetaMedio } from '../../ui/format.js';
@@ -22,7 +22,7 @@ import { compararTexto } from '../../business/text.js';
 const textoAbono = (a) => `${fecha(a.fecha)}${etiquetaMedio(a.metodo) ? ' · ' + etiquetaMedio(a.metodo) : ''}`;
 
 export function abrirAbono(ventaId, alVolver) {
-  const v = coleccion('ventas').find((x) => x.id === ventaId);
+  const v = listar('ventas').find((x) => x.id === ventaId);
   if (!v) return;
   const saldo = saldoVenta(v);
   const abonos = (v.abonos || []).slice().sort((a, b) => compararTexto(b.fecha, a.fecha));
@@ -67,7 +67,7 @@ export function abrirAbono(ventaId, alVolver) {
 
 /** Corregir o eliminar un abono ya registrado (solo ventas a crédito). */
 export function abrirCorreccion(ventaId, abonoId, alVolver) {
-  const v = coleccion('ventas').find((x) => x.id === ventaId);
+  const v = listar('ventas').find((x) => x.id === ventaId);
   const a = v && (v.abonos || []).find((x) => x.id === abonoId);
   if (!a) { if (alVolver) alVolver(); return; }
   const maximo = saldoVenta(v) + Number(a.monto || 0);

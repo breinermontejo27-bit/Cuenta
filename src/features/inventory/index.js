@@ -1,6 +1,7 @@
 // Módulo Inventario: Productos, Stock e Historial (L785–845).
 
-import { coleccion, obtenerAjustes, leerInterfaz, escribirInterfaz } from '../../core/state.js';
+import { obtenerAjustes, leerInterfaz, escribirInterfaz } from '../../core/state.js';
+import { listar } from '../../operations/consultas.js';
 import { html, montar } from '../../ui/html.js';
 import { dinero } from '../../ui/format.js';
 import { estadoVacio, fila, lista, insignia, alTocarFila, paginar, botonMostrarMas, conectarMostrarMas } from '../../ui/components/list.js';
@@ -14,7 +15,7 @@ import { dibujarHistorial } from './history-view.js';
 import { contiene } from '../../business/text.js';
 
 function dibujarProductos(contenedor, busqueda) {
-  const inv = coleccion('inventario'), pedidos = coleccion('pedidos'), aj = obtenerAjustes();
+  const inv = listar('inventario'), pedidos = listar('pedidos'), aj = obtenerAjustes();
   const cats = categorias(inv);
   let cat = leerInterfaz('inventario:categoria', '');
   if (cat && !cats.includes(cat)) { cat = ''; escribirInterfaz('inventario:categoria', ''); }
@@ -66,7 +67,7 @@ export default {
   usa: ['inventario', 'pedidos', 'ventas', 'gastos', 'movimientos'],
   accionPrincipal: { texto: 'Nuevo producto', subvistas: ['productos'], ejecutar: () => abrirFormularioProducto(null) },
   encabezado: () => {
-    const inv = coleccion('inventario');
+    const inv = listar('inventario');
     const unidades = inv.filter(tieneControlStock).reduce((s, p) => s + (Number(p.stock) || 0), 0);
     return { subtitulo: inv.length ? `${inv.length} ${inv.length === 1 ? 'producto' : 'productos'} · ${unidades} unidades en stock` : '' };
   },

@@ -3,7 +3,8 @@
 // del mes), Clientes (por cobrar), Pendientes e Inventario (poco stock). Los accesos abren las ventanas de cada
 // módulo por su nombre (registro de hojas), sin importarlos.
 
-import { coleccion, obtenerAjustes } from '../../core/state.js';
+import { obtenerAjustes } from '../../core/state.js';
+import { listar } from '../../operations/consultas.js';
 import { hoy } from '../../core/clock.js';
 import { pedirHoja, irA } from '../../core/navigation.js';
 import { html, icono, montar } from '../../ui/html.js';
@@ -43,7 +44,7 @@ export default {
   encabezado: () => ({ titulo: `Hola, ${obtenerAjustes().nombre || 'Mi negocio'}`, subtitulo: fechaLarga(hoy()) }),
   dibujar(contenedor) {
     const dia = hoy();
-    const ventas = coleccion('ventas'), pedidos = coleccion('pedidos'), gastos = coleccion('gastos'), inventario = coleccion('inventario');
+    const ventas = listar('ventas'), pedidos = listar('pedidos'), gastos = listar('gastos'), inventario = listar('inventario');
     const aj = obtenerAjustes();
     const caja = resumenCaja({ ventas, pedidos, gastos }, rangoDia(dia), dia);
     const ventasHoy = ventas.filter((v) => v.fecha === dia && v.estadoRegistro !== 'anulado').length;

@@ -1,7 +1,8 @@
 // Detalle de un pedido o encargo: abonar, comprobante, WhatsApp, editar, entregar y cancelar (L1350–1420).
 // También la cancelación con devolución (L1266–1304), que usa el detalle de apartados.
 
-import { coleccion, obtenerAjustes } from '../../core/state.js';
+import { obtenerAjustes } from '../../core/state.js';
+import { listar } from '../../operations/consultas.js';
 import { pedirHoja, cerrarTodasLasHojas } from '../../core/navigation.js';
 import { hoy } from '../../core/clock.js';
 import { html, montar, imagenSegura } from '../../ui/html.js';
@@ -16,7 +17,7 @@ import { operar } from '../../ui/operar.js';
 import { abonar, entregar, cancelar, generarComprobante } from '../../operations/orders.js';
 import { sumaPendiente, totalPendiente, costoPendiente, estadoPorFecha, saldoDetallePendiente, abonosConAnticipo, cancelarPendiente, mensajeRecordatorio, NOMBRE_TIPO } from '../../business/orders-rules.js';
 import { mostrarVentaRegistrada } from './sale-payment.js';
-import { abrirWhatsApp } from '../../services/whatsapp.js';
+import { abrirWhatsApp } from '../../operations/contacto.js';
 import { abrirFormularioPendiente } from './pending-form.js';
 
 /** Líneas de los productos de un pendiente (con materiales y foto). */
@@ -29,7 +30,7 @@ export function lineasItems(p) {
 
 /** Recordatorio por WhatsApp (avisarPendienteWA, L1152–1162). */
 export function recordarPorWhatsApp(p, saldo) {
-  const cli = coleccion('clientes').find((c) => c.id === p.clienteId);
+  const cli = listar('clientes').find((c) => c.id === p.clienteId);
   if (!cli || !cli.telefono) { notificar('Este cliente no tiene teléfono guardado. Agrégalo en Clientes.', { tipo: 'error' }); return; }
   abrirWhatsApp(cli.telefono, mensajeRecordatorio(p, saldo, obtenerAjustes().nombre, { dinero, fecha }));
 }
@@ -41,7 +42,7 @@ export async function mostrarComprobante(p, capa) {
 }
 
 export function abrirDetallePendiente(id) {
-  const p = coleccion('pedidos').find((x) => x.id === id);
+  const p = listar('pedidos').find((x) => x.id === id);
   if (!p) return;
   // Total real (con descuento e impuesto, igual al de la venta al entregar; D4-02 resuelto en dic-2026).
   const imp = obtenerAjustes().impuesto;
@@ -64,7 +65,7 @@ export function abrirDetallePendiente(id) {
         ['Total', dinero(total), 'fuerte'],
         [`Anticipo${p.fechaAnticipo ? ' · ' + fecha(p.fechaAnticipo) : ''}${medioAnticipo}`, dinero(anticipo)],
         ['Saldo al entregar', dinero(saldo), 'fuerte', saldo > 0 ? 'neg' : ''],
-        ['Ganancia estimada (se registra al entregar)', dinero(total - costoPendiente(p, coleccion('inventario'))), '', total - costoPendiente(p, coleccion('inventario')) < 0 ? 'neg' : 'pos'],
+        ['Ganancia estimada (se registra al entregar)', dinero(total - costoPendiente(p, listar('inventario'))), '', total - costoPendiente(p, listar('inventario')) < 0 ? 'neg' : 'pos'],
       ])}</div>
       ${pagos.length ? html`<h3 class="seccion-titulo">Pagos recibidos</h3>${tarjetaLineas(pagos.map((a) => [`${fecha(a.fecha)} · ${etiquetaMedio(a.metodo || 'efectivo') || 'Efectivo'}`, dinero(a.monto)]))}` : ''}
       ${p.notas ? nota(`Notas: ${p.notas}`) : ''}
@@ -107,7 +108,7 @@ export function abrirDetallePendiente(id) {
 
 /** Abono a un pedido o encargo (registrarAbonoPedido, L1306–1348). */
 export function abrirAbonoPendiente(id) {
-  const p = coleccion('pedidos').find((x) => x.id === id);
+  const p = listar('pedidos').find((x) => x.id === id);
   if (!p) return;
   const base = (p.abonos && p.abonos.length) ? p.abonos : abonosConAnticipo(p, hoy());
   const saldo = Math.max(0, totalPendiente(p, obtenerAjustes().impuesto) - base.reduce((s, a) => s + (Number(a.monto) || 0), 0));

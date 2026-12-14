@@ -1,7 +1,7 @@
 // Detalle de una venta sin factura (resumen, ganancia, generar factura, anular) (L3374–3423, L3633–3671).
 // Si ya tiene factura, abre la factura (módulo Facturas).
 
-import { coleccion } from '../../core/state.js';
+import { listar } from '../../operations/consultas.js';
 import { pedirHoja, cerrarTodasLasHojas } from '../../core/navigation.js';
 import { html } from '../../ui/html.js';
 import { dinero, fecha, folio } from '../../ui/format.js';
@@ -34,7 +34,7 @@ function anchoAvance(el) {
 }
 
 export function abrirDetalleVenta(id) {
-  const v = coleccion('ventas').find((x) => x.id === id);
+  const v = listar('ventas').find((x) => x.id === id);
   if (!v) return;
   if (v.folio) { pedirHoja('factura:ver', { ventaId: v.id }); return; }
   const capa = abrirHoja({
@@ -76,7 +76,7 @@ export function abrirDetalleVenta(id) {
 
 /** Confirmar y anular una venta (L3633–3671). Hoja con nombre 'venta:anular' (también la pide Facturas). */
 export function confirmarAnulacion(ventaId) {
-  const v = coleccion('ventas').find((x) => x.id === ventaId);
+  const v = listar('ventas').find((x) => x.id === ventaId);
   if (!v || esAnulada(v)) return;
   const pagado = pagadoPorMedio(v);
   const devolver = pagado.efectivo + pagado.tarjeta;
