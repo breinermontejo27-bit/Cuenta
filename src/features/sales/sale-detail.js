@@ -7,18 +7,19 @@ import { html } from '../../ui/html.js';
 import { dinero, fecha, folio } from '../../ui/format.js';
 import { abrirHoja } from '../../ui/overlays/sheet.js';
 import { notificar } from '../../ui/notifications/toast.js';
-import { acciones, botonTexto } from '../../ui/components/fields.js';
-import { tarjetaLineas, seccion } from '../../ui/components/cards.js';
+import { acciones, botonTexto, campo, valor } from '../../ui/components/fields.js';
+import { tarjetaLineas, seccion, avisoAnulada } from '../../ui/components/cards.js';
 import { operar } from '../../ui/operar.js';
 import { generarFactura } from '../../operations/invoices.js';
 import { anularVenta } from '../../operations/sales.js';
-import { unidadesVendidas } from '../../business/sales-rules.js';
+import { unidadesVendidas, esAnulada, pagadoPorMedio } from '../../business/sales-rules.js';
 import { piezasConFicha } from '../../business/invoicing.js';
 import { abonadoVenta, saldoVenta } from '../../business/payments.js';
 import { insignia } from '../../ui/components/list.js';
 
 /** Total, estado y (si es a crédito) cuánto se ha pagado, con una barra de avance. */
 function cabeceraVenta(v) {
+  if (esAnulada(v)) return html`<section class="tarjeta cabecera-detalle"><div class="arriba"><div><div class="etq">Total</div><div class="val">${dinero(Number(v.total) || 0)}</div></div>${insignia('vencido', 'Anulada')}</div></section>`;
   const saldo = saldoVenta(v), pagado = abonadoVenta(v), total = Number(v.total) || 0;
   const pct = v.fiado && total > 0 ? Math.max(0, Math.min(100, Math.round(pagado / total * 100))) : 100;
   return html`<section class="tarjeta cabecera-detalle">
@@ -38,10 +39,11 @@ export function abrirDetalleVenta(id) {
   if (v.folio) { pedirHoja('factura:ver', { ventaId: v.id }); return; }
   const capa = abrirHoja({
     titulo: v.clienteNombre,
-    paso: `${fecha(v.fecha)} · Sin factura generada`,
+    paso: `${fecha(v.fecha)} · ${esAnulada(v) ? 'Anulada' : 'Sin factura generada'}`,
     cuerpo: html`
+      ${avisoAnulada(v)}
       ${cabeceraVenta(v)}
-      ${saldoVenta(v) > 0 ? html`<button type="button" class="btn btn-primario btn-bloque" data-accion="abonar">Registrar abono</button>`
+      ${esAnulada(v) ? '' : saldoVenta(v) > 0 ? html`<button type="button" class="btn btn-primario btn-bloque" data-accion="abonar">Registrar abono</button>`
         : v.fiado && (v.abonos || []).length ? html`<button type="button" class="btn btn-secundario btn-bloque" data-accion="abonar">Ver o corregir abonos</button>` : ''}
       ${tarjetaLineas((v.items || []).map((it) => [html`<span class="linea-titulo">${it.cantidad} × ${it.nombre}</span><span class="linea-sub">${dinero(it.precio)} c/u</span>`, dinero(it.precio * it.cantidad)]))}
       ${v.notas ? html`<p class="nota"><strong>Notas:</strong> ${v.notas}</p>` : ''}
@@ -53,17 +55,19 @@ export function abrirDetalleVenta(id) {
       ])}
       ${v.gananciaEstimada !== undefined ? seccion('Ganancia de esta venta', tarjetaLineas([['Ganancia', dinero(v.gananciaEstimada), 'fuerte', v.gananciaEstimada >= 0 ? 'pos' : 'neg']])) : ''}
       ${piezasConFicha(v).length ? botonTexto('Ficha técnica y garantía', 'ficha') : ''}
-      ${botonTexto('Anular venta', 'anular', true)}`,
-    pie: acciones([{ texto: 'Cerrar', accion: 'cerrar-detalle' }, { texto: 'Generar factura', accion: 'factura', tipo: 'primario' }]),
+      ${esAnulada(v) ? '' : botonTexto('Anular venta', 'anular', true)}`,
+    pie: acciones(esAnulada(v) ? [{ texto: 'Cerrar', accion: 'cerrar-detalle' }] : [{ texto: 'Cerrar', accion: 'cerrar-detalle' }, { texto: 'Generar factura', accion: 'factura', tipo: 'primario' }]),
   });
   const el = capa.elemento;
   anchoAvance(el);
   el.querySelector('[data-accion="cerrar-detalle"]').addEventListener('click', capa.cerrar);
-  el.querySelector('[data-accion="factura"]').addEventListener('click', async (e) => {
+  const factura = el.querySelector('[data-accion="factura"]');
+  if (factura) factura.addEventListener('click', async (e) => {
     const r = await operar(el, e.currentTarget, () => generarFactura(v.id));
     if (r.ok) { await capa.cerrar(); notificar('Factura generada.', { tipo: 'exito' }); pedirHoja('factura:ver', { ventaId: v.id }); }
   });
-  el.querySelector('[data-accion="anular"]').addEventListener('click', () => confirmarAnulacion(v.id));
+  const anular = el.querySelector('[data-accion="anular"]');
+  if (anular) anular.addEventListener('click', () => confirmarAnulacion(v.id));
   const abonar = el.querySelector('[data-accion="abonar"]');
   if (abonar) abonar.addEventListener('click', async () => { await capa.cerrar(); pedirHoja('credito:abono', { ventaId: v.id, alVolver: () => abrirDetalleVenta(v.id) }); });
   const ficha = el.querySelector('[data-accion="ficha"]');
@@ -73,17 +77,20 @@ export function abrirDetalleVenta(id) {
 /** Confirmar y anular una venta (L3633–3671). Hoja con nombre 'venta:anular' (también la pide Facturas). */
 export function confirmarAnulacion(ventaId) {
   const v = coleccion('ventas').find((x) => x.id === ventaId);
-  if (!v) return;
+  if (!v || esAnulada(v)) return;
+  const pagado = pagadoPorMedio(v);
+  const devolver = pagado.efectivo + pagado.tarjeta;
   const capa = abrirHoja({
     titulo: 'Anular venta',
     paso: `${v.clienteNombre} · ${dinero(v.total)} · ${fecha(v.fecha)}`,
-    cuerpo: html`<p class="nota">Se quitará la venta del historial y de los créditos. ${unidadesVendidas(v)} unidad(es) volverán al inventario${v.folio ? ` y la factura ${folio(v.folio)} quedará anulada` : ''}. Esta acción no se puede deshacer.</p>`,
+    cuerpo: html`<p class="nota">La venta queda en el historial marcada como anulada${v.folio ? `, igual que la factura ${folio(v.folio)}` : ''}. ${unidadesVendidas(v)} unidad(es) volverán al inventario${devolver > 0 ? ` y se registra hoy la devolución de ${dinero(devolver)} al cliente (sale de la caja de hoy; los días anteriores no cambian)` : ''}${saldoVenta(v) > 0 ? `. Lo que faltaba por pagar (${dinero(saldoVenta(v))}) deja de deberse` : ''}. Esta acción no se puede deshacer.</p>
+      ${campo({ id: 'motivoAnulacion', etiqueta: 'Motivo de la anulación', placeholder: 'Ej. el cliente devolvió la pieza' })}`,
     pie: acciones([{ texto: 'No, cancelar', accion: 'no' }, { texto: 'Sí, anular', accion: 'si', tipo: 'peligro' }]),
   });
   const el = capa.elemento;
   el.querySelector('[data-accion="no"]').addEventListener('click', capa.cerrar);
   el.querySelector('[data-accion="si"]').addEventListener('click', async (e) => {
-    const r = await operar(el, e.currentTarget, () => anularVenta(v.id));
-    if (r.ok) { await cerrarTodasLasHojas(); notificar('Venta anulada. Las unidades volvieron al inventario.'); }
+    const r = await operar(el, e.currentTarget, () => anularVenta(v.id, valor(el, 'motivoAnulacion')));
+    if (r.ok) { await cerrarTodasLasHojas(); notificar(`Venta anulada. Las unidades volvieron al inventario${devolver > 0 ? ' y se registró la devolución' : ''}.`); }
   });
 }

@@ -14,3 +14,15 @@ export function sumar(lista, fn) {
 export function limitar(x, min, max) {
   return Math.min(max, Math.max(min, x));
 }
+
+/**
+ * Redondeo de dinero a centavos (modernización, decisión D-05). Se aplicará en el dominio a todo monto que se guarda,
+ * módulo por módulo (Etapa 4); aquí queda la única definición. Corrige los residuos de coma flotante
+ * (0,1 + 0,2 = 0,30000000000000004 → 0,3) y redondea la mitad hacia arriba en valor absoluto.
+ */
+export function redondearDinero(valor) {
+  const n = Number(valor);
+  if (!Number.isFinite(n)) return 0;
+  const r = Math.round((Math.abs(n) + Number.EPSILON) * 100) / 100;
+  return n < 0 ? -r : r;
+}

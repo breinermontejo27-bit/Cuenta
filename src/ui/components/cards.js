@@ -1,6 +1,7 @@
 // Tarjetas: líneas de detalle, cifra destacada, cuadrícula de cifras y avisos (banners).
 
 import { html, icono } from '../html.js';
+import { fecha } from '../format.js';
 
 /** Líneas "concepto · valor". Cada línea: [concepto, valor, clase?] (clase: 'fuerte', 'total'; valorClase en el 4.º). */
 export function lineas(filas) {
@@ -38,4 +39,11 @@ export function seccion(titulo, contenido) {
 /** Nota pequeña de ayuda. */
 export function nota(texto) {
   return html`<p class="nota">${texto}</p>`;
+}
+
+/** Aviso de venta anulada (Etapa 3): cuándo y por qué. Vacío si el registro no está anulado. */
+export function avisoAnulada(registro) {
+  if (!registro || registro.estadoRegistro !== 'anulado') return '';
+  const a = registro.anulacion || {};
+  return banner('error', `Venta anulada el ${fecha(a.fecha)}`, a.motivo ? ` · ${a.motivo}` : '');
 }

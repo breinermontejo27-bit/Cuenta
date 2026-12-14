@@ -14,6 +14,8 @@ import { totalPorCobrar, saldoVenta, deudasPorCliente } from '../../business/pay
 import { agruparPendientes, totalPendiente } from '../../business/orders-rules.js';
 import { pocoStock } from '../../business/inventory-rules.js';
 import { filtrarVentas } from '../../business/sales-rules.js';
+import { banner } from '../../ui/components/cards.js';
+import { estadoRecordatorio } from '../../operations/backup.js';
 
 const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
@@ -44,7 +46,7 @@ export default {
     const ventas = coleccion('ventas'), pedidos = coleccion('pedidos'), gastos = coleccion('gastos'), inventario = coleccion('inventario');
     const aj = obtenerAjustes();
     const caja = resumenCaja({ ventas, pedidos, gastos }, rangoDia(dia), dia);
-    const ventasHoy = ventas.filter((v) => v.fecha === dia).length;
+    const ventasHoy = ventas.filter((v) => v.fecha === dia && v.estadoRegistro !== 'anulado').length;
     const porCobrar = totalPorCobrar(ventas);
     const deben = [...deudasPorCliente(ventas).values()].filter((d) => d > 0).length;
     const rep = resumenReportes({ ventas, gastos, inventario }, 'mes', aj, dia);
@@ -57,7 +59,7 @@ export default {
     const filaVenta = (v) => fila({
       datos: { venta: v.id }, iniciales: v.clienteNombre, titulo: v.clienteNombre,
       sub: `${v.folio ? 'Factura ' + folio(v.folio) : 'Sin factura'}${etiquetaMedio(v.metodoPago) ? ' · ' + etiquetaMedio(v.metodoPago) : ''} · ${fecha(v.fecha)}`,
-      valor: dinero(v.total), insignias: saldoVenta(v) > 0 ? [insignia('deuda', 'Debe ' + dinero(saldoVenta(v)))] : [],
+      valor: dinero(v.total), insignias: v.estadoRegistro === 'anulado' ? [insignia('vencido', 'Anulada')] : saldoVenta(v) > 0 ? [insignia('deuda', 'Debe ' + dinero(saldoVenta(v)))] : [],
     });
     const filaPendiente = (p) => fila({
       datos: { pendiente: p.id }, icono: p.tipo === 'apartado' ? 'caja' : p.tipo === 'encargo' ? 'inventario' : 'calendario', titulo: p.clienteNombre,
@@ -65,6 +67,7 @@ export default {
       valor: dinero(totalPendiente(p, obtenerAjustes().impuesto)), insignias: p.fechaEntrega && p.fechaEntrega < dia && p.tipo !== 'apartado' ? [insignia('vencido', 'Vencido')] : p.fechaEntrega === dia ? [insignia('info', 'Hoy')] : [],
     });
     montar(contenedor, html`
+      <div data-zona="recordatorio"></div>
       <section class="panel-hoy" aria-label="Hoy">
         <div><div class="etq">Vendido hoy · ${ventasHoy} ${ventasHoy === 1 ? 'venta' : 'ventas'}</div><div class="val">${dinero(caja.ventasTot)}</div></div>
         <div class="panel-hoy-pie">
@@ -87,6 +90,13 @@ export default {
       </div>`);
     const accion = { vender: () => pedirHoja('venta:nueva', {}), pedido: () => pedirHoja('pendiente:nuevo', {}), cobrar: () => pedirHoja('creditos:lista', {}), gasto: () => pedirHoja('gasto:nuevo', {}) };
     contenedor.querySelectorAll('[data-acceso]').forEach((b) => b.addEventListener('click', () => accion[b.dataset.acceso]()));
+    // Recordatorio de respaldo (Etapa 3): a los 7 días sin respaldo en archivo, aviso; a los 14 (o nunca), urgente.
+    estadoRecordatorio().then((r) => {
+      const zona = contenedor.querySelector('[data-zona="recordatorio"]');
+      if (!zona || r.nivel === 'ok') return;
+      montar(zona, banner(r.nivel === 'urgente' ? 'error' : 'aviso', 'Haz un respaldo de tus datos', r.dias === null ? ' Todavía no has guardado ninguno fuera del teléfono. Tócame para hacerlo.' : ` El último fue hace ${r.dias} días. Tócame para hacerlo.`, 'respaldo'));
+      zona.querySelector('[data-accion="respaldo"]').addEventListener('click', () => pedirHoja('respaldo:abrir', {}));
+    }).catch(() => {});
     alTocarFila(contenedor, 'venta', (id) => pedirHoja('venta:ver', { ventaId: id }));
     alTocarFila(contenedor, 'pendiente', (id) => pedirHoja('pendiente:ver', { pendienteId: id }));
     contenedor.querySelectorAll('a.kpi, .seccion-titulo a').forEach((a) => a.addEventListener('click', (e) => {

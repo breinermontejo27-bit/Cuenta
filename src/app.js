@@ -9,10 +9,12 @@ import { iniciarMarco } from './ui/layouts/app-shell.js';
 import { notificar } from './ui/notifications/toast.js';
 import { cargarEnMemoria, pedirPersistencia, transaccion } from './data/database.js';
 import { importarLegado } from './data/legacy-import.js';
+import { migrarDatosV2 } from './data/migracion-v2.js';
 import { leerRegistroErrores, guardarRegistroErrores } from './operations/diagnostics.js';
 import { protegerConPin, vigilarSegundoPlano } from './features/settings/lock-screen.js';
 import { avisarSiCambioLaVersionAnterior } from './features/settings/migration-section.js';
 import { limpiarImagenes } from './operations/migration.js';
+import { instantaneaDiaria } from './operations/backup.js';
 
 import clientes from './features/clients/index.js';
 import inventario from './features/inventory/index.js';
@@ -53,6 +55,8 @@ function mantenimiento() {
   luego(() => {
     avisarSiCambioLaVersionAnterior();
     limpiarImagenes().catch((e) => registrarError(e, 'limpiar imágenes'));
+    // Copia diaria automática en la base independiente, con su retención (Etapa 3).
+    instantaneaDiaria().catch((e) => registrarError(e, 'copia diaria'));
     retirarCacheDeLaAppAnterior().catch((e) => registrarError(e, 'caché anterior'));
   });
 }
@@ -92,6 +96,12 @@ async function cargarDatos() {
       notificar('No se pudieron traer los datos de la versión anterior. Siguen intactos donde estaban; no se cambió nada.', { tipo: 'grave' });
     }
     await cargarEnMemoria();
+    // Modelo de datos v2 (modernización, Etapa 2): una sola vez, con instantánea previa y verificación.
+    const v2 = await migrarDatosV2();
+    if (v2.estado === 'revertido') {
+      registrarError(new Error('Migración a v2 revertida: ' + JSON.stringify({ antes: v2.sumasAntes, despues: v2.sumasDespues })), 'migración v2');
+      notificar('No se pudo actualizar la estructura de tus datos. Quedaron exactamente como estaban y la app funciona igual.', { tipo: 'grave' });
+    }
     pedirPersistencia().then((ok) => transaccion(['meta'], 'readwrite', (a) => a('meta').put({ k: 'persistente', v: ok }))).catch(() => {});
   } catch (e) {
     informarError(e instanceof ErrorDeAlmacenamiento ? e : new ErrorDeAlmacenamiento(String(e && e.message), e), 'cargar datos');

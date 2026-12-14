@@ -398,7 +398,7 @@ export function comprasDeProducto(p, gastos, ventas) {
   const compras = gastos.filter((g) => g.tipo === 'compra' && g.productoId === p.id).sort((a, b) => compararTexto(b.fecha, a.fecha));
   const unidades = compras.reduce((s, g) => s + num(g.cantidad), 0);
   const invertido = compras.reduce((s, g) => s + num(g.monto), 0);
-  const vendidas = ventas.reduce((s, v) => s + (v.items || []).filter((it) => it.productoId === p.id).reduce((a, it) => a + num(it.cantidad), 0), 0);
+  const vendidas = ventas.filter((v) => v.estadoRegistro !== 'anulado').reduce((s, v) => s + (v.items || []).filter((it) => it.productoId === p.id).reduce((a, it) => a + num(it.cantidad), 0), 0);
   return { compras, unidades, invertido, costoPromedio: unidades ? invertido / unidades : 0, vendidas };
 }
 

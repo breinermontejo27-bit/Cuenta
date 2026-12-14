@@ -149,16 +149,39 @@ export function unidadesDeVenta(items) {
   return cantidadesNecesarias(items);
 }
 
+/** ¿La venta está anulada? (Etapa 3: la venta anulada se conserva con estadoRegistro 'anulado'.) */
+export const esAnulada = (v) => !!v && v.estadoRegistro === 'anulado';
+
+/**
+ * Dinero que el cliente pagó por una venta, por medio: los abonos; una venta de contado antigua sin abonos se pagó
+ * completa en efectivo (mismo criterio que la caja, RK-02).
+ * @returns {{ efectivo: number, tarjeta: number }}
+ */
+export function pagadoPorMedio(venta) {
+  const r = { efectivo: 0, tarjeta: 0 };
+  const abonos = venta.abonos || [];
+  if (!abonos.length) { if (!venta.fiado) r.efectivo = num(venta.total); return r; }
+  for (const a of abonos) r[a.metodo === 'tarjeta' ? 'tarjeta' : 'efectivo'] += num(a.monto);
+  return r;
+}
+
 /**
  * RA-01 … RA-03 · Anular una venta (anularVenta, L3649–3663): devuelve unidades y materiales al stock (solo productos
- * que existen y controlan stock) y registra movimientos "devolucion". La venta se borra; no se registra devolución de
- * dinero (comportamiento actual; D4-08, decisión 5 pendiente).
- * @returns {{ ventas: Array, inventario: Array, movimientos: Array }}  movimientos = solo los nuevos
+ * que existen y controlan stock) y registra movimientos "devolucion".
+ * Etapa 3 (D-21, resuelve D4-08): la venta YA NO se borra. Queda con estadoRegistro 'anulado' y
+ * anulacion { fecha (día de la anulación), por, motivo }; lo que el cliente pagó se le devuelve con gastos de tipo
+ * 'devolucion' por medio, fechados hoy (como los pendientes cancelados). Así la caja de días pasados no cambia, y
+ * los reportes restan la venta el día de la anulación (ventasContables). Lo que faltaba por pagar deja de deberse.
+ * @returns {{ ok: true, venta, ventas, inventario, movimientos, devoluciones } | { ok: false, error: 'anulada'|'motivo' }}
+ *   movimientos y devoluciones = solo los nuevos
  */
-export function anularVenta(venta, { ventas, inventario }, { hoy, ahora, nuevoId }) {
+export function anularVenta(venta, { ventas, inventario }, { hoy, ahora, nuevoId }, { motivo = '', por = null } = {}) {
+  if (esAnulada(venta)) return { ok: false, error: 'anulada' };
+  const razon = String(motivo || '').trim();
+  if (!razon) return { ok: false, error: 'motivo', campo: 'motivoAnulacion' };
   let inv = inventario;
   const nuevos = [];
-  const motivo = `Venta anulada · ${venta.clienteNombre}`;
+  const motivoMov = `Venta anulada · ${venta.clienteNombre}`;
   (venta.items || []).forEach((it) => {
     const cant = num(it.cantidad);
     (it.materiales || []).forEach((m) => {
@@ -166,14 +189,41 @@ export function anularVenta(venta, { ventas, inventario }, { hoy, ahora, nuevoId
       if (!mp) return;
       const dev = num(m.cantidad) * cant;
       if (tieneControlStock(mp)) inv = inv.map((x) => (x.id === mp.id ? { ...x, stock: Number(x.stock) + dev } : x));
-      nuevos.push({ id: nuevoId(), tipo: 'devolucion', ts: ahora, productoId: mp.id, productoNombre: mp.nombre, cantidad: dev, motivo, fecha: hoy });
+      nuevos.push({ id: nuevoId(), tipo: 'devolucion', ts: ahora, productoId: mp.id, productoNombre: mp.nombre, cantidad: dev, motivo: motivoMov, fecha: hoy });
     });
     const p = inv.find((x) => x.id === it.productoId);
     if (!p) return;
     if (tieneControlStock(p)) inv = inv.map((x) => (x.id === p.id ? { ...x, stock: Number(x.stock) + cant } : x));
-    nuevos.push({ id: nuevoId(), tipo: 'devolucion', ts: ahora, productoId: p.id, productoNombre: p.nombre, cantidad: cant, motivo, fecha: hoy });
+    nuevos.push({ id: nuevoId(), tipo: 'devolucion', ts: ahora, productoId: p.id, productoNombre: p.nombre, cantidad: cant, motivo: motivoMov, fecha: hoy });
   });
-  return { ventas: ventas.filter((x) => x.id !== venta.id), inventario: inv, movimientos: nuevos };
+  const anulada = { ...venta, estadoRegistro: 'anulado', anulacion: { fecha: hoy, por, motivo: razon } };
+  const pagado = pagadoPorMedio(venta);
+  const devoluciones = ['efectivo', 'tarjeta'].filter((m) => pagado[m] > 0).map((m) => ({
+    id: nuevoId(), tipo: 'devolucion', metodo: m, descripcion: `Devolución por venta anulada${venta.folio ? ` (factura ${venta.folio})` : ''} · ${venta.clienteNombre}`,
+    monto: pagado[m], fecha: hoy, categoria: 'Devolución', ventaId: venta.id,
+  }));
+  return { ok: true, venta: anulada, ventas: ventas.map((x) => (x.id === venta.id ? anulada : x)), inventario: inv, movimientos: nuevos, devoluciones };
+}
+
+/**
+ * Ventas para los reportes de ganancia (Etapa 3): cada venta cuenta el día que se hizo y, si se anuló, se resta el
+ * día de la anulación con un "reverso" (copia en negativo). Un periodo que incluye ambos días queda en cero; un mes
+ * ya cerrado no cambia. Idempotente: si la lista ya trae reversos, se devuelve igual. La caja NO usa esto: ahí el
+ * dinero devuelto ya es un gasto de tipo 'devolucion'.
+ */
+export function ventasContables(ventas) {
+  if (ventas.some((v) => v.reverso)) return ventas;
+  const r = [];
+  for (const v of ventas) {
+    r.push(v);
+    if (!esAnulada(v)) continue;
+    r.push({
+      ...v, id: `${v.id}~reverso`, reverso: true, fecha: (v.anulacion && v.anulacion.fecha) || v.fecha, fiado: false, abonos: [],
+      total: -num(v.total), costoTotal: -num(v.costoTotal), impuesto: -num(v.impuesto), gananciaEstimada: -num(v.gananciaEstimada),
+      items: (v.items || []).map((it) => ({ ...it, cantidad: -num(it.cantidad) })),
+    });
+  }
+  return r;
 }
 
 /** Unidades de una venta (texto de confirmación de anulación, L3636). */

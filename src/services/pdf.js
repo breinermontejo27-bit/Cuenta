@@ -54,8 +54,8 @@ export async function crearPdf(elemento) {
 }
 
 /** Comparte el PDF con el sistema del teléfono si se puede; si no, devuelve false (la pantalla lo descarga). */
-export async function compartirArchivo(blob, nombre, texto) {
-  const archivo = new File([blob], nombre, { type: 'application/pdf' });
+export async function compartirArchivo(blob, nombre, texto, tipo = 'application/pdf') {
+  const archivo = new File([blob], nombre, { type: tipo });
   if (navigator.canShare && navigator.canShare({ files: [archivo] })) {
     await navigator.share({ files: [archivo], title: nombre, text: texto });
     return true;
