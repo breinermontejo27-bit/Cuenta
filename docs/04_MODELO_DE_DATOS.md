@@ -1,0 +1,132 @@
+# 04 · Modelo de datos v2 (Etapa 1 · propuesta por aprobar)
+
+**Punto de partida:** modelo v1 de la rc.10 (`src/data/schema.js`). La v2 **agrega** campos y colecciones. **No borra
+ni renombra** los campos existentes, para que los datos, los respaldos y las reglas actuales sigan siendo válidos.
+
+## 1. Envoltorio común (todo registro de negocio)
+
+| Campo | Tipo | Regla |
+|---|---|---|
+| `id` | texto | Los registros existentes **conservan su id**. Los nuevos usan `crypto.randomUUID()` |
+| `negocioId` | texto (UUID) | Obligatorio. Los datos existentes se asignan al negocio inicial al migrar |
+| `creadoEn`, `modificadoEn` | ISO 8601 | Marcas de tiempo |
+| `creadoPor`, `modificadoPor` | texto (id de usuario) | `sistema` para lo migrado |
+| `version` | número entero | Sube en cada cambio. Sirve para auditoría y para detectar conflictos al sincronizar |
+| `estado` | texto | `activo` \| `anulado` \| `eliminado`, según la colección |
+| `anulacion` / `eliminacion` | `{ fecha, por, motivo }` | Se llena al anular o eliminar. **El registro no se borra** |
+
+El campo `n` (posición) de las filas actuales se conserva solo como orden de la app original.
+
+## 2. Colecciones existentes, con lo que se agrega
+
+| Colección | Agrega en v2 | Notas |
+|---|---|---|
+| `clientes` | envoltorio, `documento` (opcional) | Eliminar = `estado: eliminado` |
+| `inventario` (productos) | envoltorio, `codigo` (referencia), `controlPorPieza` (booleano) | Las características de joyería (rc.8) siguen igual |
+| `ventas` | envoltorio, `estado` (`activa`/`anulada`), `pagos[]` (ver §4) | `abonos[]` se conserva y pasa a ser un caso de `pagos` |
+| `gastos` | envoltorio | Los tipos `general`, `compra` y `devolucion` siguen. `compra` se ligará a `compras` |
+| `movimientos` | envoltorio, `cantidad` firmada, `origen` (`{ tipo, id }`) | Pasa a ser **el** libro de inventario (ver §3) |
+| `pedidos` | envoltorio | Sin cambio funcional |
+| `ajustes` | se vuelve un registro **por negocio** (`negocioId`) | `siguienteFolio` y los demás contadores, por negocio |
+
+## 3. Colecciones nuevas
+
+**Administración**
+
+| Colección | Campos principales |
+|---|---|
+| `negocios` | `id`, `nombre`, `creadoEn`, `plan` (para el futuro), `estado` |
+| `usuarios` | `id`, `negocioId`, `nombre`, `rol` (`dueño` \| `administrador` \| `vendedor` \| `consulta`), `credencial` (huella PBKDF2, como el PIN actual), `estado` |
+| `auditoria` | `id`, `negocioId`, `fecha`, `usuarioId`, `accion`, `coleccion`, `registroId`, `antes`, `despues`, `motivo`, `huellaAnterior`, `huella`. **Solo se agrega** (ver `05`) |
+
+**Comercial**
+
+| Colección | Campos principales |
+|---|---|
+| `devolucionesVenta` | `ventaId`, `fecha`, `lineas[]` (cantidad devuelta y monto), `reintegro[]` (medio y monto), `motivo`, `vuelveAlStock` |
+| `garantiasReclamos` | `ventaId`, `linea`, `fecha`, `descripcion`, `estado`, `resolucion` |
+
+**Inventario**
+
+| Colección | Campos principales |
+|---|---|
+| `piezas` | `productoId`, `codigo`, `peso`, `costo`, `ficha` (características), `estado` (`disponible`/`reservada`/`vendida`/`baja`), `loteOrigenId` |
+| `movimientos` (ampliada) | `{ productoId, piezaId?, cantidad (+/-), tipo (venta, compra, ajuste, devolución, baja, fabricación), origen }` |
+
+**Abastecimiento**
+
+| Colección | Campos principales |
+|---|---|
+| `proveedores` | `nombre`, `documento`, `telefono`, `notas`, `estado` |
+| `compras` | `proveedorId` (o vendedor ocasional), `fecha`, `lineas[]` (`{ tipo: producto \| material, ... }`), `total`, `pagos[]`, `estadoRecepcion`, `comprobantes[]` (referencias a archivos) |
+| `pagosProveedor` | Pagos parciales de una compra o de la cuenta del proveedor (`medio`, `monto`, `fecha`) |
+
+**Materiales y metales**
+
+| Colección | Campos principales |
+|---|---|
+| `materiales` | Tipo configurable: `nombre` (Oro, Plata…), `unidad` (g), `leyesHabituales[]`, `precioReferenciaGramoFino`, `estado` |
+| `lotes` | `materialId`, `codigo`, `origen` (`{ tipo: compra \| pagoCliente \| transformacion \| ajuste, id }`), `fechaRecepcion`, `pesoBruto`, `pesoNeto`, `leyDeclarada`, `leyVerificada`, `oroFino` (calculado), `costo`, `valoracion` (`{ precioRef, fecha }`), `estado` (`disponible` \| `agotado` \| `transformado` \| `baja`), `lecturaPesoId?` |
+| `movimientosMaterial` | `loteId`, `fecha`, `tipo` (`entrada` \| `salida` \| `consumo` \| `merma` \| `transferencia` \| `ajuste`), `peso` (+/-), `destino` (`{ tipo, id }`), `motivo` |
+| `transformaciones` | `fecha`, `origen[]` (`{ loteId, peso }`), `resultado[]` (lotes nuevos), `merma`, `costoTotal`, `notas` |
+| `ordenesTrabajo` | `pedidoId?`, `descripcion`, `estado`, `consumos[]` (`{ loteId, peso }`), `manoObra`, `costo`, `productoResultanteId?` |
+
+**Dispositivos**
+
+| Colección | Campos principales |
+|---|---|
+| `lecturasPeso` | `valor`, `unidad`, `precision`, `fecha`, `origen` (`manual` \| `dispositivo`), `dispositivoId`, `estado` (`valida` \| `descartada`), `asociadoA` (`{ tipo, id }`) |
+
+**Configuración**
+
+| Colección | Campos principales |
+|---|---|
+| `mediosPago` | `nombre`, `tipo` (`dinero` \| `metal` \| `credito`), `cuentaCaja` (`efectivo` \| `banco` \| `ninguna`), `activo` |
+
+Por defecto vienen Efectivo, Tarjeta, Transferencia, Oro y Plata.
+
+## 4. Pagos con varios medios, incluido metal
+
+```
+venta.pagos[] = { id, fecha, medioId, monto, metal?: { loteId, peso, ley, precioPorGramoFino } }
+```
+
+- **Un pago con oro** crea, en la misma transacción:
+  1. un **lote** con `origen: { tipo: pagoCliente, id: ventaId }`;
+  2. su **movimiento de entrada**;
+  3. el **pago** en la venta, por el **valor acordado**.
+- **La caja de dinero no suma ese pago**, porque el medio tiene `cuentaCaja: ninguna`. Reportes muestra
+  "Recibido en metal" aparte. Así no se duplican ingresos.
+- **Cálculos del dominio:**
+  - `oroFino = peso × ley / 1000`;
+  - `valor = oroFino × precioPorGramoFino`.
+
+  El valor acordado puede diferir del calculado; se guardan los dos.
+- **Compatibilidad:** `abonos[]` y `metodoPago` siguen existiendo y se derivan de `pagos[]`, para que reportes,
+  facturas y respaldos antiguos funcionen igual. La migración de `abonos` a `pagos` es reversible (ver `07`).
+
+## 5. Almacenamiento en IndexedDB (base `orisma`, versión 2)
+
+- Se conserva un almacén por colección con filas `{ k, n, r }`.
+- **Índices nuevos:** `negocioId` y `[negocioId, fecha]` en las colecciones con fecha, más índices por
+  `clienteId`, `proveedorId`, `loteId` y `estado` donde se consultan.
+- **Base separada `orisma-respaldos`** para los respaldos automáticos, que así quedan independientes de la base que
+  protegen (ver `06`).
+- **D-08:** una sola base con `negocioId` (y no una base por negocio), porque:
+  - permite cambiar de negocio sin reabrir;
+  - deja un único lugar para las migraciones;
+  - se corresponde con un servidor multiempresa (filtro por `negocio_id`).
+
+  Los repositorios **siempre** filtran por el negocio de la sesión; ninguna consulta puede omitirlo (lo verificará
+  una prueba).
+
+## 6. Integridad
+
+- **Validación:** `schema.js` se amplía con las formas nuevas; sigue en modo "legado" (avisa) para lo antiguo y
+  "estricto" (bloquea) para los respaldos externos.
+- **Integridad referencial** en los casos de uso:
+  - no se puede anular un lote consumido;
+  - no se puede borrar un cliente con ventas (se marca eliminado);
+  - un pago con metal exige un lote válido.
+- **Las cifras derivadas no se guardan como verdad.** Saldos y existencias se calculan de los registros, como hoy.
+  Para rendimiento se podrán guardar en caché, siempre recalculables.

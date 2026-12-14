@@ -1,0 +1,121 @@
+# 10 · Requisitos funcionales (Etapa 1 · propuesta por aprobar)
+
+**Prioridad:**
+
+| Código | Significado |
+|---|---|
+| P1 | Imprescindible |
+| P2 | Importante |
+| P3 | Conveniente |
+
+**Estado:**
+
+| Marca | Significado |
+|---|---|
+| E | Existe y debe conservarse |
+| N | Nuevo |
+
+Los requisitos existentes (E) están descritos con detalle, regla por regla, en `docs/orisma-2.0/etapa-1` (98
+funciones y 92 reglas) y en la auditoría `01`. Todos se **conservan**: ninguno se elimina.
+
+## RF-E · Existentes (resumen; se conservan todos)
+
+| Código | Requisito |
+|---|---|
+| RF-E01 | Clientes: crear, editar, eliminar, importar de la agenda, WhatsApp, llamar, ver créditos |
+| RF-E02 | Venta con el asistente: productos, servicio libre, prenda a medida, descuento, impuesto, medios (efectivo, tarjeta, crédito, mixto) y ganancia estimada |
+| RF-E03 | Facturas: folio, ver, imprimir, PDF, compartir, editar datos, anular |
+| RF-E04 | Créditos: abonar, liquidar, corregir o eliminar abonos, recordatorio |
+| RF-E05 | Pedidos, encargos y apartados: anticipos, abonos, descuento, reservas, entrega con factura, cancelación con devolución, comprobante |
+| RF-E06 | Inventario: productos, joyas con ficha técnica, compras con costo promedio, poco stock, historial |
+| RF-E07 | Gastos: generales y compras |
+| RF-E08 | Reportes: resumen, caja, flujo, estado de resultados (PDF) |
+| RF-E09 | Ficha técnica y constancia de garantía (copia guardada en la venta) |
+| RF-E10 | Ajustes: negocio, factura, garantía, productos, moneda e impuesto, respaldo, PIN, versión anterior |
+| RF-E11 | Funcionamiento sin conexión, instalación como PWA y actualización controlada |
+
+## RF-N · Nuevos
+
+### Protección y trazabilidad (Etapa 3) · P1
+
+| Código | Requisito |
+|---|---|
+| RF-N01 | Instantáneas automáticas diarias en una base independiente, con retención (ver `06`) |
+| RF-N02 | Recordatorio y estado del último respaldo en archivo; indicador de almacenamiento protegido |
+| RF-N03 | Respaldo con huella de integridad; cifrado opcional con frase |
+| RF-N04 | Recuperación selectiva de colecciones y registros |
+| RF-N05 | Auditoría de toda escritura (antes, después, usuario, motivo), encadenada y consultable |
+| RF-N06 | Anular con historia (ventas, facturas, gastos, abonos y compras), con movimientos correctivos fechados el día de la anulación |
+| RF-N07 | Borrado lógico y "Elementos eliminados" para clientes, productos y proveedores |
+| RF-N08 | Usuarios por negocio con roles y permisos comprobados en la capa de aplicación |
+
+### Comercial e inventario (Etapa 4) · P1–P2
+
+| Código | Requisito | Prioridad |
+|---|---|---|
+| RF-N10 | Devolución de venta total o parcial con fecha propia (stock, caja del día, ganancia del mes de la devolución) | P1 |
+| RF-N11 | Código o referencia del producto y búsqueda por código | P2 |
+| RF-N12 | Resolver las decisiones pendientes D4-03, D4-05, D4-07 y D4-08 (ver `00`) | P2 |
+| RF-N13 | Historial comercial por cliente | P3 |
+
+### Medios de pago (Etapa 6) · P1
+
+| Código | Requisito |
+|---|---|
+| RF-N20 | Medios configurables: efectivo, tarjeta, **transferencia**, oro, plata y otros, cada uno con su efecto en caja |
+| RF-N21 | Venta pagada con varios medios combinados |
+| RF-N22 | **Pago con oro o plata:** peso (manual o de gramera), ley declarada y verificada, oro fino, precio por gramo fino y valor acordado. Crea un lote y su entrada **sin sumar efectivo** |
+
+### Abastecimiento (Etapa 6) · P1–P2
+
+| Código | Requisito | Prioridad |
+|---|---|---|
+| RF-N30 | Proveedores | P1 |
+| RF-N31 | Compra de productos terminados con proveedor, varias líneas y pago total, parcial o a crédito | P1 |
+| RF-N32 | Recepción de mercancía (total o parcial) | P2 |
+| RF-N33 | Cuentas por pagar: saldo por proveedor, pagos parciales y caja | P1 |
+
+### Materiales y metales (Etapa 6) · P1–P2
+
+| Código | Requisito | Prioridad |
+|---|---|---|
+| RF-N40 | Tipos de material configurables (oro, plata, otros) con precio de referencia por gramo fino | P1 |
+| RF-N41 | Compra de material: vendedor o proveedor, peso, quilataje o ley (declarada y verificada), pureza estimada y comprobada, oro fino teórico, precio de referencia, valor acordado, forma de pago y comprobantes. Genera un lote | P1 |
+| RF-N42 | Lotes con origen, fecha, peso bruto y neto, ley, pureza, valoración, costo, estado, historial y destino | P1 |
+| RF-N43 | Movimientos de material: entrada, salida, consumo, merma, transferencia y ajuste con motivo | P1 |
+| RF-N44 | Transformaciones (fundición o aleación): lotes de origen → lotes resultantes, con merma y costo trasladado | P2 |
+| RF-N45 | Existencias y valoración por material y por lote, sin consolidar perdiendo el origen | P1 |
+
+### Operaciones (Etapa 6) · P2
+
+| Código | Requisito |
+|---|---|
+| RF-N50 | Orden de trabajo de fabricación con estados, consumo de material por peso, mano de obra y costo |
+| RF-N51 | Prenda a medida que consume material por peso desde lotes |
+| RF-N52 | Piezas con peso y costo propios dentro de una referencia |
+
+### Análisis (Etapa 6) · P2
+
+| Código | Requisito |
+|---|---|
+| RF-N60 | Inventario valorizado que incluye metales (a costo y a referencia) |
+| RF-N61 | Rentabilidad por pieza, material, fabricación y servicio |
+| RF-N62 | Reclamos de garantía con estado |
+
+### Integraciones y escalabilidad (Etapa 7) · P2–P3
+
+| Código | Requisito | Prioridad |
+|---|---|---|
+| RF-N70 | Lectura de peso desde una gramera compatible (ver `09`) | P2 |
+| RF-N71 | Varios negocios por dispositivo, con datos aislados y respaldos por negocio | P2 |
+| RF-N72 | Sincronización entre dispositivos y copia en la nube (según D-30) | P3 |
+
+## Fórmulas del dominio (para los materiales)
+
+| Cálculo | Fórmula |
+|---|---|
+| Ley de un quilataje | `ley = quilates / 24 × 1000` (18 k = 750; 14 k = 583,3; se guarda con 1 decimal) |
+| Oro fino | `pesoNeto × ley / 1000` (gramos, 3 decimales) |
+| Valor de referencia | `oroFino × precioReferenciaGramoFino` |
+| Merma de una transformación | `Σ peso de origen − Σ peso resultante` (y su equivalente en fino) |
+| Costo trasladado | El costo de los lotes de origen se reparte entre los resultantes **en proporción al fino** |

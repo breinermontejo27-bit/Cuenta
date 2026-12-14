@@ -2,7 +2,7 @@
 
 **Fecha:** 2026-12-14
 **Origen:** documento maestro "Modernización integral de Orisma 2.0" entregado por el dueño.
-**Estado:** borrador inicial (Etapa 0). Se confirmará en la Etapa 1.
+**Estado:** actualizado en la Etapa 1 con el registro de decisiones (al final del documento).
 
 ## Visión
 Orisma es una aplicación de gestión para joyerías.
@@ -45,5 +45,34 @@ La arquitectura debe permitir crecer sin reconstruir la aplicación una y otra v
 ## Documentos
 `docs/00` a `docs/12`, según el documento maestro:
 - se crean en la etapa que corresponde;
-- en la Etapa 0 se crean `00`, `01` y `12`;
+- en la Etapa 0 se crearon `00`, `01` y `12`; en la Etapa 1, `02` a `11`;
 - los informes históricos de Orisma 2.0 siguen en `docs/orisma-2.0/`.
+
+## Registro de decisiones (Etapa 1)
+
+Para todas las decisiones de esta tabla:
+- **Estado "propuesta":** se aplica en la Etapa 2 salvo que el dueño diga otra cosa.
+- **Estado "pendiente":** necesita la respuesta del dueño.
+- **Columna "Supuesto":** es lo que se usó para diseñar mientras no hay respuesta.
+
+| Código | Decisión | Estado | Supuesto mientras tanto | Dónde |
+|---|---|---|---|---|
+| D-01 | Evolucionar la arquitectura actual, no reconstruirla | Propuesta | — | `02` |
+| D-02 | Sin frameworks ni compilación | Propuesta | — | `02` |
+| D-03 | IndexedDB como almacenamiento principal | Propuesta | — | `02` |
+| D-04 | Sin dependencias nuevas de ejecución | Propuesta | — | `02` |
+| D-05 | Dinero en número decimal con redondeo a centavos en el dominio | Propuesta | — | `02` |
+| D-06 | Metales: gramos con 3 decimales y ley en milésimas (declarada y verificada) | Propuesta | — | `02`, `10` |
+| D-07 | Fechas de negocio `AAAA-MM-DD` y marcas de tiempo ISO 8601 | Propuesta | — | `02` |
+| D-08 | Una base con `negocioId` e índices (no una base por negocio) | Propuesta | — | `04` |
+| D-20 | Usuarios: el modelo se hace en la Etapa 3; la pantalla para empleados puede esperar | Pendiente | Solo el dueño al principio | `05` |
+| D-21 | Anular con historia y movimientos correctivos (resuelve D4-08) | Pendiente | Sí | `05` |
+| D-22 | No cifrar la base local; sí los respaldos exportados (opcional) | Propuesta | — | `05` |
+| D-30 | Proveedor de nube | Pendiente | Ninguno; diseño sin depender de un proveedor | `08` |
+| D-40 | PDF con texto real en vez de imagen | Pendiente | Se evalúa en la Etapa 5 | `09` |
+| D-50 | Integración continua con GitHub Actions y pruebas en `main` | Pendiente | Sí | `11` |
+| D-60 | Prioridad de la Etapa 6 | Pendiente | 1) medios de pago, incluido oro; 2) materiales y lotes; 3) proveedores y cuentas por pagar; 4) transformaciones y fabricación | `03`, `10` |
+| D4-03 | Al crear un pendiente desde el asistente, ¿guardar el descuento? | Pendiente | Sí (recomendado) | `10` |
+| D4-05 | "Ventas" en reportes, ¿con o sin impuesto? | Pendiente | Sin cambio hasta decidir | `10` |
+| D4-07 | Comprobante de abono: ¿número fijo por abono en vez de uno nuevo al abrirlo? | Pendiente | Número fijo (recomendado) | `10` |
+| H-1, H-2 | Corregir compras y devoluciones antiguas | Pendiente | No se tocan hasta autorizar | `07` |

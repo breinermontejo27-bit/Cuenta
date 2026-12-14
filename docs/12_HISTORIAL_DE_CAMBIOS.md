@@ -15,3 +15,4 @@ El detalle de cada versión está en `docs/orisma-2.0/` (informes por etapa y po
 | 2026-12-08 | rc.9 instalada | Créditos: abono visible, monto vacío, corregir o eliminar abonos |
 | 2026-12-12 | rc.10 instalada | Pendientes: saldo con descuento, devolución sin restar ganancia, factura al entregar |
 | 2026-12-14 | — | **Etapa 0 de la modernización:** auditoría (`01_AUDITORIA_ACTUAL.md`), sin cambios de código |
+| 2026-12-14 | — | **Etapa 1 de la modernización:** diseño arquitectónico (`02` a `11` y registro de decisiones en `00`), sin cambios de código |
