@@ -7,12 +7,22 @@ import { COLECCIONES, completarAjustes } from './config.js';
 import { eventos, EVENTOS } from './events.js';
 
 const datos = Object.fromEntries(COLECCIONES.map((c) => [c, []]));
+// Borrado lógico (modernización, Etapa 3): en memoria están TODOS los registros; coleccion() devuelve solo los que
+// no están eliminados (así toda la app los ignora sin cambiar nada), y coleccionCompleta() todos.
+const activos = Object.fromEntries(COLECCIONES.map((c) => [c, []]));
+const sinEliminados = (lista) => (lista.some((r) => r && r.estadoRegistro === 'eliminado') ? lista.filter((r) => r.estadoRegistro !== 'eliminado') : lista);
 let ajustes = completarAjustes();
 const interfaz = new Map();
 const archivos = new Map(); // id de imagen → dirección para mostrarla (blob: o data:)
 
-/** Lista de una colección. No modificarla: para cambiar datos se usa una operación. */
+/** Lista de una colección, sin los registros eliminados. No modificarla: para cambiar datos se usa una operación. */
 export function coleccion(nombre) {
+  if (!(nombre in datos)) throw new Error(`Colección desconocida: ${nombre}`);
+  return activos[nombre];
+}
+
+/** Lista completa de una colección, incluidos los eliminados (datos, respaldos y "Elementos eliminados"). */
+export function coleccionCompleta(nombre) {
   if (!(nombre in datos)) throw new Error(`Colección desconocida: ${nombre}`);
   return datos[nombre];
 }
@@ -27,7 +37,7 @@ export function reemplazarColecciones(cambios) {
     if (!(n in datos)) throw new Error(`Colección desconocida: ${n}`);
     if (!Array.isArray(cambios[n])) throw new Error(`La colección ${n} debe ser una lista`);
   }
-  for (const n of nombres) datos[n] = cambios[n];
+  for (const n of nombres) { datos[n] = cambios[n]; activos[n] = sinEliminados(cambios[n]); }
   if (nombres.length) eventos.emitir(EVENTOS.DATOS_CAMBIADOS, { colecciones: nombres });
 }
 

@@ -3,6 +3,8 @@
 import { ErrorDeValidacion, ErrorDeNegocio } from '../core/errors.js';
 import { coleccion } from '../core/state.js';
 import { MENSAJES } from '../business/validation.js';
+import { puede } from '../business/permisos.js';
+import { rolActual, sesionActual } from '../core/sesion.js';
 
 /** Si una regla devolvió { ok: false, campo }, lanza el error con el mensaje para ese campo. */
 export function exigir(resultado) {
@@ -20,4 +22,21 @@ export function buscar(nombreColeccion, id) {
 /** Reemplaza un registro por id en una lista (la lista nueva conserva el orden). */
 export function reemplazar(lista, nuevo) {
   return lista.map((x) => (x.id === nuevo.id ? nuevo : x));
+}
+
+/**
+ * Permisos (Etapa 3, docs/05 §3): cada caso de uso que cambia datos sensibles lo comprueba aquí, no en la pantalla.
+ * Sin usuario en sesión (arranque, migraciones internas) no se exige: no hay nadie a quien negar.
+ */
+export function exigirPermiso(accion) {
+  const rol = rolActual();
+  if (rol && !puede(rol, accion)) throw new ErrorDeNegocio('Tu usuario no tiene permiso para hacer esto. Pídeselo al dueño del negocio.');
+}
+
+/**
+ * Borrado lógico (Etapa 3): el registro queda con estadoRegistro "eliminado" y quién, cuándo y por qué. Desde ese
+ * momento coleccion() no lo devuelve (la app lo ignora), pero sigue guardado y se puede recuperar.
+ */
+export function marcarEliminado(registro, motivo = '') {
+  return { ...registro, estadoRegistro: 'eliminado', eliminacion: { fecha: new Date().toISOString(), por: sesionActual().usuarioId, motivo: String(motivo || '').trim() } };
 }

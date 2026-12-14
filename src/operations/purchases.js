@@ -5,9 +5,10 @@ import { coleccion } from '../core/state.js';
 import { guardarCambios } from '../data/database.js';
 import { compraDesdeProducto as reglaProducto, compraDesdeGastos as reglaGastos } from '../business/inventory-rules.js';
 import { contexto } from './contexto.js';
-import { exigir, buscar, reemplazar } from './comun.js';
+import { exigir, buscar, reemplazar, exigirPermiso } from './comun.js';
 
 export async function comprarDesdeProducto(productoId, formulario) {
+  exigirPermiso('inventario');
   const p = buscar('inventario', productoId);
   const r = reglaProducto(p, formulario, contexto());
   exigir(r.ok ? r : { ok: false, campo: 'cantidad' });
@@ -16,6 +17,7 @@ export async function comprarDesdeProducto(productoId, formulario) {
 }
 
 export async function comprarDesdeGastos(productoId, formulario) {
+  exigirPermiso('inventario');
   const p = productoId ? buscar('inventario', productoId) : null;
   const r = exigir(reglaGastos(p, formulario, contexto()));
   const inv = coleccion('inventario');

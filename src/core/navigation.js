@@ -43,6 +43,10 @@ export function iniciarNavegacion(opciones) {
   inicial = opciones.inicial;
   window.addEventListener('hashchange', aplicarRuta);
   window.addEventListener('popstate', alRetroceder);
+  // Si la página se recargó con hojas abiertas, la entrada actual del historial conserva su contador viejo, pero ya
+  // no hay ninguna hoja abierta. Sin esto, la próxima hoja no se podía cerrar con su botón: al volver a esa entrada,
+  // el contador decía que la hoja seguía abierta (error anterior, corregido en la Etapa 3).
+  if (history.state && history.state.orismaHojas) history.replaceState({ ...history.state, orismaHojas: 0 }, '');
   aplicarRuta();
 }
 

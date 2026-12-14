@@ -10,6 +10,7 @@
 import { COLECCIONES, revisarDatos, sanearAjustesLegado } from './schema.js';
 import { leerTodo, reemplazarTodo, transaccion, cargarEnMemoria, leerMeta, listarRespaldos, leerRespaldo, agregarRespaldo } from './database.js';
 import { inflarImagenes, dataUrlDeArchivo, huella } from './files.js';
+import { sinEnvoltorio } from './envoltorio.js';
 
 export const CLAVES = Object.freeze({
   clientes: 'cuentas_clientes', inventario: 'cuentas_inventario', ventas: 'cuentas_ventas', gastos: 'cuentas_gastos',
@@ -108,9 +109,11 @@ export async function verificarContra(original) {
     const esperado = original.colecciones[c];
     const leido = filas[c].map((f) => inflarImagenes(c, f.r, resolver));
     if (leido.length !== esperado.length) { diferencias.push(`${c}: se esperaban ${esperado.length} y hay ${leido.length}`); continue; }
-    leido.forEach((r, i) => { if (JSON.stringify(r) !== JSON.stringify(esperado[i])) diferencias.push(`${c}[${i}] (${esperado[i].id}) no coincide`); });
+    // Modelo v2: lo guardado lleva además el envoltorio (negocio, fechas, versión); el resto debe ser idéntico.
+    leido.forEach((r, i) => { if (JSON.stringify(sinEnvoltorio(r)) !== JSON.stringify(esperado[i])) diferencias.push(`${c}[${i}] (${esperado[i].id}) no coincide`); });
   }
-  const ajustesLeidos = ajustes ? inflarImagenes('ajustes', ajustes, resolver) : null;
+  let ajustesLeidos = ajustes ? inflarImagenes('ajustes', ajustes, resolver) : null;
+  if (ajustesLeidos && original.ajustes && !('negocioId' in original.ajustes)) { ajustesLeidos = { ...ajustesLeidos }; delete ajustesLeidos.negocioId; }
   if (JSON.stringify(ajustesLeidos) !== JSON.stringify(original.ajustes)) diferencias.push('ajustes no coinciden');
   return { ok: diferencias.length === 0, diferencias };
 }

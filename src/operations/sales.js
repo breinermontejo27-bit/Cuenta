@@ -6,7 +6,8 @@ import { guardarCambios } from '../data/database.js';
 import { construirVenta, unidadesDeVenta, anularVenta as reglaAnular } from '../business/sales-rules.js';
 import { descontarStock, disponible, mensajeSinStock, validarMateriales, fichaDeProducto } from '../business/inventory-rules.js';
 import { contexto } from './contexto.js';
-import { buscar } from './comun.js';
+import { buscar, exigir, exigirPermiso } from './comun.js';
+import { sesionActual } from '../core/sesion.js';
 
 /** Comprueba que el carrito quepa en el disponible (RI-16). Lanza ErrorDeNegocio con el mensaje de la original. */
 export function verificarDisponible(carrito) {
@@ -22,6 +23,7 @@ export function verificarDisponible(carrito) {
  * @param {{ clienteId, carrito, descuento, notas, medio, montos }} datos
  */
 export async function registrarVenta({ clienteId, carrito, descuento, notas, medio, montos }) {
+  exigirPermiso('vender');
   if (!carrito.length) throw new ErrorDeNegocio('Agrega productos primero.');
   verificarDisponible(carrito);
   const cliente = buscar('clientes', clienteId);
@@ -36,9 +38,19 @@ export async function registrarVenta({ clienteId, carrito, descuento, notas, med
   return venta;
 }
 
-/** Anula una venta: la borra y devuelve las unidades al inventario (comportamiento actual; decisión 5 pendiente). */
-export async function anularVenta(id) {
+/**
+ * Anula una venta con historial (Etapa 3, D-21): la venta queda marcada como anulada (no se borra), las unidades
+ * vuelven al inventario y lo que el cliente pagó sale de la caja HOY como devolución. Todo en una sola transacción.
+ * @param {string} motivo  obligatorio; queda en la venta y en el historial de cambios
+ */
+export async function anularVenta(id, motivo = '') {
+  exigirPermiso('anular');
   const venta = buscar('ventas', id);
-  const r = reglaAnular(venta, { ventas: coleccion('ventas'), inventario: coleccion('inventario') }, contexto());
-  await guardarCambios({ colecciones: { ventas: r.ventas, inventario: r.inventario, movimientos: [...coleccion('movimientos'), ...r.movimientos] } });
+  const r = exigir(reglaAnular(venta, { ventas: coleccion('ventas'), inventario: coleccion('inventario') }, contexto(), { motivo, por: sesionActual().usuarioId }));
+  await guardarCambios({ colecciones: {
+    ventas: r.ventas, inventario: r.inventario,
+    movimientos: [...coleccion('movimientos'), ...r.movimientos],
+    gastos: [...coleccion('gastos'), ...r.devoluciones],
+  }, motivo: String(motivo).trim() });
+  return r;
 }
