@@ -186,6 +186,52 @@ módulo, proveedor, compra, detalle con pago y recepción), `inventory-rules.js`
 
 **Pendiente para más adelante:** comprobantes (archivos) de la compra y anular una compra.
 
-## Próximos bloques
+## Bloque 4 · Taller: transformaciones, órdenes de trabajo e inventario valorizado · terminado
 
-4. Transformaciones (merma con costo trasladado), órdenes de trabajo e inventario valorizado completo.
+**Decisiones del dueño (D-63 y D-68):** la merma de una fundición o aleación no es un gasto: su costo pasa al metal que
+queda, repartido entre los lotes resultantes por su fino. En una orden de trabajo la **mano de obra suma al costo** de la
+pieza y, si se le pagó a un joyero, **también sale de la caja**; la pieza terminada **entra al inventario**; el material
+**sale del lote al entregarlo al taller**.
+
+**Qué hace:** Más › Materiales tiene ahora dos vistas, **Metales** (la de antes) y **Taller**:
+- arriba, lo que hay **en el taller** (costo del material entregado a órdenes abiertas) y cuántas órdenes están
+  abiertas;
+- el **inventario valorizado**: productos a costo + metal en lotes a costo + material en el taller = total; y, aparte,
+  el metal a precio de referencia (y cuántos lotes no tienen precio);
+- las **órdenes de trabajo** (abiertas primero) y las **fundiciones y aleaciones**.
+
+**Fundición o aleación:** uno o varios lotes de origen con el peso que se usa → uno o varios lotes resultantes
+(material, peso, quilates → ley). La merma se ve mientras se escribe; si sale más de lo que entra, o se usa más de lo
+que tiene un lote, se avisa junto al campo. Al registrar: una salida «consumo» de cada lote de origen, un lote nuevo
+por resultado (origen «transformación») con su entrada, y el costo de lo que entró repartido por fino.
+
+**Orden de trabajo:** descripción (obligatoria), fecha y notas. Desde su detalle:
+- **Entregar material** de un lote (no más de lo que hay): sale del lote y queda en la orden con su costo;
+- **Devolver lo que sobró** de una entrega (no más de lo entregado): vuelve al mismo lote;
+- **Terminar:** mano de obra, «¿se le pagó a un joyero?» y medio, producto **nuevo** (nombre y precio) o **uno que ya
+  existe** (sube el stock con costo promedio), piezas y peso final (opcional, calcula la merma). La pieza entra al
+  inventario con costo = material + mano de obra. La mano de obra pagada es un gasto de compra con `ordenId` (la caja
+  la descuenta y la ganancia no la resta hasta vender la pieza); Gastos avisa que editarla no cambia el costo de la
+  pieza.
+- **Cancelar** (con motivo): todo el material entregado vuelve a sus lotes.
+
+**Archivos:** `business/fabrication-rules.js` (nuevo), `operations/fabrication.js` (nuevo),
+`features/materials/transform-form.js` y `work-orders.js` (nuevos), `features/materials/index.js` (vista Taller y
+hojas), `inventory-rules.js` (historial: «Pieza fabricada»; los gastos con `ordenId` no se repiten), `history-view.js`,
+`validation.js` (10 mensajes), `data/schema.js` (transformaciones y órdenes completas; `ordenId` en gastos y
+movimientos) y el aviso en Gastos.
+
+**Pruebas:**
+- `tests/business/taller.test.js` (7): reparto de costo, fundición con merma y validaciones, entrega y devolución,
+  cancelar, terminar con producto nuevo o existente y mano de obra pagada o propia, inventario valorizado;
+- `etapa6` F1–F4 (fundición desde la pantalla, orden con entrega y devolución, terminar, cancelar, inventario
+  valorizado y permisos) → 33/33; E13 cuenta el lote y los 6 movimientos nuevos en el respaldo;
+- comprobado con errores provocados (devolver más de lo entregado; mano de obra fuera del costo): fallan 3 unitarias y
+  4 del navegador;
+- `interfaz` revisa 1 pantalla y 6 hojas nuevas (55 pantallas).
+
+**Capturas:** `12-taller.png`, `13-fundicion.png`, `14-detalle-fundicion.png`, `15-orden.png`,
+`16-terminar-orden.png`.
+
+**Pendiente para más adelante:** ligar una orden a un pedido (`pedidoId`), varias piezas con peso propio (RF-N52) y
+rentabilidad por pieza (RF-N61).

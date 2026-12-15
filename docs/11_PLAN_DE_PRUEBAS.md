@@ -6,7 +6,7 @@
 |---|---|
 | Unitarias (`npm test`) | 130/130 |
 | Navegador (14 suites, `npm run test:e2e`) | 267/267: núcleo, datos, reglas, módulos, seguridad, migración, integral, funciones, instalación, contable, inventario, ficha, créditos y pedidos |
-| Navegador, modernización | `modelo-v2`, `etapa3`, `etapa4`, `etapa6` (materiales y lotes, transferencia, pago con oro o plata, proveedores y compras) e `interfaz` (Etapa 5). `interfaz` recorre 40 pantallas (desde la Etapa 6, con Materiales, material, lote y compra de material) y hojas en teléfono (390 px), teléfono angosto (320 px), tableta (768 px), computador (1280 px) y modo oscuro. Exige en todas: área de toque de 44 px, nombre en cada control, etiqueta en cada campo, nada fuera de la pantalla, contraste AA, letra de 12 px o más fuera de los documentos, hojas como diálogo y 0 errores. Comprueba además que Enter guarda los formularios simples |
+| Navegador, modernización | `modelo-v2`, `etapa3`, `etapa4`, `etapa6` (materiales y lotes, transferencia, pago con oro o plata, proveedores y compras, taller) e `interfaz` (Etapa 5). `interfaz` recorre 55 pantallas (desde la Etapa 6, con Materiales, Taller, Proveedores y sus hojas) y hojas en teléfono (390 px), teléfono angosto (320 px), tableta (768 px), computador (1280 px) y modo oscuro. Exige en todas: área de toque de 44 px, nombre en cada control, etiqueta en cada campo, nada fuera de la pantalla, contraste AA, letra de 12 px o más fuera de los documentos, hojas como diálogo y 0 errores. Comprueba además que Enter guarda los formularios simples |
 | Revisión de arquitectura y lista sin conexión (`npm run verificar`) | Correctas |
 | Rendimiento (`npm run rendimiento`) | 5.000 ventas: carga en 0,3 s; pantallas en menos de 30 ms |
 

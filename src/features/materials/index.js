@@ -128,8 +128,7 @@ function dibujarTaller(contenedor, busqueda) {
     ${ords.length ? lista(pag.visibles.map((o) => fila({
       datos: { orden: o.id }, icono: 'inventario', titulo: o.descripcion,
       sub: `Nº ${o.numero} · ${fecha(o.fecha)}`,
-      sub2: o.estado === 'abierta' ? `Material ${gramos(pesoEnOrden(o))}` : '',
-      valor: dinero(o.costo || 0),
+      sub2: `Costo ${dinero(o.costo || 0)}${o.estado === 'abierta' ? ` · material ${gramos(pesoEnOrden(o))}` : ''}`,
       insignias: [insignia(...ESTADO_ORDEN[o.estado])],
     }))) : html`<p class="nota">${t ? 'Ninguna orden coincide.' : 'Aún no hay órdenes. Toca "Nueva orden de trabajo".'}</p>`}
     ${botonMostrarMas(pag)}
