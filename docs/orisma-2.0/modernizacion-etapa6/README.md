@@ -104,8 +104,47 @@ opciones), y 13 pantallas de ventas, créditos, gastos, inventario, materiales y
 - 2 pruebas antiguas ajustadas: los resultados traen `transferencia` en 0 (ahora se exige que sea 0 con datos de la
   app original).
 
+## Bloque 2b · Pago con oro o plata · terminado
+
+**Decisiones del dueño:** se acepta **solo en ventas (dentro del pago mixto) y en abonos a créditos**; pedidos,
+encargos y apartados siguen solo con dinero. Si la venta se anula o se devuelve, **la parte pagada con metal se le
+devuelve al cliente en efectivo** por el valor acordado; el lote se queda en el inventario de materiales.
+
+**Qué hace:**
+- En el pago mixto de una venta aparece «El cliente entrega oro o plata» (si hay materiales creados): material, peso
+  neto, quilates (llenan la ley) o ley, **valor acordado** y descripción. A la vista: fino, precio de referencia y
+  valor calculado; el valor acordado empieza con el calculado y se puede cambiar. El metal se cuenta primero y el
+  dinero sobre el resto; lo que falte queda a crédito. Los errores se muestran junto a su campo **antes** de confirmar.
+- En «Registrar abono» de un crédito, el medio «Oro o plata» cambia el monto por los mismos campos. El valor acordado
+  no puede pasar del saldo.
+- En los dos casos, en una sola transacción: un **lote nuevo** con origen «pago de cliente» (código del material,
+  costo = valor acordado, cliente, venta), su **entrada** y el **abono** con medio `metal` y sus datos (peso, ley,
+  fino, precio por gramo fino, valor calculado, lote).
+- **Caja:** el metal **no es dinero**: no suma a efectivo ni a ingresos; Reportes › Caja muestra aparte «Recibido en
+  oro o plata (no entra a la caja)» y, en los movimientos del día, «Oro o plata · no entra a la caja». La deuda sí
+  baja.
+- Un abono en metal **no se corrige ni se borra** (su metal ya es un lote); al tocarlo se ve su detalle. El detalle
+  del lote muestra «Recibido como pago», el cliente y la venta.
+
+**Archivos:** `business/materials-rules.js` (`valorDeMetal`, `pagoConMetal`), `medios.js` (`MEDIO_METAL`,
+`esPagoEnMetal`), `accounting.js` (caja), `sales-rules.js` (pago mixto), `payments.js` (no corregir/borrar),
+`validation.js` (2 mensajes), `data/schema.js` (abono con `metal`), `operations/sales.js`
+(`verificarPagoEnMetal`, venta con lote), `operations/credits.js` (`abonarConMetal`), `operations/comun.js` (un
+resultado puede elegir el mensaje con `mensaje`), `ui/components/metal-payment.js` (nuevo, campos compartidos),
+`ui/format.js`, y las pantallas de venta, abono, caja y lote.
+
+**Pruebas:**
+- `tests/business/pago-metal.test.js` (7): valor con el precio vigente, validaciones con su campo, lote + entrada +
+  abono exactos, venta mixta (metal primero; sin metal, igual que antes), caja sin el metal, anulación y devolución
+  en efectivo, abono en metal sin corregir ni borrar;
+- `etapa6` M1–M4 (venta mixta con oro desde la pantalla, abono a crédito con oro, Caja, anulación) → 23/23;
+- comprobado con errores provocados (el metal sumado a la caja; abono en metal corregible): fallan 2 unitarias y 4
+  del navegador;
+- `diferencial` y `modelo-v2` aceptan la cifra nueva `metal` solo si vale 0 con datos de la app original.
+
+**Capturas:** `4-venta-con-oro.png`, `5-confirmar.png`, `6-abono-con-oro.png`, `7-caja.png`.
+
 ## Próximos bloques
 
-2b. Pago con oro o plata que crea un lote sin entrar a la caja ("Recibido en metal").
 3. Proveedores, compras con líneas, pago total, parcial o a crédito, cuentas por pagar y recepción.
 4. Transformaciones (merma con costo trasladado), órdenes de trabajo e inventario valorizado completo.

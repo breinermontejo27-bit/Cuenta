@@ -84,9 +84,9 @@ funciones y 92 reglas) y en la auditoría `01`. Todos se **conservan**: ninguno 
 
 | Código | Requisito |
 |---|---|
-| RF-N20 | Medios configurables: efectivo, tarjeta, **transferencia**, oro, plata y otros, cada uno con su efecto en caja. **Transferencia hecha (bloque 2a)**; oro y plata en el 2b |
+| RF-N20 | Medios configurables: efectivo, tarjeta, **transferencia**, oro, plata y otros, cada uno con su efecto en caja. **Transferencia hecha (bloque 2a)**; oro y plata hechos en el 2b (medio «Oro o plata», sin efecto en la caja) |
 | RF-N21 | Venta pagada con varios medios combinados. **Hecho (bloque 2a):** efectivo + tarjeta + transferencia; lo que falta queda a crédito |
-| RF-N22 | **Pago con oro o plata:** peso (manual o de gramera), ley declarada y verificada, oro fino, precio por gramo fino y valor acordado. Crea un lote y su entrada **sin sumar efectivo** |
+| RF-N22 | **Pago con oro o plata:** peso (manual o de gramera), ley declarada y verificada, oro fino, precio por gramo fino y valor acordado. Crea un lote y su entrada **sin sumar efectivo**. **Hecho (bloque 2b)** en el pago mixto de ventas y en abonos a créditos (decisión del dueño); peso manual (la gramera, en la Etapa 7) |
 
 ### Abastecimiento (Etapa 6) · P1–P2
 

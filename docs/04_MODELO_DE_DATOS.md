@@ -114,7 +114,9 @@ venta.pagos[] = { id, fecha, medioId, monto, metal?: { loteId, peso, ley, precio
 - **Compatibilidad:** `abonos[]` y `metodoPago` siguen existiendo y se derivan de `pagos[]`, para que reportes,
   facturas y respaldos antiguos funcionen igual. La migración de `abonos` a `pagos` es reversible (ver `07`).
 - **Etapa 6, bloque 2 (D-64):** `pagos[]` **no se crea**. La lista de pagos sigue siendo `abonos[]` (ventas y
-  pendientes), con `metodo` `efectivo` | `tarjeta` | `transferencia` (y, en el paso 2b, el pago en metal). Así no hay
+  pendientes), con `metodo` `efectivo` | `tarjeta` | `transferencia` | `metal` (paso 2b: el abono en metal lleva
+  `metal { materialId, loteId, peso, ley, fino, precioPorGramoFino, valorCalculado }` y `monto` = valor acordado; su
+  lote tiene `origen { tipo: 'pagoCliente', id: ventaId }`). Así no hay
   dos listas que puedan dejar de coincidir, no hace falta migrar datos y los respaldos siguen abriéndose en la app
   original (que lee `abonos`). La regla única de medios está en `src/business/medios.js`: lo que no es tarjeta ni
   transferencia cuenta como efectivo, como siempre. Los reembolsos de devoluciones guardan `transferencia` solo si
