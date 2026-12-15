@@ -1,7 +1,8 @@
 // Etapa 4 (modernización: reglas de negocio), de extremo a extremo en Chromium:
 // devolución total o parcial de una venta (RF-N10), descuento del pendiente creado en el asistente (D4-03) y número fijo
 // del comprobante de abono (D4-07); para la devolución: validaciones, contado, crédito (primero baja la deuda), pago mixto,
-// caja de días pasados intacta, reportes del mes, permisos e historial; y código del producto con búsqueda (RF-N11).
+// caja de días pasados intacta, reportes del mes, permisos e historial; código del producto con búsqueda (RF-N11) e
+// historial comercial del cliente (RF-N13).
 // Uso: node tests/e2e/etapa4.e2e.cjs   (requiere playwright). Datos ficticios.
 const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path');
@@ -264,7 +265,22 @@ const DATOS = {
     await cerrar();
   });
 
-  await caso('D16 · sin errores en la página ni diálogos inesperados', async () => {
+  // ---------------- RF-N13 · historial comercial del cliente ----------------
+  await caso('D16 · el cliente muestra su historial comercial (compras, abonos, devoluciones, pedido) y lleva a cada venta', async () => {
+    await cerrar(); await p.goto(BASE + '/index.html#/clientes'); await p.waitForTimeout(400);
+    await p.click('#contenido .fila[data-id="c2"]'); await p.waitForSelector(`${ULT} [data-zona="historial-cliente"]`);
+    const t = await p.textContent(`${ULT} [data-zona="historial-cliente"]`);
+    for (const s of ['Historial comercial', 'Compras', 'Total comprado', 'Devuelto', 'Devolución', 'Defecto de fábrica', 'Pedido en curso', 'Anticipo', 'F-0007']) afirmar(t.includes(s), `falta "${s}": ${t.slice(0, 300)}`);
+    // Andrés: v2 (60.000, devolvió 30.000) y v3 (120.000, devuelta completa) → comprado 30.000.
+    const r = await p.evaluate(() => Promise.all([import('./src/business/clients-rules.js'), import('./src/core/state.js')]).then(([c, s]) => c.historialCliente('c2', { ventas: s.coleccion('ventas'), pedidos: s.coleccion('pedidos') }, { hoy: '2026-12-31' }).resumen));
+    afirmar(r.compras === 2 && r.comprado === 30000 && r.devuelto === 150000 && r.pagado === 30000 && r.pendientesActivos === 1, JSON.stringify(r));
+    await p.click(`${ULT} [data-zona="historial-cliente"] .fila[data-hventa="v2"]`);
+    await p.waitForSelector(`${ULT} [data-zona="devoluciones"]`);
+    afirmar((await p.textContent(`${ULT} .hoja`)).includes('No le gustó el color'), 'no abrió la venta');
+    await cerrar();
+  });
+
+  await caso('D17 · sin errores en la página ni diálogos inesperados', async () => {
     afirmar(!p.errores.length, p.errores.join(' | '));
     afirmar(!p.dialogos.length, p.dialogos.join(' | '));
   });
