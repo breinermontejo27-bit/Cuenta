@@ -49,6 +49,18 @@ export function saldoCompra(compra, gastos) {
   return { pagado, saldo, estado: saldo <= 0 ? 'pagada' : pagado > 0 ? 'parcial' : 'pendiente' };
 }
 
+/**
+ * D-66 (decisión del dueño): al corregir en Gastos un pago a proveedor, el monto no puede pasar de lo que falta por
+ * pagar de su compra contando los demás pagos (así nunca queda un sobrepago escondido).
+ * @returns {{ ok: true, maximo: number } | { ok: false, campo: 'monto', mensaje: 'pagoMayorQueSaldo', maximo: number }}
+ */
+export function revisarEdicionPago(gasto, monto, compra, gastos) {
+  const otros = redondearDinero(pagosDeCompra(compra.id, gastos).filter((g) => g.id !== gasto.id).reduce((s, g) => s + num(g.monto), 0));
+  const maximo = redondearDinero(Math.max(0, num(compra.total) - otros));
+  if (num(monto) > maximo + 1e-9) return { ok: false, campo: 'monto', mensaje: 'pagoMayorQueSaldo', maximo };
+  return { ok: true, maximo };
+}
+
 /** Lo que falta por recibir de una línea (unidades de producto; material: 1 si no se ha recibido, 0 si sí). */
 export function pendienteLinea(l) {
   if (l.tipo === 'material') return l.loteId ? 0 : 1;

@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  guardarProveedor, registrarCompra, pagarCompra, recibirCompra, saldoCompra, estadoRecepcion, cuentasPorPagar,
+  guardarProveedor, registrarCompra, pagarCompra, recibirCompra, saldoCompra, revisarEdicionPago, estadoRecepcion, cuentasPorPagar,
   deudaConProveedor, valorLinea,
 } from '../../src/business/suppliers-rules.js';
 import { historialInventario, comprasDeProducto } from '../../src/business/inventory-rules.js';
@@ -123,4 +123,12 @@ test('historial de inventario y del producto: lo recibido cuenta como compra; lo
   const cp = comprasDeProducto(rec.inventario[0], [gasto], [], rec.movimientos);
   assert.deepEqual([cp.unidades, cp.invertido], [6, 75000]);
   assert.deepEqual(revisarRegistro('movimientos', rec.movimientos[0]), []);
+});
+
+test('D-66: corregir un pago en Gastos no puede pasar de lo que falta por pagar (contando los demás pagos)', () => {
+  const compra = { id: 'cp1', total: 100000 };
+  const gastos = [{ id: 'g1', compraId: 'cp1', monto: 30000, fecha: '2026-12-01' }, { id: 'g2', compraId: 'cp1', monto: 50000, fecha: '2026-12-02' }, { id: 'g3', compraId: 'otra', monto: 999999 }];
+  assert.deepEqual(revisarEdicionPago(gastos[0], 50000, compra, gastos), { ok: true, maximo: 50000 });
+  assert.deepEqual(revisarEdicionPago(gastos[0], 50000.01, compra, gastos), { ok: false, campo: 'monto', mensaje: 'pagoMayorQueSaldo', maximo: 50000 });
+  assert.equal(revisarEdicionPago(gastos[1], 20000, compra, gastos).ok, true); // bajar un pago siempre se puede
 });

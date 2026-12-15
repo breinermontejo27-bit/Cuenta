@@ -162,7 +162,8 @@ por su medio, «¿Ya llegó todo?» y notas. Cada error aparece junto al campo d
 **Detalle de la compra:** total, pagado y lo que falta; líneas con lo que llegó y lo que falta; pagos. Desde ahí:
 - **Registrar pago** (no pasa del saldo; «Pagar todo»): es un gasto de compra por su medio (D-66), así que la caja lo
   descuenta y la ganancia no lo resta, como cualquier compra de inventario. Si un pago quedó mal se corrige o elimina en
-  Gastos (avisa que cambia lo que falta por pagar).
+  Gastos (avisa que cambia lo que falta por pagar y no deja subirlo por encima de lo que falta; D-66 aprobada por el
+  dueño).
 - **Recibir mercancía:** unidades que llegaron de cada producto (propone lo que falta; no deja pasar de ahí) y el
   material completo. Los productos suben con **costo promedio** (como toda compra) y quedan en Inventario › Historial
   como «Compra recibida» y en la ficha del producto; el material crea su **lote** con el costo de la línea y origen

@@ -524,13 +524,17 @@ const DATOS = {
     afirmar((await p.textContent('#contenido')).includes('20.000,00'), 'sin deuda en la lista');
   });
 
-  await caso('P6 · historial de inventario, pago en Gastos, permisos y eliminar/recuperar proveedor', async () => {
+  await caso('P6 · historial de inventario, pago en Gastos (sin sobrepago), permisos y eliminar/recuperar proveedor', async () => {
     await p.goto(BASE + '/index.html#/inventario/historial'); await p.waitForTimeout(400);
     afirmar((await p.textContent('#contenido')).includes('Compra recibida'), 'historial sin recepción');
     const pago = (await col('gastos')).find((g) => g.compraId === compra1);
     await p.goto(BASE + '/index.html#/gastos'); await p.waitForTimeout(300);
     await p.click(`#contenido .fila[data-id="${pago.id}"]`); await p.waitForTimeout(300);
     afirmar((await p.textContent(`${ULT} .hoja`)).includes('pago a un proveedor'), 'sin aviso en el gasto');
+    // D-66: la compra ya está pagada; subir este pago dejaría un sobrepago escondido.
+    await p.fill(`${ULT} #f_monto`, String(pago.monto + 1)); await guardar(); await p.waitForTimeout(250);
+    afirmar((await errorDe('f_monto')).includes('no puede pasar'), 'sin error de sobrepago: ' + await errorDe('f_monto'));
+    afirmar((await col('gastos')).find((g) => g.id === pago.id).monto === pago.monto, 'guardó el sobrepago');
     await cerrar();
     await p.evaluate(() => import('./src/core/sesion.js').then((m) => m.establecerSesion({ ...m.sesionActual(), rol: 'vendedor' })));
     const msg = await p.evaluate(() => import('./src/operations/suppliers.js').then((o) => o.registrarCompra({ proveedorId: 'x', lineas: [] }).then(() => 'sin error', (e) => e.message)));
