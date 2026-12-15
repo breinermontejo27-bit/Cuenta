@@ -92,10 +92,10 @@ funciones y 92 reglas) y en la auditoría `01`. Todos se **conservan**: ninguno 
 
 | Código | Requisito | Prioridad |
 |---|---|---|
-| RF-N30 | Proveedores | P1 |
-| RF-N31 | Compra de productos terminados con proveedor, varias líneas y pago total, parcial o a crédito | P1 |
-| RF-N32 | Recepción de mercancía (total o parcial) | P2 |
-| RF-N33 | Cuentas por pagar: saldo por proveedor, pagos parciales y caja | P1 |
+| RF-N30 | Proveedores | P1 · Hecho (bloque 3): alta, edición, deuda por proveedor y borrado lógico recuperable |
+| RF-N31 | Compra de productos terminados con proveedor, varias líneas y pago total, parcial o a crédito | P1 · Hecho (bloque 3), también con líneas de material (decisión del dueño); comprobantes, más adelante |
+| RF-N32 | Recepción de mercancía (total o parcial) | P2 · Hecho (bloque 3): las existencias suben al recibir (decisión del dueño); el material se recibe completo y crea su lote |
+| RF-N33 | Cuentas por pagar: saldo por proveedor, pagos parciales y caja | P1 · Hecho (bloque 3): los pagos son gastos de compra (D-66) |
 
 ### Materiales y metales (Etapa 6) · P1–P2
 

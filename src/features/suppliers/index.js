@@ -33,8 +33,8 @@ function dibujarCompras(contenedor, busqueda) {
       const s = saldoCompra(c, gastos);
       const rec = estadoRecepcion(c);
       return fila({
-        datos: { compra: c.id }, icono: 'inventario', titulo: `Compra Nº ${c.numero} · ${c.proveedorNombre}`,
-        sub: `${fecha(c.fecha)} · ${c.lineas.length} ${c.lineas.length === 1 ? 'línea' : 'líneas'}`,
+        datos: { compra: c.id }, icono: 'inventario', titulo: c.proveedorNombre,
+        sub: `Nº ${c.numero} · ${fecha(c.fecha)}`,
         sub2: s.saldo > 0 ? `Debes ${dinero(s.saldo)}` : 'Pagada',
         valor: dinero(c.total),
         insignias: [s.estado !== 'pagada' ? insignia(...PAGO[s.estado]) : '', rec !== 'recibida' ? insignia(...RECEPCION[rec]) : ''].filter(Boolean),

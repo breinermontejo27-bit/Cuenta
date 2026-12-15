@@ -58,7 +58,7 @@ El campo `n` (posición) de las filas actuales se conserva solo como orden de la
 | Colección | Campos principales |
 |---|---|
 | `proveedores` | `nombre`, `documento`, `telefono`, `notas`, `estado` |
-| `compras` | `proveedorId` (o vendedor ocasional), `fecha`, `lineas[]` (`{ tipo: producto \| material, ... }`), `total`, `pagos[]`, `estadoRecepcion`, `comprobantes[]` (referencias a archivos) |
+| `compras` | `numero`, `proveedorId`, `proveedorNombre`, `fecha`, `lineas[]` (producto: `productoId`, `cantidad`, `costoUnitario`, `recibido`; material: `materialId`, `pesoNeto`, `pesoBruto`, `leyDeclarada`, `costo`, `loteId`), `total`, `notas`. **Bloque 3 (D-66):** sin `pagos[]` ni `estadoRecepcion` guardados: los pagos son gastos `tipo: 'compra'` con `compraId` y `proveedorId`, y los estados se calculan. La recepción de productos deja un movimiento `recepcion` (con `costoUnitario` y `compraId`); el material crea un lote con `origen { tipo: 'compraProveedor', id }`. Comprobantes, más adelante |
 | `pagosProveedor` | Pagos parciales de una compra o de la cuenta del proveedor (`medio`, `monto`, `fecha`) |
 
 **Materiales y metales**

@@ -144,7 +144,48 @@ resultado puede elegir el mensaje con `mensaje`), `ui/components/metal-payment.j
 
 **Capturas:** `4-venta-con-oro.png`, `5-confirmar.png`, `6-abono-con-oro.png`, `7-caja.png`.
 
+## Bloque 3 · Proveedores, compras y cuentas por pagar · terminado
+
+**Decisiones del dueño (D-67):** una compra lleva **productos y material**; las existencias suben **al recibir**, no
+al registrar la compra, y se puede recibir por partes.
+
+**Qué hace:** Más › **Proveedores**, con dos vistas:
+- **Compras:** lo que se debe («Por pagar»), cuántas compras faltan por recibir y cada compra con su estado de pago y
+  de recepción.
+- **Proveedores:** datos de contacto y lo que se le debe a cada uno; eliminar (queda en Ajustes › Elementos
+  eliminados y se recupera).
+
+**Nueva compra:** proveedor (si no hay, pide crearlo primero), fecha, líneas de **producto** (cantidad y costo por
+unidad) o de **material** (peso, quilates → ley, costo), total a la vista, pago **completo, una parte o a crédito**
+por su medio, «¿Ya llegó todo?» y notas. Cada error aparece junto al campo de su línea.
+
+**Detalle de la compra:** total, pagado y lo que falta; líneas con lo que llegó y lo que falta; pagos. Desde ahí:
+- **Registrar pago** (no pasa del saldo; «Pagar todo»): es un gasto de compra por su medio (D-66), así que la caja lo
+  descuenta y la ganancia no lo resta, como cualquier compra de inventario. Si un pago quedó mal se corrige o elimina en
+  Gastos (avisa que cambia lo que falta por pagar).
+- **Recibir mercancía:** unidades que llegaron de cada producto (propone lo que falta; no deja pasar de ahí) y el
+  material completo. Los productos suben con **costo promedio** (como toda compra) y quedan en Inventario › Historial
+  como «Compra recibida» y en la ficha del producto; el material crea su **lote** con el costo de la línea y origen
+  «compra a proveedor».
+
+**Archivos:** `business/suppliers-rules.js` (nuevo), `operations/suppliers.js` (nuevo), `features/suppliers/` (nuevo:
+módulo, proveedor, compra, detalle con pago y recepción), `inventory-rules.js` (historial y compras del producto),
+`validation.js` (9 mensajes), `data/schema.js` (compra con líneas; movimiento de recepción), `operations/eliminados.js`
+(proveedores recuperables), `app.js` y Más, y el aviso en Gastos.
+
+**Pruebas:**
+- `tests/business/proveedores.test.js` (6): proveedor, validaciones por línea, total y pago inicial, recepción
+  parcial y total (costo promedio, lote), pagos y cuentas por pagar con caja y ganancia, historial;
+- `etapa6` P1–P6 (crear proveedor desde la compra, compra mixta sin llegar, recepción parcial y total, pago del resto,
+  compra a crédito ya recibida, historial, aviso en Gastos, permisos y eliminar/recuperar) → 29/29;
+- comprobado con errores provocados (recibir de más; recibir aunque no haya llegado): fallan 1 unitaria y 4 del
+  navegador;
+- `interfaz` revisa 2 pantallas y 6 hojas nuevas.
+
+**Capturas:** `8-compras.png`, `9-detalle-compra.png`, `10-nueva-compra.png`, `11-recibir.png`.
+
+**Pendiente para más adelante:** comprobantes (archivos) de la compra y anular una compra.
+
 ## Próximos bloques
 
-3. Proveedores, compras con líneas, pago total, parcial o a crédito, cuentas por pagar y recepción.
 4. Transformaciones (merma con costo trasladado), órdenes de trabajo e inventario valorizado completo.
