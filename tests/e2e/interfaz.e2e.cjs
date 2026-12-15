@@ -1,5 +1,5 @@
 // Interfaz (Etapa 5), de extremo a extremo en Chromium: recorre 14 pantallas y 21 hojas en teléfono (390 px), tableta (768 px),
-// teléfono angosto (320 px), computador (1280 px) y teléfono en modo oscuro, y exige en todas:
+// teléfono angosto (320 px), computador (1280 px) y teléfono en modo oscuro (que debe verse claro, D-42), y exige en todas:
 // área de toque de 44 px, nombre accesible en cada control, etiqueta en cada campo, nada que se salga de la
 // pantalla, contraste AA del texto (4,5:1; 3:1 si es grande), letra de 12 px o más fuera de los documentos
 // (la factura conserva su diseño A4), hojas con role="dialog" y ningún error de JavaScript.
@@ -102,7 +102,9 @@ async function medir(p, nombre) {
     for (const [h, d] of HOJAS) { await cerrar(); await p.evaluate(([a, b]) => import('./src/core/navigation.js').then((m) => m.pedirHoja(a, b)), [h, d]); await p.waitForTimeout(300); if (h === 'venta:nueva') { await p.click('#capas .velo:last-child .fila[data-cliente="c1"]').catch(() => {}); await p.waitForTimeout(200); } res.push(await medir(p, 'hoja:' + h)); }
     for (const [r, sel, n] of CLICS) { await cerrar(); await p.evaluate((x) => { location.hash = '#/' + x; }, r); await p.waitForTimeout(250); try { await p.click(sel); await p.waitForTimeout(300); res.push(await medir(p, 'hoja:' + n)); } catch (e) { res.push({ nombre: 'hoja:' + n, fallo: e.message.split('\n')[0] }); } }
     await cerrar();
-    informe[disp] = { pantallas: res, errores };
+    // D-42 (Etapa 6): la app es siempre clara, también con el teléfono en modo oscuro.
+    const claro = await p.evaluate(() => { const c = (getComputedStyle(document.body).backgroundColor.match(/\d+/g) || []).map(Number); return { fondo: c.join(','), claro: c.length >= 3 && c[0] > 200 && c[1] > 200 && c[2] > 200, esquema: getComputedStyle(document.documentElement).colorScheme }; });
+    informe[disp] = { pantallas: res, errores, claro };
     await ctx.close();
   }
   // ---- Formularios: Enter guarda (Etapa 5) ----
@@ -152,6 +154,8 @@ async function medir(p, nombre) {
     const sinRol = pantallas.filter((x) => x.dialogo === false).map((x) => x.nombre);
     resultados.push([sinAbrir.length || sinRol.length ? 'FALLA' : 'OK', `${d} · todas las hojas abren y son diálogos accesibles`, [...sinAbrir, ...sinRol].join(' ;; ')]);
     resultados.push([errores.length ? 'FALLA' : 'OK', `${d} · sin errores de JavaScript`, errores.join(' | ')]);
+    const cl = informe[d].claro;
+    resultados.push([cl.claro && /light/.test(cl.esquema) && !/dark/.test(cl.esquema) ? 'OK' : 'FALLA', `${d} · se ve clara (D-42: siempre claro)`, JSON.stringify(cl)]);
   }
   for (const r of resultados) console.log(r[0].padEnd(5), r[1], r[2] ? '→ ' + r[2] : '');
   const fallas = resultados.filter((r) => r[0] !== 'OK').length;

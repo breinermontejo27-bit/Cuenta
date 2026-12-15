@@ -11,6 +11,15 @@ Rama `claude/modernizacion-etapa6` (sale de la Etapa 5). Sin unir a `main`.
 | Precio del oro y la plata | Lo escribe el dueño por gramo fino, con fecha e historial; sin conexión (D-62) |
 | Merma | Su costo pasa al metal que queda (lotes resultantes), no es un gasto aparte (D-63) |
 
+## Modo oscuro (D-42) · siempre claro
+
+El dueño decidió que la app sea siempre clara. `styles/variables.css`: se quitó el bloque
+`@media (prefers-color-scheme: dark)` (era lo que la oscurecía con el teléfono en modo oscuro) y `color-scheme` pasa a
+`only light`; `index.html` agrega `<meta name="color-scheme" content="only light">` para que el navegador no la
+oscurezca por su cuenta. El tema oscuro forzado con `data-tema="oscuro"` se conserva (nada lo activa) por si se quiere
+después. `interfaz` agrega un caso por formato: «se ve clara»; con el CSS anterior falla en «teléfono oscuro»
+(comprobado). `interfaz` 49/49.
+
 ## Bloque 1 · Materiales y lotes · terminado
 
 **Qué hace (Más › Materiales; en el computador, barra lateral › Negocio):**

@@ -57,7 +57,7 @@ const cerrar = (p) => p.evaluate(() => import('./src/core/navigation.js').then((
   const nav = await chromium.launch();
 
   // ================= G. Funciones sin prueba propia =================
-  await caso('G1 · tema oscuro automático (0.7): fondo oscuro, texto claro y contraste suficiente en todas las pestañas', async () => {
+  await caso('G1 · con el teléfono en modo oscuro la app sigue clara (D-42, Etapa 6; antes 0.7 la oscurecía) y con contraste suficiente en todas las pestañas', async () => {
     const p = await pagina(nav, { colorScheme: 'dark' });
     for (const h of ['#/inicio', '#/mas', '#/clientes', '#/inventario/productos', '#/ventas/ventas', '#/facturas', '#/gastos', '#/reportes/resumen', '#/ajustes']) {
       await ir(p, h);
@@ -69,7 +69,7 @@ const cerrar = (p) => p.evaluate(() => import('./src/core/navigation.js').then((
         const [a, b] = [lum(fondo), lum(texto)].sort((x, y) => y - x);
         return { fondo: lum(fondo), contraste: (a + 0.05) / (b + 0.05) };
       });
-      afirmar(r.fondo < 0.05, `${h}: el fondo no es oscuro`);
+      afirmar(r.fondo > 0.8, `${h}: el fondo no es claro`);
       afirmar(r.contraste >= 4.5, `${h}: contraste ${r.contraste.toFixed(2)}`);
     }
     afirmar(!p.errores.length, p.errores.join(' | '));

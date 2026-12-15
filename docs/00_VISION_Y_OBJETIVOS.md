@@ -73,7 +73,7 @@ Para todas las decisiones de esta tabla:
 | D-30 | Proveedor de nube | Pendiente | Ninguno; diseño sin depender de un proveedor | `08` |
 | D-40 | PDF con texto real en vez de imagen | Decidida por el dueño (Etapa 5): se deja como está | El PDF sigue siendo una imagen fiel del documento | `09` |
 | D-41 | Navegación por áreas (Etapa 5) | Decidida por el dueño: sin cambio | La barra sigue con Inicio, Ventas, Inventario, Clientes y Más; Materiales y Compras se agregan en la Etapa 6 | `03` |
-| D-42 | Modo oscuro | Pregunta del dueño (Etapa 5) | Ya existía (sigue el ajuste del teléfono desde el ajuste visual). Se conserva y se corrigió su contraste; queda por confirmar si el dueño lo quiere apagado | `02` |
+| D-42 | Modo oscuro | Decidida por el dueño (Etapa 6): siempre claro | **Aplicado:** se quitó el oscuro automático (seguía el ajuste del teléfono) y la página se declara «solo clara» (`color-scheme: only light`), así el navegador tampoco la oscurece. El tema oscuro forzado (`data-tema="oscuro"`) queda en el CSS sin nada que lo active. La prueba `interfaz` comprueba que con el teléfono en oscuro la app se ve clara | `02` |
 | D-50 | Integración continua con GitHub Actions y pruebas en `main` | Pendiente | Sí | `11` |
 | D-60 | Prioridad de la Etapa 6 | Decidida por el dueño (Etapa 6) | Orden: 1) materiales y lotes; 2) medios de pago, incluido oro; 3) proveedores y cuentas por pagar; 4) transformaciones y fabricación | `03`, `10` |
 | D-61 | Transferencia en la caja | Decidida por el dueño (Etapa 6) | Línea propia "Transferencia"; solo el efectivo cuenta como dinero en el cajón (se aplica en el bloque 2) | `04` §4 |
