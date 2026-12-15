@@ -36,4 +36,11 @@ El detalle de cada versión está en `docs/orisma-2.0/` (informes por etapa y po
 - Enter guarda los formularios simples;
 - el verificador detecta variables que tapan importaciones;
 - nueva prueba `interfaz`. |
+| 2026-12-15 | 2.1.0-alfa.5 | **Etapa 6 · nuevas funcionalidades** (D-60 a D-68):
+- materiales y lotes: precio de referencia por gramo fino con fecha e historial, compra de material que crea un lote, salida, merma y ajuste con motivo, ley verificada y valoración (base IndexedDB v4, esquema 3);
+- siempre claro (D-42);
+- transferencia como medio de pago con línea propia en la caja (D-61);
+- pago con oro o plata en ventas mixtas y abonos: crea un lote y no entra a la caja (D-65);
+- proveedores, compras de productos y material con pago completo, parcial o a crédito, recepción por partes y cuentas por pagar (D-66, D-67);
+- taller: fundición y aleación con la merma en el costo (D-63), órdenes de trabajo y inventario valorizado (D-68). |
 | 2026-12-14 | 2.1.0-alfa.2 instalada | Etapas 2 y 3 publicadas juntas en la dirección principal (solicitud #12). Actualización real desde la rc.11 con datos comprobada |
