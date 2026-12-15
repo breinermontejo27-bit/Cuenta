@@ -298,7 +298,7 @@ const conReglas = (page, fn, arg) => page.evaluate(async ({ fn, arg }) => {
     await page.context().close();
   });
 
-  await caso('pedido desde el asistente con descuento (comportamiento actual D4-03 conservado) y entrega pagando con tarjeta', async () => {
+  await caso('pedido desde el asistente con descuento (D4-03: Orisma además guarda el descuento) y entrega pagando con tarjeta', async () => {
     const page = await nuevaPagina(nav, BASEDATOS(19));
     const hoy = await hoyDe(page);
     await page.click('.tab[data-view="ventas"]'); await page.click('#fabBtn'); await page.click('.overlay .pick-row[data-id="c1"]');
@@ -311,6 +311,10 @@ const conReglas = (page, fn, arg) => page.evaluate(async ({ fn, arg }) => {
     let fin = await ls(page);
     const p = await conReglas(page, (R, ctx, a) => R.ped.pendienteDesdeAsistente({ tipo: 'pedido', cliente: a.cli, carrito: [{ productoId: 'p1', nombre: 'Camisa', precioUnit: 50000, costo: 30000, cantidad: 2 }], fecha: a.fecha, anticipo: '25000', fechaAnticipo: a.hoy, metodo: 'efectivo', notas: '' }, ctx), { hoy, fecha, cli: BASEDATOS().cuentas_clientes[0] });
     afirmarIgual(normalizar(p), normalizar(fin.cuentas_pedidos[0]), 'pedido del asistente');
+    // D4-03 resuelto (Etapa 4, decisión del dueño): Orisma guarda además el descuento del asistente; lo demás es igual.
+    const conDesc = await conReglas(page, (R, ctx, a) => R.ped.pendienteDesdeAsistente({ tipo: 'pedido', cliente: a.cli, carrito: [{ productoId: 'p1', nombre: 'Camisa', precioUnit: 50000, costo: 30000, cantidad: 2 }], fecha: a.fecha, anticipo: '25000', fechaAnticipo: a.hoy, metodo: 'efectivo', notas: '', descuento: { tipo: 'pct', valor: 20 } }, ctx), { hoy, fecha, cli: BASEDATOS().cuentas_clientes[0] });
+    afirmar(conDesc.descuentoPct === 20, 'no guardó el descuento');
+    afirmarIgual(normalizar((({ descuentoPct, ...r }) => r)(conDesc)), normalizar(fin.cuentas_pedidos[0]), 'pedido del asistente con descuento (resto)');
     await page.evaluate(() => document.querySelectorAll('#listWrap details').forEach((d) => { d.open = true; }));
     await page.click(`#listWrap li[data-pid="${fin.cuentas_pedidos[0].id}"]`);
     await page.click('#pdEntregar'); await page.click('[data-group="pdmet"] button[data-val="tarjeta"]'); await page.click('#pdSi');

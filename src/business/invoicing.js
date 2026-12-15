@@ -20,6 +20,23 @@ export function siguienteComprobante(ajustes) {
   return { numero, ajustes: { ...ajustes, siguienteComprobante: numero + 1 } };
 }
 
+/**
+ * D4-07 (Etapa 4) · Número fijo del comprobante: queda guardado en el último abono (o en el pendiente si aún no
+ * tiene abonos). Si ya lo tiene se reutiliza y el contador no cambia.
+ * @returns {{ numero, pendiente, ajustes, nuevo: boolean }}
+ */
+export function numeroDeComprobante(p, ajustes) {
+  const abonos = p.abonos || [];
+  const ult = abonos[abonos.length - 1];
+  const existente = ult ? ult.comprobante : p.comprobante;
+  if (existente) return { numero: existente, pendiente: p, ajustes, nuevo: false };
+  const r = siguienteComprobante(ajustes);
+  const pendiente = ult
+    ? { ...p, abonos: abonos.map((a, i) => (i === abonos.length - 1 ? { ...a, comprobante: r.numero } : a)) }
+    : { ...p, comprobante: r.numero };
+  return { numero: r.numero, pendiente, ajustes: r.ajustes, nuevo: true };
+}
+
 /** RP-17 · Documento "Comprobante de abono" de un pendiente (comprobanteDeAbono, L1230–1244). */
 export function comprobanteDeAbono(p, cliente, numero, hoy, impuestoPct = 0) {
   const cli = cliente || {};

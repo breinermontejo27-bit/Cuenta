@@ -35,7 +35,7 @@ export function recordarPorWhatsApp(p, saldo) {
   abrirWhatsApp(cli.telefono, mensajeRecordatorio(p, saldo, obtenerAjustes().nombre, { dinero, fecha }));
 }
 
-/** Genera y muestra el comprobante de abono (consume un número, como la original). */
+/** Genera y muestra el comprobante de abono (número fijo por abono: D4-07, Etapa 4). */
 export async function mostrarComprobante(p, capa) {
   const r = await operar(capa.elemento, null, () => generarComprobante(p.id));
   if (r.ok) { await capa.cerrar(); pedirHoja('comprobante:ver', { documento: r.valor }); }

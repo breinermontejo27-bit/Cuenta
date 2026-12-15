@@ -43,7 +43,7 @@ export function esImagen(v) {
   return typeof v === 'string' && (IMAGEN_DATOS.test(v) || /^archivo:img-[0-9a-f]{16,64}$/.test(v));
 }
 
-const ABONO = { id: 'texto', fecha: 'fecha', monto: 'numero', metodo: 'textoONulo', nota: 'texto', corregido: 'fecha' };
+const ABONO = { id: 'texto', fecha: 'fecha', monto: 'numero', metodo: 'textoONulo', nota: 'texto', corregido: 'fecha', comprobante: 'numero' };
 // Devolución de venta (Etapa 4): ver business/returns-rules.js.
 const DEVOLUCION = {
   id: 'texto', fecha: 'fecha', lineas: { lista: { indice: 'numero', productoId: 'textoONulo', nombre: 'texto', cantidad: 'numero' } },
@@ -105,7 +105,7 @@ export const FORMAS = {
   pedidos: {
     _requeridos: ['id', 'clienteNombre', 'items'], id: 'texto', tipo: 'texto', estado: 'texto', clienteId: 'texto', clienteNombre: 'texto',
     fechaEntrega: 'fecha', anticipo: 'numeroOVacio', anticipoMetodo: 'texto', fechaAnticipo: 'fecha', descuentoPct: 'numero',
-    abonos: { lista: ABONO }, items: { lista: ITEM }, notas: 'texto', creadoTs: 'numero', canceladoFecha: 'fecha',
+    abonos: { lista: ABONO }, items: { lista: ITEM }, notas: 'texto', creadoTs: 'numero', canceladoFecha: 'fecha', comprobante: 'numero',
     ...ENVOLTORIO,
   },
   ajustes: {

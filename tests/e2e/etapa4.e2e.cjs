@@ -1,6 +1,7 @@
 // Etapa 4 (modernización: reglas de negocio), de extremo a extremo en Chromium:
-// devolución total o parcial de una venta (RF-N10) desde el detalle y desde la factura: validaciones, contado,
-// crédito (primero baja la deuda), pago mixto, caja de días pasados intacta, reportes del mes, permisos e historial.
+// devolución total o parcial de una venta (RF-N10), descuento del pendiente creado en el asistente (D4-03) y número fijo
+// del comprobante de abono (D4-07); para la devolución: validaciones, contado, crédito (primero baja la deuda), pago mixto,
+// caja de días pasados intacta, reportes del mes, permisos e historial.
 // Uso: node tests/e2e/etapa4.e2e.cjs   (requiere playwright). Datos ficticios.
 const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path');
@@ -201,7 +202,45 @@ const DATOS = {
     afirmar(deVentas.length >= 4 && deVentas.some((x) => (x.motivo || '').includes('Defecto')), JSON.stringify(deVentas.map((x) => [x.registroId, x.accion, x.motivo])));
   });
 
-  await caso('D13 · sin errores en la página ni diálogos inesperados', async () => {
+  // ---------------- D4-03 y D4-07 (decisiones del dueño) ----------------
+  let pedidoId;
+  await caso('D13 · D4-03: un pedido creado desde el asistente con 20 % de descuento guarda el descuento y su saldo lo refleja', async () => {
+    await cerrar(); await hoja('venta:nueva', {});
+    await p.click(`${ULT} .fila[data-cliente="c2"]`);
+    await p.type(`${ULT} #w_producto`, 'Coll'); await p.click(`${ULT} [data-producto="p1"]`);
+    await p.fill(`${ULT} #w_descuento`, '20'); await p.dispatchEvent(`${ULT} #w_descuento`, 'change');
+    await p.click(`${ULT} [data-grupo="tipo-op"] [data-valor="pedido"]`);
+    await p.fill(`${ULT} #op_anticipo`, '10000'); await p.click(`${ULT} [data-grupo="op-medio"] [data-valor="efectivo"]`);
+    await p.click(`${ULT} [data-accion="guardar"]`);
+    await p.waitForFunction(() => !document.querySelector('#capas .velo'), null, { timeout: 5000 });
+    const ped = (await col('pedidos')).find((x) => x.clienteId === 'c2');
+    afirmar(ped && ped.descuentoPct === 20, JSON.stringify(ped && { d: ped.descuentoPct }));
+    pedidoId = ped.id;
+    const total = await p.evaluate((x) => import('./src/business/orders-rules.js').then((m) => m.totalPendiente(x, 0)), ped);
+    afirmar(total === 72000, 'total ' + total);
+  });
+
+  await caso('D14 · D4-07: el comprobante de abono conserva su número al reabrirlo; un abono nuevo recibe el siguiente', async () => {
+    const abrirComprobante = async () => {
+      await cerrar(); await hoja('pendiente:ver', { pendienteId: pedidoId });
+      await p.click(`${ULT} [data-accion="comprobante"]`); await p.waitForSelector('#capas .documento');
+      return p.evaluate(() => import('./src/core/state.js').then((m) => m.obtenerAjustes().siguienteComprobante));
+    };
+    const numeroDelDocumento = () => p.textContent('#capas .documento');
+    const c1 = await abrirComprobante(); const t1 = await numeroDelDocumento();
+    const c2 = await abrirComprobante(); const t2 = await numeroDelDocumento();
+    afirmar(c2 === c1 && t1 === t2, `contador ${c1} → ${c2}`);
+    const ped = (await col('pedidos')).find((x) => x.id === pedidoId);
+    const n1 = ped.abonos[ped.abonos.length - 1].comprobante;
+    afirmar(n1 === c1 - 1, 'número guardado ' + n1);
+    await p.evaluate((a) => import('./src/operations/orders.js').then((m) => m.abonar(a.id, { monto: '5000', metodo: 'tarjeta', fecha: a.hoy }, String)), { id: pedidoId, hoy });
+    const c3 = await abrirComprobante();
+    const ped2 = (await col('pedidos')).find((x) => x.id === pedidoId);
+    afirmar(c3 === c1 + 1 && ped2.abonos.map((a) => a.comprobante).join(',') === `${n1},${n1 + 1}`, JSON.stringify(ped2.abonos));
+    await cerrar();
+  });
+
+  await caso('D15 · sin errores en la página ni diálogos inesperados', async () => {
     afirmar(!p.errores.length, p.errores.join(' | '));
     afirmar(!p.dialogos.length, p.dialogos.join(' | '));
   });

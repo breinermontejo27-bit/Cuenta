@@ -195,7 +195,7 @@ export function abrirAsistente() {
     if (est.tipoOp !== 'venta') {
       const r = await operar(el, boton, () => crearPendienteDesdeAsistente({
         tipo: est.tipoOp, clienteId: est.cliente.id, carrito: est.carrito, fecha: valor(el, 'op_fecha'),
-        anticipo: valor(el, 'op_anticipo'), fechaAnticipo: valor(el, 'op_fechaAnt'), metodo: est.opMedio, notas: est.notas,
+        anticipo: valor(el, 'op_anticipo'), fechaAnticipo: valor(el, 'op_fechaAnt'), metodo: est.opMedio, notas: est.notas, descuento: est.descuento,
       }));
       if (r.ok) { await cerrarTodasLasHojas(); irA('ventas', 'pendientes'); notificar(AVISO_PENDIENTE[est.tipoOp], { tipo: 'exito' }); }
       return;

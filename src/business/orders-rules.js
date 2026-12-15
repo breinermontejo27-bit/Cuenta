@@ -153,14 +153,23 @@ export function guardarPendienteFormulario(anterior, { tipoNuevo, cliente, fecha
   };
 }
 
+/** Descuento del asistente ({ tipo: 'pct'|'monto', valor }) como porcentaje de la suma (0–100). */
+export function descuentoComoPorcentaje(descuento, suma) {
+  if (!descuento || !(num(descuento.valor) > 0)) return 0;
+  if (descuento.tipo === 'monto') return suma > 0 ? limitar(num(descuento.valor) / suma * 100, 0, 100) : 0;
+  return limitar(num(descuento.valor), 0, 100);
+}
+
 /**
- * Pendiente creado desde el asistente de venta (guardarPendiente, L2720–2736). Conserva el comportamiento actual:
- * no guarda el descuento del asistente (D4-03, decisión 2 pendiente).
+ * Pendiente creado desde el asistente de venta (guardarPendiente, L2720–2736).
+ * D4-03 (resuelto en Etapa 4, decisión del dueño): guarda el descuento del asistente como porcentaje, el único
+ * que conoce un pendiente. Un descuento escrito como total a cobrar se convierte al porcentaje exacto.
  */
-export function pendienteDesdeAsistente({ tipo, cliente, carrito, fecha, anticipo, fechaAnticipo, metodo, notas }, { hoy, ahora, nuevoId }) {
+export function pendienteDesdeAsistente({ tipo, cliente, carrito, fecha, anticipo, fechaAnticipo, metodo, notas, descuento = null }, { hoy, ahora, nuevoId }) {
   const ant = num(anticipo);
   const fechaAnt = fechaAnticipo || hoy;
   const abonos = ant > 0 ? [{ id: nuevoId(), fecha: fechaAnt, monto: ant, metodo, nota: tipo === 'apartado' ? 'Abono inicial' : 'Anticipo' }] : [];
+  const pct = descuentoComoPorcentaje(descuento, sumar(carrito, (it) => num(it.precioUnit) * num(it.cantidad)));
   return {
     id: nuevoId(), clienteId: cliente.id, clienteNombre: cliente.nombre,
     tipo,
@@ -169,6 +178,8 @@ export function pendienteDesdeAsistente({ tipo, cliente, carrito, fecha, anticip
     fechaAnticipo: fechaAnt,
     abonos,
     items: carrito.map((it) => ({ productoId: it.productoId, nombre: it.nombre, cantidad: it.cantidad, precio: it.precioUnit, caracteristicas: it.caracteristicas || '', foto: it.foto || '', materiales: it.materiales || [], costo: num(it.costo) })),
+    // Sin descuento el registro queda igual que el de la original (sin la clave).
+    ...(pct > 0 ? { descuentoPct: pct } : {}),
     notas: notas || '',
     estado: 'pendiente',
     creadoTs: ahora,
