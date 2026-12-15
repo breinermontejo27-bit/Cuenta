@@ -4,7 +4,7 @@ import { obtenerAjustes } from '../../core/state.js';
 import { listar } from '../../operations/consultas.js';
 import { hoy } from '../../core/clock.js';
 import { html, montar } from '../../ui/html.js';
-import { dinero } from '../../ui/format.js';
+import { dinero, OPCIONES_MEDIO } from '../../ui/format.js';
 import { abrirHoja } from '../../ui/overlays/sheet.js';
 import { confirmar } from '../../ui/overlays/dialog.js';
 import { notificar } from '../../ui/notifications/toast.js';
@@ -16,7 +16,7 @@ import { crearGasto, editarGasto, eliminarGasto } from '../../operations/expense
 import { comprarDesdeGastos } from '../../operations/purchases.js';
 import { sincronizarCompra, tieneControlStock, buscarProductos } from '../../business/inventory-rules.js';
 
-const MEDIOS = [['efectivo', 'Efectivo'], ['tarjeta', 'Tarjeta']];
+const MEDIOS = OPCIONES_MEDIO;
 
 export function abrirEditarGasto(id) {
   const g = listar('gastos').find((x) => x.id === id);

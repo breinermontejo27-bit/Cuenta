@@ -6,7 +6,7 @@ import { listar } from '../../operations/consultas.js';
 import { pedirHoja, cerrarTodasLasHojas } from '../../core/navigation.js';
 import { hoy } from '../../core/clock.js';
 import { html, montar, imagenSegura } from '../../ui/html.js';
-import { dinero, fecha, etiquetaMedio } from '../../ui/format.js';
+import { dinero, fecha, etiquetaMedio, OPCIONES_MEDIO } from '../../ui/format.js';
 import { abrirHoja } from '../../ui/overlays/sheet.js';
 import { notificar } from '../../ui/notifications/toast.js';
 import { campo, filaCampos, valor, acciones, botonTexto, boton } from '../../ui/components/fields.js';
@@ -92,7 +92,7 @@ export function abrirDetallePendiente(id) {
     if (!entregaLista) {
       entregaLista = true;
       montar(zona, html`<div class="tarjeta">${nota(`Entrega a ${p.clienteNombre}. Saldo al entregar: ${dinero(saldo)}. Toca de nuevo "Marcar entregado" para confirmar.`)}
-        ${saldo > 0 ? html`${segmentos('pago-entrega', [['pagado', 'Pagó el saldo'], ['credito', 'Queda a crédito']], 'pagado')}<div data-zona="medio-entrega">${segmentos('medio-entrega', [['efectivo', 'Efectivo'], ['tarjeta', 'Tarjeta']], 'efectivo')}</div>` : ''}</div>`);
+        ${saldo > 0 ? html`${segmentos('pago-entrega', [['pagado', 'Pagó el saldo'], ['credito', 'Queda a crédito']], 'pagado')}<div data-zona="medio-entrega">${segmentos('medio-entrega', OPCIONES_MEDIO, 'efectivo')}</div>` : ''}</div>`);
       conectarSegmentos(zona, 'pago-entrega', (v) => { zona.querySelector('[data-zona="medio-entrega"]').hidden = v !== 'pagado'; });
       conectarSegmentos(zona, 'medio-entrega');
       zona.scrollIntoView({ block: 'nearest' });
@@ -118,7 +118,7 @@ export function abrirAbonoPendiente(id) {
     paso: `${p.clienteNombre} · saldo pendiente ${dinero(saldo)}`,
     cuerpo: html`
       ${filaCampos(campo({ id: 'pa_monto', etiqueta: 'Monto', tipo: 'number', dinero: true, placeholder: '0' }), campo({ id: 'pa_fecha', etiqueta: 'Fecha', tipo: 'date', valor: hoy() }))}
-      <div class="campo"><span class="etiqueta-campo">Medio de pago</span>${segmentos('medio', [['efectivo', 'Efectivo'], ['tarjeta', 'Tarjeta']], 'efectivo')}</div>`,
+      <div class="campo"><span class="etiqueta-campo">Medio de pago</span>${segmentos('medio', OPCIONES_MEDIO, 'efectivo')}</div>`,
     pie: acciones([{ texto: 'Volver', accion: 'volver' }, { texto: 'Registrar abono', accion: 'guardar', tipo: 'primario' }]),
     alAtras: volver,
   });
@@ -140,7 +140,7 @@ export function confirmarCancelacion(p) {
     paso: p.clienteNombre,
     cuerpo: html`
       ${tarjetaLineas([[`Total del ${tipoTxt}`, dinero(vista.sumaProductos)], ['A devolver', dinero(vista.total), 'fuerte total']])}
-      ${nota(vista.total > 0 ? `Se devolverán ${dinero(vista.total)}: efectivo ${dinero(vista.porMedio.efectivo)}${vista.porMedio.tarjeta > 0 ? ' · tarjeta ' + dinero(vista.porMedio.tarjeta) : ''}. Se registra como devolución: sale de la caja hoy (${fecha(hoy())}) y no resta ganancia, porque el anticipo nunca contó como venta.` : 'No tiene abonos, así que no hay dinero que devolver.')}`,
+      ${nota(vista.total > 0 ? `Se devolverán ${dinero(vista.total)}: efectivo ${dinero(vista.porMedio.efectivo)}${vista.porMedio.tarjeta > 0 ? ' · tarjeta ' + dinero(vista.porMedio.tarjeta) : ''}${vista.porMedio.transferencia > 0 ? ' · transferencia ' + dinero(vista.porMedio.transferencia) : ''}. Se registra como devolución: sale de la caja hoy (${fecha(hoy())}) y no resta ganancia, porque el anticipo nunca contó como venta.` : 'No tiene abonos, así que no hay dinero que devolver.')}`,
     pie: acciones([{ texto: 'No, volver', accion: 'no' }, { texto: vista.total > 0 ? 'Sí, cancelar y devolver' : 'Sí, cancelar', accion: 'si', tipo: 'peligro' }]),
   });
   const el = capa.elemento;

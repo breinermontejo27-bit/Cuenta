@@ -61,5 +61,6 @@ export function listaDevoluciones(v) {
       d.aDeuda > 0 ? ['Bajó la deuda', dinero(d.aDeuda)] : null,
       d.reembolso.efectivo > 0 ? ['Devuelto en efectivo', dinero(d.reembolso.efectivo)] : null,
       d.reembolso.tarjeta > 0 ? ['Devuelto a tarjeta', dinero(d.reembolso.tarjeta)] : null,
+      d.reembolso.transferencia > 0 ? ['Devuelto por transferencia', dinero(d.reembolso.transferencia)] : null,
     ]))}</section>`;
 }

@@ -2,6 +2,7 @@
 // cuánto vale, cuánto baja la deuda y cuánto dinero sale hoy (y por qué medio), y confirmar con un motivo.
 // Hoja con nombre 'venta:devolver' (también la piden el detalle de la venta y la factura).
 
+import { totalPorMedio } from '../../business/medios.js';
 import { registro } from '../../operations/consultas.js';
 import { devolverVenta } from '../../operations/sales.js';
 import { cerrarTodasLasHojas } from '../../core/navigation.js';
@@ -46,6 +47,7 @@ export function abrirDevolucion(ventaId) {
       aDeuda > 0 ? ['Baja la deuda', dinero(aDeuda)] : null,
       reembolso.efectivo > 0 ? ['Se devuelve en efectivo hoy', dinero(reembolso.efectivo)] : null,
       reembolso.tarjeta > 0 ? ['Se devuelve a tarjeta hoy', dinero(reembolso.tarjeta)] : null,
+      reembolso.transferencia > 0 ? ['Se devuelve por transferencia hoy', dinero(reembolso.transferencia)] : null,
     ]));
   };
   el.querySelectorAll('input[id^="dv_"]').forEach((x) => x.addEventListener('input', resumen));
@@ -54,7 +56,7 @@ export function abrirDevolucion(ventaId) {
     const r = await operar(el, e.currentTarget, () => devolverVenta(v.id, { lineas: lineas(), motivo: valor(el, 'motivoDevolucion') }));
     if (!r.ok) return;
     const d = r.valor.devolucion;
-    const sale = d.reembolso.efectivo + d.reembolso.tarjeta;
+    const sale = totalPorMedio(d.reembolso);
     await cerrarTodasLasHojas();
     notificar(`Devolución registrada. Las unidades volvieron al inventario${sale > 0 ? ` y salen ${dinero(sale)} de la caja de hoy` : ''}${d.aDeuda > 0 ? `; la deuda bajó ${dinero(d.aDeuda)}` : ''}.`, { tipo: 'exito', duracion: 7000 });
   });

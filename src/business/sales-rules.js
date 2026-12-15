@@ -5,6 +5,7 @@
 import { num, limitar } from './numbers.js';
 import { cantidadesNecesarias, tieneControlStock } from './inventory-rules.js';
 import { compararTexto, contiene } from './text.js';
+import { MEDIOS_DINERO, sumarPorMedio, porMedioVacio } from './medios.js';
 
 /** RV-02 · Suma de productos (sumaItems, L2609). */
 export function sumaCarrito(carrito) {
@@ -93,13 +94,14 @@ export function faltantesPrenda({ nombre, cantidad, materiales }) {
 
 /**
  * RV-10, RV-11 · Pagos según el medio (calcPagos, L2836–2852).
- * @param {'efectivo'|'tarjeta'|'credito'|'mixto'} medio
- * @param {{ abonoInicial?, medioAbono?, efectivo?, tarjeta? }} montos
+ * Etapa 6 (D-61): 'transferencia' como medio de contado y como tercera parte del pago mixto (combinado).
+ * @param {'efectivo'|'tarjeta'|'transferencia'|'credito'|'mixto'} medio
+ * @param {{ abonoInicial?, medioAbono?, efectivo?, tarjeta?, transferencia? }} montos
  * @returns {{ fiado: boolean, pagos: Array }}
  */
 export function pagosVenta(medio, total, montos, { hoy, nuevoId }) {
   const t = total;
-  if (medio === 'efectivo' || medio === 'tarjeta') {
+  if (medio === 'efectivo' || medio === 'tarjeta' || medio === 'transferencia') {
     return { fiado: false, pagos: [{ id: nuevoId(), fecha: hoy, monto: t, metodo: medio, nota: '' }] };
   }
   if (medio === 'credito') {
@@ -108,17 +110,23 @@ export function pagosVenta(medio, total, montos, { hoy, nuevoId }) {
   }
   const ef = Math.min(num(montos.efectivo), t);
   const tj = Math.min(num(montos.tarjeta), t - ef);
+  const tr = Math.min(num(montos.transferencia), t - ef - tj);
   const pagos = [];
   if (ef > 0) pagos.push({ id: nuevoId(), fecha: hoy, monto: ef, metodo: 'efectivo', nota: 'Mixto' });
   if (tj > 0) pagos.push({ id: nuevoId(), fecha: hoy, monto: tj, metodo: 'tarjeta', nota: 'Mixto' });
-  return { fiado: (t - ef - tj) > 0, pagos };
+  if (tr > 0) pagos.push({ id: nuevoId(), fecha: hoy, monto: tr, metodo: 'transferencia', nota: 'Mixto' });
+  return { fiado: (t - ef - tj - tr) > 0, pagos };
 }
 
 /** Saldo que queda a crédito según lo escrito (updateRest, L2782–2789). */
 export function saldoACredito(medio, total, montos) {
   let rest;
   if (medio === 'credito') rest = total - Math.min(num(montos.abonoInicial), total);
-  else { const ef = Math.min(num(montos.efectivo), total); rest = total - ef - Math.min(num(montos.tarjeta), total - ef); }
+  else {
+    const ef = Math.min(num(montos.efectivo), total);
+    const tj = Math.min(num(montos.tarjeta), total - ef);
+    rest = total - ef - tj - Math.min(num(montos.transferencia), total - ef - tj);
+  }
   return Math.max(0, rest);
 }
 
@@ -156,14 +164,12 @@ export const esAnulada = (v) => !!v && v.estadoRegistro === 'anulado';
 /**
  * Dinero que el cliente pagó por una venta, por medio: los abonos; una venta de contado antigua sin abonos se pagó
  * completa en efectivo (mismo criterio que la caja, RK-02).
- * @returns {{ efectivo: number, tarjeta: number }}
+ * @returns {{ efectivo: number, tarjeta: number, transferencia: number }}
  */
 export function pagadoPorMedio(venta) {
-  const r = { efectivo: 0, tarjeta: 0 };
   const abonos = venta.abonos || [];
-  if (!abonos.length) { if (!venta.fiado) r.efectivo = num(venta.total); return r; }
-  for (const a of abonos) r[a.metodo === 'tarjeta' ? 'tarjeta' : 'efectivo'] += num(a.monto);
-  return r;
+  if (!abonos.length) { const r = porMedioVacio(); if (!venta.fiado) r.efectivo = num(venta.total); return r; }
+  return sumarPorMedio(abonos);
 }
 
 /**
@@ -201,7 +207,7 @@ export function anularVenta(venta, { ventas, inventario }, { hoy, ahora, nuevoId
   });
   const anulada = { ...venta, estadoRegistro: 'anulado', anulacion: { fecha: hoy, por, motivo: razon } };
   const pagado = pagadoPorMedio(venta);
-  const devoluciones = ['efectivo', 'tarjeta'].filter((m) => pagado[m] > 0).map((m) => ({
+  const devoluciones = MEDIOS_DINERO.filter((m) => pagado[m] > 0).map((m) => ({
     id: nuevoId(), tipo: 'devolucion', metodo: m, descripcion: `Devolución por venta anulada${venta.folio ? ` (factura ${venta.folio})` : ''} · ${venta.clienteNombre}`,
     monto: pagado[m], fecha: hoy, categoria: 'Devolución', ventaId: venta.id,
   }));

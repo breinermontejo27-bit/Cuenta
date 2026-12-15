@@ -70,9 +70,42 @@ del computador ahora muestra Materiales.
 **Pendiente en este bloque:** nada. El consumo de material por órdenes de trabajo y las transformaciones son del
 bloque 4.
 
+## Bloque 2a · Transferencia · terminado
+
+**Qué hace:** "Transferencia" es un medio más en todos los lugares donde se elige cómo se paga o se cobra:
+- venta de contado, abono inicial de una venta a crédito y **pago combinado** (efectivo + tarjeta + transferencia;
+  lo que falta queda a crédito);
+- abonos de créditos (y su corrección), liquidar deuda, anticipos y abonos de pedidos, encargos y apartados, entrega
+  con pago del saldo;
+- gastos, compra de inventario y compra de material.
+
+**Caja (D-61):** la transferencia tiene su propia línea en Reportes › Caja, en el cierre de cada día, en el flujo
+(«por transferencia») y en el estado de resultados. **Solo el efectivo es dinero del cajón**: la transferencia ni lo
+sube ni lo baja. Las líneas de transferencia solo aparecen si hubo alguna, así que sin transferencias las pantallas
+quedan idénticas a antes (las comparaciones con la app original siguen iguales).
+
+**Devoluciones, anulaciones y cancelaciones:** el dinero vuelve por el medio por el que entró, en la misma
+proporción, también por transferencia; el total es exacto al centavo.
+
+**Diseño (D-64):** la lista de pagos sigue siendo `abonos[]` (no se crea `pagos[]`); ver `04` §4. La regla única está
+en `src/business/medios.js`.
+
+**Archivos:** `src/business/medios.js` (nuevo), `accounting.js`, `sales-rules.js`, `returns-rules.js`,
+`orders-rules.js`, `clients-rules.js`, `data/schema.js` (reembolso con transferencia), `ui/format.js`
+(`OPCIONES_MEDIO`), `styles/components.css` (los selectores pasan a dos renglones si no caben: la venta tiene 5
+opciones), y 13 pantallas de ventas, créditos, gastos, inventario, materiales y reportes.
+
+**Pruebas:**
+- `tests/business/transferencia.test.js` (6): incluye 2.000 repartos al azar idénticos a la fórmula anterior con
+  efectivo y tarjeta, y 2.000 con los tres medios con suma exacta;
+- `etapa6` T1–T5 (venta por transferencia, pago combinado, abono y gasto por transferencia, devolución por medio,
+  Caja y Flujo) → 19/19;
+- comprobado con un error provocado (transferencia contada como efectivo): fallan 4 unitarias y 3 del navegador;
+- 2 pruebas antiguas ajustadas: los resultados traen `transferencia` en 0 (ahora se exige que sea 0 con datos de la
+  app original).
+
 ## Próximos bloques
 
-2. Medios de pago: Transferencia con línea propia, pagos combinados, `pagos[]` compatible con `abonos[]`, pago con
-   oro o plata que crea un lote sin entrar a la caja ("Recibido en metal").
+2b. Pago con oro o plata que crea un lote sin entrar a la caja ("Recibido en metal").
 3. Proveedores, compras con líneas, pago total, parcial o a crédito, cuentas por pagar y recepción.
 4. Transformaciones (merma con costo trasladado), órdenes de trabajo e inventario valorizado completo.

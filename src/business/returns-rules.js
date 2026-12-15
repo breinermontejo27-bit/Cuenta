@@ -2,16 +2,17 @@
 // Una pieza pagada y entregada que se devuelve:
 //   - vuelve al inventario (con sus materiales, si era una prenda a medida);
 //   - si la venta era a crédito, primero baja lo que se debe;
-//   - el resto del dinero se devuelve "de la misma manera que entró": en efectivo y tarjeta en la misma proporción
+//   - el resto del dinero se devuelve "de la misma manera que entró": en efectivo, tarjeta y transferencia (Etapa 6) en la misma proporción
 //     en que se pagó la venta, con gastos de tipo 'devolucion' fechados el día de la devolución (no restan ganancia);
 //   - las ventas y la ganancia se restan el día de la devolución (reverso en ventasContables), así que la caja y los
 //     reportes de días y meses pasados no cambian.
 // La venta guarda cada devolución en `devoluciones[]`: { id, fecha, lineas[], valor, costo, impuesto, aDeuda,
-// reembolso { efectivo, tarjeta }, motivo, por }. `lineas`: { indice (posición del ítem), productoId, nombre, cantidad }.
+// reembolso { efectivo, tarjeta, transferencia? }, motivo, por }. `lineas`: { indice (posición del ítem), productoId, nombre, cantidad }.
 
 import { num, redondearDinero } from './numbers.js';
 import { tieneControlStock } from './inventory-rules.js';
 import { esAnulada, pagadoPorMedio } from './sales-rules.js';
+import { MEDIOS_DINERO, porMedioVacio, repartirPorMedio, sinCeros } from './medios.js';
 
 /** Unidades ya devueltas de cada ítem de la venta (por posición). */
 export function devueltasPorItem(venta) {
@@ -99,12 +100,14 @@ export function valorarDevolucion(venta, lineas) {
 export function repartirDevolucion(venta, valor, saldo) {
   const aDeuda = redondearDinero(Math.min(valor, Math.max(0, saldo)));
   const pagado = pagadoPorMedio(venta);
-  const yaDevuelto = (venta.devoluciones || []).reduce((s, d) => ({ efectivo: s.efectivo + num((d.reembolso || {}).efectivo), tarjeta: s.tarjeta + num((d.reembolso || {}).tarjeta) }), { efectivo: 0, tarjeta: 0 });
-  const disponible = { efectivo: Math.max(0, pagado.efectivo - yaDevuelto.efectivo), tarjeta: Math.max(0, pagado.tarjeta - yaDevuelto.tarjeta) };
-  const totalDisponible = disponible.efectivo + disponible.tarjeta;
+  const yaDevuelto = porMedioVacio();
+  for (const d of venta.devoluciones || []) for (const m of MEDIOS_DINERO) yaDevuelto[m] += num((d.reembolso || {})[m]);
+  const disponible = porMedioVacio();
+  for (const m of MEDIOS_DINERO) disponible[m] = Math.max(0, pagado[m] - yaDevuelto[m]);
+  const totalDisponible = MEDIOS_DINERO.reduce((s, m) => s + disponible[m], 0);
   const reembolsar = redondearDinero(Math.min(valor - aDeuda, totalDisponible));
-  const tarjeta = totalDisponible > 0 ? redondearDinero(Math.min(disponible.tarjeta, reembolsar * disponible.tarjeta / totalDisponible)) : 0;
-  return { aDeuda, reembolso: { efectivo: redondearDinero(reembolsar - tarjeta), tarjeta } };
+  // Etapa 6: también por transferencia. El reembolso guardado lleva `transferencia` solo si hubo (forma de siempre).
+  return { aDeuda, reembolso: sinCeros(repartirPorMedio(reembolsar, disponible)) };
 }
 
 /**
@@ -134,7 +137,7 @@ export function devolverVenta(venta, { lineas = [], motivo = '' }, { inventario,
     valor, costo, impuesto, aDeuda, reembolso, motivo: razon, por: por || '',
   };
   const unidades = devolverUnidades(limpias.map((l) => ({ item: venta.items[l.indice], cantidad: l.cantidad })), inventario, ctx, `Devolución de venta · ${venta.clienteNombre}`);
-  const gastos = ['efectivo', 'tarjeta'].filter((m) => reembolso[m] > 0).map((m) => ({
+  const gastos = MEDIOS_DINERO.filter((m) => reembolso[m] > 0).map((m) => ({
     id: nuevoId(), tipo: 'devolucion', metodo: m, monto: reembolso[m], fecha: hoy, categoria: 'Devolución',
     descripcion: `Devolución de venta${venta.folio ? ` (factura ${venta.folio})` : ''} · ${venta.clienteNombre}`, ventaId: venta.id, devolucionId: id,
   }));

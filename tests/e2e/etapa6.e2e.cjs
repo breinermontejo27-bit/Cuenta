@@ -230,6 +230,85 @@ const DATOS = {
     for (const c of ['materiales', 'lotes', 'movimientosMaterial']) afirmar(aud.includes(c), `sin auditoría de ${c}`);
   });
 
+  // ---------------- Bloque 2a · Transferencia (D-61) ----------------
+  const venderCon = async (medio, montos = {}) => {
+    await cerrar(); await hoja('venta:nueva', {});
+    await p.click(`${ULT} .fila[data-cliente="c1"]`);
+    await p.type(`${ULT} #w_producto`, 'Coll'); await p.click(`${ULT} [data-producto="p1"]`);
+    await p.click(`${ULT} [data-grupo="medio"] [data-valor="${medio}"]`);
+    for (const [id, v] of Object.entries(montos)) { await p.fill(`${ULT} #${id}`, String(v)); await p.dispatchEvent(`${ULT} #${id}`, 'input'); }
+    await p.click(`${ULT} [data-accion="guardar"]`); await p.waitForSelector(`${ULT} [data-accion="confirmar"]`);
+    const resumen = await p.textContent(`${ULT} .hoja`);
+    await p.click(`${ULT} [data-accion="confirmar"]`); await p.waitForSelector(`${ULT} [data-accion="listo"]`);
+    await p.click(`${ULT} [data-accion="listo"]`); await p.waitForTimeout(300);
+    const v = (await col('ventas')).slice(-1)[0];
+    return { v, resumen };
+  };
+  const cajaHoy = () => p.evaluate((d) => Promise.all([import('./src/core/state.js'), import('./src/business/accounting.js')]).then(([s, a]) => {
+    const C = a.resumenCaja({ ventas: s.coleccion('ventas'), pedidos: s.coleccion('pedidos'), gastos: s.coleccion('gastos') }, a.rangoDia(d), d);
+    return { efectivo: C.efectivo, tarjeta: C.tarjeta, transferencia: C.transferencia, efectivoCaja: C.efectivoCaja, transferenciaCaja: C.transferenciaCaja };
+  }), hoy);
+
+  let ventaMixta;
+  await caso('T1 · venta de contado por transferencia: el pago queda como transferencia y la caja lo muestra en su línea', async () => {
+    const antes = await cajaHoy();
+    const { v, resumen } = await venderCon('transferencia');
+    afirmar(resumen.includes('Transferencia · pagado completo'), resumen.slice(0, 300));
+    afirmar(v.metodoPago === 'transferencia' && !v.fiado && v.abonos.length === 1 && v.abonos[0].metodo === 'transferencia' && v.abonos[0].monto === 90000, JSON.stringify(v.abonos));
+    const c = await cajaHoy();
+    afirmar(c.transferencia - antes.transferencia === 90000 && c.efectivo === antes.efectivo && c.tarjeta === antes.tarjeta && c.efectivoCaja === antes.efectivoCaja, JSON.stringify([antes, c]));
+  });
+
+  await caso('T2 · pago combinado: efectivo + tarjeta + transferencia; el resto queda a crédito', async () => {
+    const { v, resumen } = await venderCon('mixto', { f_efectivo: 30000, f_tarjeta: 20000, f_transferencia: 30000 });
+    afirmar(resumen.includes('Efectivo $ 30.000,00 · Tarjeta $ 20.000,00 · Transferencia $ 30.000,00'), resumen.slice(0, 400));
+    afirmar(v.fiado && v.abonos.map((a) => `${a.metodo}:${a.monto}`).join() === 'efectivo:30000,tarjeta:20000,transferencia:30000', JSON.stringify(v.abonos));
+    ventaMixta = v.id;
+  });
+
+  await caso('T3 · abono a crédito por transferencia y gasto pagado por transferencia', async () => {
+    await cerrar(); await hoja('credito:abono', { ventaId: ventaMixta });
+    await p.fill(`${ULT} #ab_monto`, '10000');
+    await p.click(`${ULT} [data-grupo="medio"] [data-valor="transferencia"]`);
+    await p.click(`${ULT} [data-accion="guardar"]`); await p.waitForTimeout(400);
+    const v = (await col('ventas')).find((x) => x.id === ventaMixta);
+    afirmar(v.abonos.length === 4 && v.abonos[3].metodo === 'transferencia' && v.abonos[3].monto === 10000, JSON.stringify(v.abonos));
+    const antes = await cajaHoy();
+    await cerrar(); await hoja('gasto:nuevo', {});
+    await p.fill(`${ULT} #f_descripcion`, 'Pago de internet'); await p.fill(`${ULT} #f_monto`, '15000');
+    await p.click(`${ULT} [data-grupo="medio"] [data-valor="transferencia"]`);
+    await p.click(`${ULT} [data-accion="guardar"]`); await p.waitForTimeout(400);
+    const g = (await col('gastos')).slice(-1)[0];
+    afirmar(g.descripcion === 'Pago de internet' && g.metodo === 'transferencia', JSON.stringify(g));
+    const c = await cajaHoy();
+    afirmar(antes.transferenciaCaja - c.transferenciaCaja === 15000 && c.efectivoCaja === antes.efectivoCaja, JSON.stringify([antes, c]));
+  });
+
+  await caso('T4 · devolución: se reembolsa por cada medio en proporción, también por transferencia', async () => {
+    await cerrar(); await hoja('venta:devolver', { ventaId: ventaMixta }); await p.waitForTimeout(300);
+    await p.fill(`${ULT} input[id^="dv_"]`, '1'); await p.dispatchEvent(`${ULT} input[id^="dv_"]`, 'input');
+    afirmar((await p.textContent(`${ULT} [data-zona="resumen"]`)).includes('Se devuelve por transferencia hoy'), await p.textContent(`${ULT} [data-zona="resumen"]`));
+    await p.fill(`${ULT} #motivoDevolucion`, 'No le gustó');
+    await p.click(`${ULT} [data-accion="devolver"]`); await p.waitForTimeout(500);
+    const v = (await col('ventas')).find((x) => x.id === ventaMixta);
+    const d = v.devoluciones[0];
+    // Pagó 30.000 ef + 20.000 tj + 40.000 tr = 90.000: no debe nada; se reembolsa todo, por medio.
+    afirmar(d.aDeuda === 0 && d.reembolso.efectivo === 30000 && d.reembolso.tarjeta === 20000 && d.reembolso.transferencia === 40000, JSON.stringify(d));
+    const gs = (await col('gastos')).filter((g) => g.devolucionId === d.id).map((g) => `${g.metodo}:${g.monto}`).join();
+    afirmar(gs === 'efectivo:30000,tarjeta:20000,transferencia:40000', gs);
+    await cerrar(); await hoja('venta:ver', { ventaId: ventaMixta });
+    afirmar((await p.textContent(`${ULT} [data-zona="devoluciones"]`)).includes('Devuelto por transferencia'), 'sin línea de transferencia');
+    await cerrar();
+  });
+
+  await caso('T5 · Reportes › Caja y Flujo muestran la transferencia aparte', async () => {
+    await p.goto(BASE + '/index.html#/reportes/caja'); await p.waitForTimeout(400);
+    const t = await p.textContent('#contenido');
+    afirmar(/Transferencia\s*\$ 130\.000,00/.test(t), t.slice(0, 600));
+    await p.goto(BASE + '/index.html#/reportes/flujo'); await p.waitForTimeout(400);
+    afirmar((await p.textContent('#contenido')).includes('por transferencia'), 'flujo sin transferencia');
+  });
+
   await caso('E13 · respaldo con lotes ida y vuelta; un respaldo anterior (sin colecciones nuevas) se restaura', async () => {
     const r = await p.evaluate(() => import('./src/operations/backup.js').then(async (b) => {
       const { texto } = await b.prepararRespaldo();

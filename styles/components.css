@@ -39,7 +39,7 @@
 .interruptor input:checked::after { transform: translateX(18px); }
 
 /* Selector segmentado */
-.segmentos { display: flex; padding: 3px; gap: 3px; background: var(--superficie-2); border-radius: var(--r-sm); }
+.segmentos { display: flex; flex-wrap: wrap; padding: 3px; gap: 3px; background: var(--superficie-2); border-radius: var(--r-sm); }
 .segmentos button { flex: 1; min-height: var(--toque); border: 0; background: none; border-radius: 6px; color: var(--texto-2); font-weight: var(--peso-semi); font-size: var(--t-sm); cursor: pointer; }
 .segmentos button[aria-pressed="true"] { background: var(--superficie); color: var(--texto); box-shadow: var(--sombra-1); outline: 1px solid var(--borde); }
 

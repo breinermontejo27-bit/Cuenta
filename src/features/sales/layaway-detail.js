@@ -5,7 +5,7 @@ import { listar } from '../../operations/consultas.js';
 import { cerrarTodasLasHojas } from '../../core/navigation.js';
 import { hoy } from '../../core/clock.js';
 import { html } from '../../ui/html.js';
-import { dinero, fecha, etiquetaMedio } from '../../ui/format.js';
+import { dinero, fecha, etiquetaMedio, OPCIONES_MEDIO } from '../../ui/format.js';
 import { abrirHoja } from '../../ui/overlays/sheet.js';
 import { notificar } from '../../ui/notifications/toast.js';
 import { campo, filaCampos, valor, acciones, botonTexto, boton } from '../../ui/components/fields.js';
@@ -32,7 +32,7 @@ export function abrirDetalleApartado(id) {
       ${seccion('Abonos', abonos.length ? tarjetaLineas(abonos.map((a) => [`${fecha(a.fecha)}${etiquetaMedio(a.metodo) ? ' · ' + etiquetaMedio(a.metodo) : ''}`, dinero(a.monto), '', 'pos'])) : nota('Aún no hay abonos.'))}
       ${saldo > 0 ? html`<div class="tarjeta">
         ${filaCampos(campo({ id: 'ab_monto', etiqueta: 'Monto', tipo: 'number', dinero: true, placeholder: '0' }), campo({ id: 'ab_fecha', etiqueta: 'Fecha del abono', tipo: 'date', valor: hoy() }))}
-        ${segmentos('medio', [['efectivo', 'Efectivo'], ['tarjeta', 'Tarjeta']], 'efectivo')}
+        ${segmentos('medio', OPCIONES_MEDIO, 'efectivo')}
         ${boton({ texto: 'Registrar abono', accion: 'abonar', tipo: 'primario', bloque: true })}</div>` : ''}
       <div class="botones-detalle">
         ${abonado > 0 ? html`${boton({ texto: 'Comprobante de abono', accion: 'comprobante', tipo: 'secundario' })}` : ''}

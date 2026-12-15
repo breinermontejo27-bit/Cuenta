@@ -147,7 +147,11 @@ test('RP-16/17 · comprobante de abono y su numeración', () => paraCada((d, o) 
 
 // Devoluciones de anticipos (dic-2026): resumenCaja agrega el campo `devoluciones`. Con datos de la versión original
 // (que no tiene ese tipo) vale 0 y todo lo demás es idéntico.
-const sinDev = ({ devoluciones, ...r }) => { assert.equal(devoluciones, 0); return r; };
+// Etapa 6 (D-61): agrega `transferencia` y `transferenciaCaja`; la versión original no tiene transferencias, así que
+// valen 0 y todo lo demás sigue idéntico.
+const sinDev = ({ devoluciones, transferencia, transferenciaCaja, ...r }) => {
+  assert.equal(devoluciones, 0); assert.equal(transferencia, 0); assert.equal(transferenciaCaja, 0); return r;
+};
 test('RK · caja por día, por mes y de toda la historia', () => paraCada((d, o) => {
   const datos = { ventas: d.ventas, pedidos: d.pedidos, gastos: d.gastos };
   const fechas = new Set([d.hoy, ...d.ventas.map((v) => v.fecha), ...d.gastos.map((g) => g.fecha), ...d.pedidos.flatMap((p) => (p.abonos || []).map((a) => a.fecha))]);

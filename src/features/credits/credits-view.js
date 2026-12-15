@@ -3,7 +3,7 @@
 import { obtenerAjustes } from '../../core/state.js';
 import { listar } from '../../operations/consultas.js';
 import { html } from '../../ui/html.js';
-import { dinero, fecha, folio } from '../../ui/format.js';
+import { dinero, fecha, folio, OPCIONES_MEDIO, MEDIOS } from '../../ui/format.js';
 import { abrirHoja } from '../../ui/overlays/sheet.js';
 import { confirmar } from '../../ui/overlays/dialog.js';
 import { notificar } from '../../ui/notifications/toast.js';
@@ -71,12 +71,12 @@ export function abrirDeudaCliente(clienteId, alVolver) {
   if (liq) liq.addEventListener('click', async () => {
     const zona = el.querySelector('[data-zona="liquidar"]');
     if (!zona.childElementCount) {
-      zona.insertAdjacentHTML('beforeend', html`<div class="tarjeta">${nota(`Se registrará un abono por ${dinero(deuda)} para cerrar todas las ventas de ${c.nombre}. Elige el medio y toca de nuevo "Liquidar deuda".`)}${segmentos('liq', [['efectivo', 'Efectivo'], ['tarjeta', 'Tarjeta']], 'efectivo')}</div>`.texto);
+      zona.insertAdjacentHTML('beforeend', html`<div class="tarjeta">${nota(`Se registrará un abono por ${dinero(deuda)} para cerrar todas las ventas de ${c.nombre}. Elige el medio y toca de nuevo "Liquidar deuda".`)}${segmentos('liq', OPCIONES_MEDIO, 'efectivo')}</div>`.texto);
       zona.scrollIntoView({ block: 'nearest' });
       return;
     }
     const medio = zona.querySelector('[data-grupo="liq"] [aria-pressed="true"]').dataset.valor;
-    if (!(await confirmar({ titulo: '¿Liquidar la deuda?', mensaje: `Abono de ${dinero(deuda)} con ${medio === 'tarjeta' ? 'tarjeta' : 'efectivo'}.`, aceptar: 'Sí, liquidar' }))) return;
+    if (!(await confirmar({ titulo: '¿Liquidar la deuda?', mensaje: `Abono de ${dinero(deuda)} con ${(MEDIOS[medio] || 'Efectivo').toLowerCase()}.`, aceptar: 'Sí, liquidar' }))) return;
     const r = await operar(el, liq, () => liquidarDeuda(c.id, medio));
     if (r.ok) { notificar('Deuda liquidada.', { tipo: 'exito' }); await volver(); }
   });

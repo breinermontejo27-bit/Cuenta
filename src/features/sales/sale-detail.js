@@ -1,6 +1,7 @@
 // Detalle de una venta sin factura (resumen, ganancia, generar factura, anular) (L3374–3423, L3633–3671).
 // Si ya tiene factura, abre la factura (módulo Facturas).
 
+import { totalPorMedio } from '../../business/medios.js';
 import { listar } from '../../operations/consultas.js';
 import { pedirHoja, cerrarTodasLasHojas } from '../../core/navigation.js';
 import { html } from '../../ui/html.js';
@@ -84,7 +85,7 @@ export function confirmarAnulacion(ventaId) {
   const v = listar('ventas').find((x) => x.id === ventaId);
   if (!v || esAnulada(v)) return;
   const pagado = pagadoPorMedio(v);
-  const devolver = pagado.efectivo + pagado.tarjeta;
+  const devolver = totalPorMedio(pagado);
   const capa = abrirHoja({
     titulo: 'Anular venta',
     paso: `${v.clienteNombre} · ${dinero(v.total)} · ${fecha(v.fecha)}`,

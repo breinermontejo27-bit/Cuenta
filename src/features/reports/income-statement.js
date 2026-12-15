@@ -180,6 +180,7 @@ export function documentoEstado(e, aj) {
           ${fila('Margen neto', e.margenNeto === null ? '—' : `${e.margenNeto.toLocaleString('es', { maximumFractionDigits: 1 })} %`)}
           ${fila('Dinero recibido en el mes (efectivo)', dinero(caja.efectivo))}
           ${fila('Dinero recibido en el mes (tarjeta)', dinero(caja.tarjeta))}
+          ${caja.transferencia ? fila('Dinero recibido en el mes (transferencia)', dinero(caja.transferencia)) : ''}
           ${fila('De lo recibido, abonos de créditos', dinero(caja.abonosCred))}
           ${fila('Salidas de dinero del mes (gastos y compras)', dinero(caja.gastosTot))}
         </tbody>

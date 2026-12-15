@@ -3,6 +3,7 @@ import { contiene } from './text.js';
 import { num, redondearDinero } from './numbers.js';
 import { saldoVenta } from './payments.js';
 import { esAnulada, pagadoPorMedio } from './sales-rules.js';
+import { totalPorMedio } from './medios.js';
 import { abonosConAnticipo, totalPendiente } from './orders-rules.js';
 
 /** Guarda un cliente desde su formulario. Nombre obligatorio (RG-06). */
@@ -41,9 +42,9 @@ const ESTADO_PENDIENTE = { pendiente: 'en curso', entregado: 'entregado', cancel
 export function historialCliente(clienteId, { ventas = [], pedidos = [] }, { hoy, impuestoPct = 0 } = {}) {
   const suyas = ventas.filter((v) => v.clienteId === clienteId);
   const activas = suyas.filter((v) => !esAnulada(v));
-  const reembolsado = (v) => (v.devoluciones || []).reduce((s, d) => s + num((d.reembolso || {}).efectivo) + num((d.reembolso || {}).tarjeta), 0);
+  const reembolsado = (v) => (v.devoluciones || []).reduce((s, d) => s + totalPorMedio(d.reembolso), 0);
   const devueltoDe = (v) => (v.devoluciones || []).reduce((s, d) => s + num(d.valor), 0);
-  const pagadoDe = (v) => { const p = pagadoPorMedio(v); return p.efectivo + p.tarjeta; };
+  const pagadoDe = (v) => totalPorMedio(pagadoPorMedio(v));
   const suyos = pedidos.filter((p) => p.clienteId === clienteId);
   const resumen = {
     compras: activas.length,

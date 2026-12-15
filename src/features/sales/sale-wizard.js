@@ -7,7 +7,7 @@ import { irA, cerrarTodasLasHojas } from '../../core/navigation.js';
 import { hoy } from '../../core/clock.js';
 import { informarError } from '../../core/errors.js';
 import { html, montar, icono } from '../../ui/html.js';
-import { dinero } from '../../ui/format.js';
+import { dinero, OPCIONES_MEDIO } from '../../ui/format.js';
 import { abrirHoja } from '../../ui/overlays/sheet.js';
 import { notificar } from '../../ui/notifications/toast.js';
 import { campo, filaCampos, acciones, botonTexto, valor } from '../../ui/components/fields.js';
@@ -38,7 +38,7 @@ export function abrirAsistente() {
   }
   const est = {
     cliente: null, carrito: [], notas: '', descuento: { tipo: 'monto', valor: 0 }, medio: 'efectivo',
-    montos: { abonoInicial: 0, medioAbono: 'efectivo', efectivo: 0, tarjeta: 0 }, tipoOp: 'venta', opMedio: 'efectivo', gananciaAbierta: false,
+    montos: { abonoInicial: 0, medioAbono: 'efectivo', efectivo: 0, tarjeta: 0, transferencia: 0 }, tipoOp: 'venta', opMedio: 'efectivo', gananciaAbierta: false,
   };
   const capa = abrirHoja({ titulo: 'Nueva venta', paso: 'Paso 1 de 2 · elige el cliente', cuerpo: html`<div data-paso></div>`, pie: html`<div data-pie></div>` });
   const el = capa.elemento;
@@ -78,7 +78,7 @@ export function abrirAsistente() {
       <div class="campo"><span class="etiqueta-campo">¿Qué estás registrando?</span>${segmentos('tipo-op', [['venta', 'Venta'], ['pedido', 'Pedido'], ['encargo', 'Encargo'], ['apartado', 'Apartado']], est.tipoOp)}</div>
       <div data-zona="op"></div>
       <div data-zona="pago-bloque">
-        <div class="campo"><span class="etiqueta-campo">Forma de pago</span>${segmentos('medio', [['efectivo', 'Efectivo'], ['tarjeta', 'Tarjeta'], ['credito', 'A crédito'], ['mixto', 'Mixto']], est.medio)}</div>
+        <div class="campo"><span class="etiqueta-campo">Forma de pago</span>${segmentos('medio', [...OPCIONES_MEDIO, ['credito', 'A crédito'], ['mixto', 'Mixto']], est.medio)}</div>
         <div data-zona="pago"></div>
       </div>
       <div class="totales" data-zona="totales"></div>
@@ -154,7 +154,7 @@ export function abrirAsistente() {
       montar(zona, html`
         ${esApa ? '' : campo({ id: 'op_fecha', etiqueta: esEnc ? 'Llegada estimada (opcional)' : 'Fecha de entrega', tipo: 'date', valor: esEnc ? '' : hoy() })}
         ${filaCampos(campo({ id: 'op_anticipo', etiqueta: `${esApa ? 'Abono inicial' : 'Anticipo'} (${aj.moneda})`, tipo: 'number', dinero: true, placeholder: '0' }), campo({ id: 'op_fechaAnt', etiqueta: 'Fecha del abono', tipo: 'date', valor: hoy() }))}
-        <div class="campo"><span class="etiqueta-campo">Forma de pago del ${esApa ? 'abono' : 'anticipo'}</span>${segmentos('op-medio', [['efectivo', 'Efectivo'], ['tarjeta', 'Tarjeta']], est.opMedio)}</div>
+        <div class="campo"><span class="etiqueta-campo">Forma de pago del ${esApa ? 'abono' : 'anticipo'}</span>${segmentos('op-medio', OPCIONES_MEDIO, est.opMedio)}</div>
         <p class="nota">${est.tipoOp === 'pedido' ? 'Los productos quedan reservados hasta la fecha de entrega.' : esEnc ? 'No descuenta stock. Lo entregas cuando el producto llegue y lo registres en inventario.' : 'Los productos quedan reservados. Los abonos los registras cuando lleguen.'}</p>`);
       conectarSegmentos(zona, 'op-medio', (v) => { est.opMedio = v; });
     }

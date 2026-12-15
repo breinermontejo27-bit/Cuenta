@@ -4,7 +4,7 @@ import { obtenerAjustes } from '../../core/state.js';
 import { pedirHoja } from '../../core/navigation.js';
 import { hoy } from '../../core/clock.js';
 import { html, montar } from '../../ui/html.js';
-import { dinero, fecha, MEDIOS } from '../../ui/format.js';
+import { dinero, fecha, MEDIOS, OPCIONES_MEDIO } from '../../ui/format.js';
 import { abrirHoja } from '../../ui/overlays/sheet.js';
 import { notificar } from '../../ui/notifications/toast.js';
 import { campo, filaCampos, acciones } from '../../ui/components/fields.js';
@@ -14,7 +14,7 @@ import { operar } from '../../ui/operar.js';
 import { generarFactura } from '../../operations/invoices.js';
 import { pagosVenta, saldoACredito, totalesVenta } from '../../business/sales-rules.js';
 
-/** Pinta los campos según el medio (crédito: abono inicial; mixto: efectivo + tarjeta). */
+/** Pinta los campos según el medio (crédito: abono inicial; mixto: efectivo + tarjeta + transferencia). */
 export function pintarPago(zona, est) {
   const aj = obtenerAjustes();
   const m = est.montos;
@@ -22,11 +22,12 @@ export function pintarPago(zona, est) {
   if (est.medio === 'credito') {
     contenido = html`
       ${campo({ id: 'f_abonoIni', etiqueta: `Abono inicial (${aj.moneda}) · opcional`, tipo: 'number', dinero: true, valor: m.abonoInicial || '', placeholder: '0' })}
-      <div class="campo"><span class="etiqueta-campo">Medio del abono inicial</span>${segmentos('medio-abono', [['efectivo', 'Efectivo'], ['tarjeta', 'Tarjeta']], m.medioAbono)}</div>
+      <div class="campo"><span class="etiqueta-campo">Medio del abono inicial</span>${segmentos('medio-abono', OPCIONES_MEDIO, m.medioAbono)}</div>
       <p class="nota">Saldo a crédito: <strong data-resto></strong></p>`;
   } else if (est.medio === 'mixto') {
     contenido = html`
       ${filaCampos(campo({ id: 'f_efectivo', etiqueta: `Efectivo (${aj.moneda})`, tipo: 'number', dinero: true, valor: m.efectivo || '', placeholder: '0' }), campo({ id: 'f_tarjeta', etiqueta: `Tarjeta (${aj.moneda})`, tipo: 'number', dinero: true, valor: m.tarjeta || '', placeholder: '0' }))}
+      ${campo({ id: 'f_transferencia', etiqueta: `Transferencia (${aj.moneda})`, tipo: 'number', dinero: true, valor: m.transferencia || '', placeholder: '0' })}
       <p class="nota">Lo que quede se registra como saldo a crédito: <strong data-resto></strong></p>`;
   }
   montar(zona, html`${contenido}`);
@@ -40,6 +41,7 @@ export function leerMontosPago(e, est) {
   if (e.target.id === 'f_abonoIni') m.abonoInicial = Number(e.target.value) || 0;
   if (e.target.id === 'f_efectivo') m.efectivo = Number(e.target.value) || 0;
   if (e.target.id === 'f_tarjeta') m.tarjeta = Number(e.target.value) || 0;
+  if (e.target.id === 'f_transferencia') m.transferencia = Number(e.target.value) || 0;
 }
 
 /** Actualiza el saldo a crédito que se muestra (updateRest, L2782–2789). */
@@ -58,7 +60,7 @@ export function confirmarCobro(est, alConfirmar) {
   const pagado = pg.pagos.reduce((s, a) => s + (Number(a.monto) || 0), 0);
   let pagoTxt;
   if (est.medio === 'credito') pagoTxt = `A crédito · abono inicial ${dinero(pagado)} · saldo ${dinero(t.total - pagado)}`;
-  else if (est.medio === 'mixto') pagoTxt = pg.pagos.map((a) => `${a.metodo === 'tarjeta' ? 'Tarjeta' : 'Efectivo'} ${dinero(a.monto)}`).join(' · ');
+  else if (est.medio === 'mixto') pagoTxt = pg.pagos.map((a) => `${MEDIOS[a.metodo] || 'Efectivo'} ${dinero(a.monto)}`).join(' · ');
   else pagoTxt = `${MEDIOS[est.medio] || est.medio} · pagado completo`;
   const capa = abrirHoja({
     titulo: 'Confirmar venta',

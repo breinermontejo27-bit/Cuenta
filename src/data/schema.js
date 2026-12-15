@@ -48,7 +48,7 @@ const ABONO = { id: 'texto', fecha: 'fecha', monto: 'numero', metodo: 'textoONul
 // Devolución de venta (Etapa 4): ver business/returns-rules.js.
 const DEVOLUCION = {
   id: 'texto', fecha: 'fecha', lineas: { lista: { indice: 'numero', productoId: 'textoONulo', nombre: 'texto', cantidad: 'numero' } },
-  valor: 'numero', costo: 'numero', impuesto: 'numero', aDeuda: 'numero', reembolso: { objeto: { efectivo: 'numero', tarjeta: 'numero' } },
+  valor: 'numero', costo: 'numero', impuesto: 'numero', aDeuda: 'numero', reembolso: { objeto: { efectivo: 'numero', tarjeta: 'numero', transferencia: 'numero' } },
   motivo: 'texto', por: 'texto',
 };
 const MATERIAL = { productoId: 'textoONulo', nombre: 'texto', cantidad: 'numero' };

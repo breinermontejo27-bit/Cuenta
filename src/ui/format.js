@@ -36,7 +36,10 @@ export function iniciales(nombre) {
 }
 
 /** Nombres de los medios de pago (RV-14). */
-export const MEDIOS = Object.freeze({ efectivo: 'Efectivo', tarjeta: 'Tarjeta', credito: 'A crédito', mixto: 'Mixto' });
+export const MEDIOS = Object.freeze({ efectivo: 'Efectivo', tarjeta: 'Tarjeta', transferencia: 'Transferencia', credito: 'A crédito', mixto: 'Mixto' });
+
+/** Opciones de los selectores de medio de pago (Etapa 6, D-61: con Transferencia). */
+export const OPCIONES_MEDIO = Object.freeze([['efectivo', 'Efectivo'], ['tarjeta', 'Tarjeta'], ['transferencia', 'Transferencia']]);
 
 /** Nombre de un medio de pago; vacío si no se conoce. Recibe el medio (texto), no la venta (corrige D4-04). */
 export function etiquetaMedio(medio) {

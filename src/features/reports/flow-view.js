@@ -13,10 +13,10 @@ const nombreMes = (m) => { const n = new Date(m + '-01T12:00:00').toLocaleDateSt
 export function dibujarFlujo(contenedor) {
   const f = flujo({ ventas: listar('ventas'), pedidos: listar('pedidos'), gastos: listar('gastos') }, hoy(), obtenerAjustes().impuesto);
   montar(contenedor, html`
-    ${destacada({ etiqueta: 'Dinero disponible hoy', valor: dinero(f.disponible), clase: f.disponible < 0 ? 'neg' : 'pos', detalle: `${dinero(f.efectivo)} en efectivo · ${dinero(f.tarjeta)} en tarjeta` })}
+    ${destacada({ etiqueta: 'Dinero disponible hoy', valor: dinero(f.disponible), clase: f.disponible < 0 ? 'neg' : 'pos', detalle: `${dinero(f.efectivo)} en efectivo · ${dinero(f.tarjeta)} en tarjeta${f.transferencia ? ` · ${dinero(f.transferencia)} por transferencia` : ''}` })}
     ${seccion('Por cobrar', tarjetaLineas([['Créditos de clientes', dinero(f.porCredito)], ['Saldos de encargos y apartados', dinero(f.porPedidos)], ['Total por cobrar', dinero(f.porCobrar), 'fuerte']]))}
     ${seccion('Flujo por mes', f.filas.length ? tarjetaLineas(f.filas.slice().reverse().map((x) => [
-      html`<span class="linea-titulo">${nombreMes(x.mes)}</span><span class="linea-sub">entró ${dinero(x.entradas)} · salió ${dinero(x.salidas)}</span><span class="linea-sub">Efectivo ${dinero(x.efectivo)} · Tarjeta ${dinero(x.tarjeta)}</span>`,
+      html`<span class="linea-titulo">${nombreMes(x.mes)}</span><span class="linea-sub">entró ${dinero(x.entradas)} · salió ${dinero(x.salidas)}</span><span class="linea-sub">Efectivo ${dinero(x.efectivo)} · Tarjeta ${dinero(x.tarjeta)}${x.transferencia ? ` · Transferencia ${dinero(x.transferencia)}` : ''}</span>`,
       dinero(x.acumulado), '', x.acumulado < 0 ? 'neg' : 'pos',
     ])) : nota('Aún no hay movimientos.'))}
     ${nota('El número de cada mes es el dinero acumulado hasta ese mes. Los abonos cuentan desde el día en que se reciben.')}`);

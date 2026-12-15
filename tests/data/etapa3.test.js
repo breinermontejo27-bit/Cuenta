@@ -203,8 +203,9 @@ test('anular: la venta se conserva marcada, el stock vuelve y lo pagado se devue
 });
 
 test('pagado por medio: contado antiguo sin abonos = total en efectivo; fiado sin abonos = 0', () => {
-  assert.deepEqual(pagadoPorMedio({ total: 50, fiado: false, abonos: [] }), { efectivo: 50, tarjeta: 0 });
-  assert.deepEqual(pagadoPorMedio({ total: 50, fiado: true, abonos: [] }), { efectivo: 0, tarjeta: 0 });
+  // Etapa 6: con la transferencia (en 0 cuando no hubo).
+  assert.deepEqual(pagadoPorMedio({ total: 50, fiado: false, abonos: [] }), { efectivo: 50, tarjeta: 0, transferencia: 0 });
+  assert.deepEqual(pagadoPorMedio({ total: 50, fiado: true, abonos: [] }), { efectivo: 0, tarjeta: 0, transferencia: 0 });
 });
 
 test('caja: los días pasados no cambian; la devolución sale el día de la anulación', () => {

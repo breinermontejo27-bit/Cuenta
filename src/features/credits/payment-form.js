@@ -3,10 +3,11 @@
 // por error); "Usar el saldo completo" lo llena a propósito. Los abonos de una venta a crédito se pueden corregir o
 // eliminar tocándolos.
 
+import { medioDeDinero } from '../../business/medios.js';
 import { listar } from '../../operations/consultas.js';
 import { hoy } from '../../core/clock.js';
 import { html } from '../../ui/html.js';
-import { dinero, fecha, folio, etiquetaMedio } from '../../ui/format.js';
+import { dinero, fecha, folio, etiquetaMedio, OPCIONES_MEDIO } from '../../ui/format.js';
 import { abrirHoja } from '../../ui/overlays/sheet.js';
 import { confirmar } from '../../ui/overlays/dialog.js';
 import { notificar } from '../../ui/notifications/toast.js';
@@ -39,7 +40,7 @@ export function abrirAbono(ventaId, alVolver) {
           campo({ id: 'ab_fecha', etiqueta: 'Fecha', tipo: 'date', valor: hoy() }))}
         ${botonTexto(`Usar el saldo completo (${dinero(saldo)})`, 'saldo-completo')}
         ${campo({ id: 'ab_nota', etiqueta: 'Nota (opcional)', placeholder: 'Ej. Nequi, transferencia, número de recibo' })}
-        <div class="campo"><span class="etiqueta-campo">Medio de pago</span>${segmentos('medio', [['efectivo', 'Efectivo'], ['tarjeta', 'Tarjeta']], 'efectivo')}</div>`
+        <div class="campo"><span class="etiqueta-campo">Medio de pago</span>${segmentos('medio', OPCIONES_MEDIO, 'efectivo')}</div>`
         : nota('Esta venta ya está pagada por completo.')}
       ${abonos.length ? seccion('Abonos registrados', corregibles
         ? html`${lista(abonos.map((a) => fila({ datos: { abono: a.id }, titulo: textoAbono(a), sub: [a.nota, a.corregido ? `Corregido el ${fecha(a.corregido)}` : ''].filter(Boolean).join(' · ') || 'Toca para corregir o eliminar', valor: dinero(a.monto), valorClase: 'pos' })))}
@@ -81,7 +82,7 @@ export function abrirCorreccion(ventaId, abonoId, alVolver) {
         campo({ id: 'ca_monto', etiqueta: 'Monto correcto', tipo: 'number', dinero: true, valor: a.monto, ayuda: `Hasta ${dinero(maximo)}.` }),
         campo({ id: 'ca_fecha', etiqueta: 'Fecha', tipo: 'date', valor: a.fecha }))}
       ${campo({ id: 'ca_nota', etiqueta: 'Nota (opcional)', valor: a.nota || '', placeholder: 'Ej. Nequi, transferencia, número de recibo' })}
-      <div class="campo"><span class="etiqueta-campo">Medio de pago</span>${segmentos('medio-ca', [['efectivo', 'Efectivo'], ['tarjeta', 'Tarjeta']], a.metodo === 'tarjeta' ? 'tarjeta' : 'efectivo')}</div>
+      <div class="campo"><span class="etiqueta-campo">Medio de pago</span>${segmentos('medio-ca', OPCIONES_MEDIO, medioDeDinero(a.metodo))}</div>
       ${nota('Al guardar, el saldo de la venta y la caja del día del abono se recalculan con el monto correcto.')}
       ${botonTexto('Eliminar este abono', 'eliminar', true)}`,
     pie: acciones([{ texto: 'Volver', accion: 'volver' }, { texto: 'Guardar corrección', accion: 'guardar', tipo: 'primario' }]),

@@ -4,7 +4,7 @@
 import { listar } from '../../operations/consultas.js';
 import { hoy } from '../../core/clock.js';
 import { html } from '../../ui/html.js';
-import { dinero, fecha, etiquetaMedio } from '../../ui/format.js';
+import { dinero, fecha, etiquetaMedio, OPCIONES_MEDIO } from '../../ui/format.js';
 import { abrirHoja } from '../../ui/overlays/sheet.js';
 import { notificar } from '../../ui/notifications/toast.js';
 import { campo, filaCampos, valor, acciones, boton } from '../../ui/components/fields.js';
@@ -37,7 +37,7 @@ export function abrirCompraMaterial({ materialId } = {}) {
       ${filaCampos(campo({ id: 'l_quilates', etiqueta: 'Quilates', tipo: 'number', modo: 'decimal', placeholder: 'Ej. 18' }), campo({ id: 'l_ley', etiqueta: 'Ley declarada (milésimas)', tipo: 'number', modo: 'decimal', placeholder: 'Ej. 750' }))}
       ${campo({ id: 'l_leyVerificada', etiqueta: 'Ley verificada (milésimas)', tipo: 'number', modo: 'decimal', placeholder: 'Si se midió', ayuda: 'Si se midió, es la que vale para calcular el fino.' })}
       ${filaCampos(campo({ id: 'l_costo', etiqueta: 'Costo total', tipo: 'number', dinero: true, placeholder: '0' }), campo({ id: 'l_fecha', etiqueta: 'Fecha', tipo: 'date', valor: hoy() }))}
-      <div class="campo"><span class="etiqueta-campo">Forma de pago</span>${segmentos('medio-material', [['efectivo', 'Efectivo'], ['tarjeta', 'Tarjeta']], 'efectivo')}</div>
+      <div class="campo"><span class="etiqueta-campo">Forma de pago</span>${segmentos('medio-material', OPCIONES_MEDIO, 'efectivo')}</div>
       <p class="nota" data-fino></p>
       ${campo({ id: 'l_notas', etiqueta: 'Notas', tipo: 'textarea' })}`,
     pie: acciones([{ texto: 'Cancelar', accion: 'cancelar' }, { texto: 'Registrar compra', accion: 'guardar', tipo: 'primario' }]),

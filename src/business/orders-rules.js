@@ -9,6 +9,7 @@
 import { num, sumar, limitar } from './numbers.js';
 import { cantidadesNecesarias, descontarStock, tieneControlStock, fichaDeProducto } from './inventory-rules.js';
 import { texto, compararTexto, contiene } from './text.js';
+import { MEDIOS_DINERO, sumarPorMedio, totalPorMedio } from './medios.js';
 
 /** Nombre de cada tipo de pendiente en los textos. */
 export const NOMBRE_TIPO = Object.freeze({ pedido: 'pedido', encargo: 'encargo', apartado: 'apartado' });
@@ -298,20 +299,20 @@ export function entregarPendiente(p, opciones, { inventario, clientes, impuestoP
  * la caja el día de la cancelación, pero NO es un gasto operativo: no resta ganancia, porque el anticipo nunca contó
  * como venta. Se guarda en la misma lista que los gastos (como las compras de inventario) para que la caja, el flujo
  * y los movimientos del día la cuenten sin cambios; las pantallas de Gastos no la muestran como gasto.
- * @returns {{ pendiente, devoluciones: Array, porMedio: { efectivo, tarjeta }, total: number, sumaProductos: number }}
+ * Etapa 6: también por transferencia.
+ * @returns {{ pendiente, devoluciones: Array, porMedio: { efectivo, tarjeta, transferencia }, total: number, sumaProductos: number }}
  */
 export function cancelarPendiente(p, { hoy, nuevoId }) {
   const base = abonosConAnticipo(p, hoy);
-  const porMedio = { efectivo: 0, tarjeta: 0 };
-  base.forEach((a) => { porMedio[a.metodo === 'tarjeta' ? 'tarjeta' : 'efectivo'] += num(a.monto); });
+  const porMedio = sumarPorMedio(base);
   const tipoTxt = NOMBRE_TIPO[p.tipo] || 'pedido';
   const devoluciones = [];
-  ['efectivo', 'tarjeta'].forEach((m) => {
+  MEDIOS_DINERO.forEach((m) => {
     if (porMedio[m] > 0) devoluciones.push({ id: nuevoId(), tipo: 'devolucion', metodo: m, descripcion: `Devolución por ${tipoTxt} cancelado · ${p.clienteNombre}`, monto: porMedio[m], fecha: hoy, categoria: 'Devolución' });
   });
   return {
     pendiente: { ...p, estado: 'cancelado', canceladoFecha: hoy },
-    devoluciones, porMedio, total: porMedio.efectivo + porMedio.tarjeta,
+    devoluciones, porMedio, total: totalPorMedio(porMedio),
     sumaProductos: (p.items || []).reduce((s, it) => s + num(it.precio) * num(it.cantidad), 0),
   };
 }
