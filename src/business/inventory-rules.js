@@ -478,7 +478,7 @@ export function historialInventario(ventas, gastos, movimientos, inventario) {
   })));
   // Etapa 6: las compras de material (con lote) tienen su propio historial en Materiales; aquí solo productos.
   // Bloque 3: los pagos a proveedores (compraId) no son unidades; lo recibido llega como movimiento 'recepcion'.
-  gastos.filter((g) => g.tipo === 'compra' && !g.loteId && !g.compraId).forEach((g) => {
+  gastos.filter((g) => g.tipo === 'compra' && !g.loteId && !g.compraId && !g.ordenId).forEach((g) => {
     const prod = inventario.find((p) => p.id === g.productoId);
     ev.push({ tipo: 'compra', fecha: g.fecha, ts: 0, nombre: prod ? prod.nombre : (g.descripcion || 'Producto'), cantidad: num(g.cantidad), unitario: g.cantidad ? g.monto / g.cantidad : 0, total: g.monto });
   });
@@ -492,7 +492,7 @@ export function historialInventario(ventas, gastos, movimientos, inventario) {
 /** Variación de unidades que muestra el historial para cada evento (qty, L691–698). */
 export function variacionHistorial(e) {
   if (e.tipo === 'venta') return { texto: `-${e.cantidad}`, signo: 'neg' };
-  if (e.tipo === 'devolucion' || e.tipo === 'compra' || e.tipo === 'recepcion') return { texto: `+${e.cantidad}`, signo: 'pos' };
+  if (e.tipo === 'devolucion' || e.tipo === 'compra' || e.tipo === 'recepcion' || e.tipo === 'fabricacion') return { texto: `+${e.cantidad}`, signo: 'pos' };
   if (e.tipo === 'ajuste') { const d = num(e.stockNuevo) - num(e.stockAnterior); return { texto: `${d > 0 ? '+' : ''}${d}`, signo: d >= 0 ? 'pos' : 'neg' }; }
   if (e.tipo === 'alta') return { texto: (e.stockNuevo !== undefined && e.stockNuevo !== '') ? `Stock ${e.stockNuevo}` : '', signo: '' };
   return { texto: '', signo: 'neg' };

@@ -101,14 +101,14 @@ export const FORMAS = {
     _requeridos: ['id', 'descripcion', 'fecha'], id: 'texto', tipo: 'texto', metodo: 'texto', descripcion: 'texto',
     monto: 'numero', fecha: 'fecha', categoria: 'texto', productoId: 'texto', cantidad: 'numero',
     // Etapa 6: la salida de dinero de una compra de material o de un pago a proveedor apunta a su origen.
-    loteId: 'texto', compraId: 'texto', proveedorId: 'texto',
+    loteId: 'texto', compraId: 'texto', proveedorId: 'texto', ordenId: 'texto',
     ...ENVOLTORIO,
   },
   movimientos: {
     _requeridos: ['id'], id: 'texto', tipo: 'texto', ts: 'numero', productoId: 'texto', productoNombre: 'texto', fecha: 'fecha',
     stockAnterior: 'numeroOVacio', stockNuevo: 'numeroOVacio', cantidad: 'numero', motivo: 'texto',
     // Etapa 6 (bloque 3): recepción de una compra a proveedor.
-    costoUnitario: 'numero', compraId: 'texto',
+    costoUnitario: 'numero', compraId: 'texto', ordenId: 'texto',
     ...ENVOLTORIO,
   },
   pedidos: {
@@ -153,14 +153,17 @@ export const FORMAS = {
     ...ENVOLTORIO,
   },
   transformaciones: {
-    _requeridos: ['id', 'fecha'], id: 'texto', fecha: 'fecha', tipo: 'texto', origen: { lista: { loteId: 'texto', peso: 'numero' } },
-    resultado: { lista: { loteId: 'texto' } }, merma: 'numero', costoTotal: 'numero', notas: 'texto',
+    _requeridos: ['id', 'fecha'], id: 'texto', numero: 'numero', fecha: 'fecha', tipo: 'texto',
+    origen: { lista: { loteId: 'texto', peso: 'numero', costo: 'numero' } },
+    resultado: { lista: { loteId: 'texto', materialId: 'texto', pesoNeto: 'numero', ley: 'numero', costo: 'numero' } },
+    merma: 'numero', costoTotal: 'numero', notas: 'texto',
     ...ENVOLTORIO,
   },
   ordenesTrabajo: {
-    _requeridos: ['id', 'fecha'], id: 'texto', fecha: 'fecha', descripcion: 'texto', estado: 'texto', pedidoId: 'textoONulo',
-    consumos: { lista: { loteId: 'texto', peso: 'numero', costo: 'numero' } }, manoObra: 'numero', costo: 'numero',
-    productoId: 'textoONulo', notas: 'texto',
+    _requeridos: ['id', 'fecha'], id: 'texto', numero: 'numero', fecha: 'fecha', creadoTs: 'numero', descripcion: 'texto', estado: 'texto',
+    pedidoId: 'textoONulo', consumos: { lista: { id: 'texto', loteId: 'texto', peso: 'numero', costo: 'numero', fecha: 'fecha' } },
+    manoObra: 'numero', manoObraPagada: 'booleano', costo: 'numero', productoId: 'textoONulo', cantidad: 'numero', terminadaFecha: 'fecha',
+    pesoFinal: 'numeroONulo', merma: 'numeroONulo', cancelacion: { objeto: { fecha: 'fecha', motivo: 'texto' } }, notas: 'texto',
     ...ENVOLTORIO,
   },
   ajustes: {

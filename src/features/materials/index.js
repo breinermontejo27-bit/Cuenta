@@ -9,8 +9,11 @@ import { estadoVacio, fila, lista, alTocarFila, paginar, botonMostrarMas, conect
 import { cifras } from '../../ui/components/cards.js';
 import { boton } from '../../ui/components/fields.js';
 import { resumenMateriales, situacionLote } from '../../business/materials-rules.js';
+import { inventarioValorizado, pesoEnOrden } from '../../business/fabrication-rules.js';
 import { abrirMaterial } from './material-form.js';
 import { abrirCompraMaterial, abrirLote, gramos } from './lot-forms.js';
+import { abrirTransformacion, abrirDetalleTransformacion, opcionesLotes } from './transform-form.js';
+import { abrirNuevaOrden, abrirOrden, abrirTerminarOrden, ESTADO_ORDEN } from './work-orders.js';
 
 const coincide = (texto, t) => String(texto || '').toLowerCase().includes(t);
 
@@ -21,17 +24,26 @@ export default {
   orden: 42,
   grupo: 'Negocio',
   padre: 'mas',
-  buscador: 'Buscar material o lote',
-  subvistas: [],
-  usa: ['materiales', 'lotes', 'movimientosMaterial'],
-  accionPrincipal: { texto: 'Comprar material', ejecutar: () => (listar('materiales').length ? abrirCompraMaterial() : abrirMaterial()) },
+  buscador: (sub) => (sub === 'taller' ? 'Buscar orden o transformación' : 'Buscar material o lote'),
+  subvistas: [{ id: 'materiales', titulo: 'Metales' }, { id: 'taller', titulo: 'Taller' }],
+  usa: ['materiales', 'lotes', 'movimientosMaterial', 'transformaciones', 'ordenesTrabajo', 'inventario'],
+  accionPrincipal: {
+    texto: (sub) => (sub === 'taller' ? 'Nueva orden de trabajo' : 'Comprar material'),
+    ejecutar: ({ sub } = {}) => (sub === 'taller' ? abrirNuevaOrden() : listar('materiales').length ? abrirCompraMaterial() : abrirMaterial()),
+  },
   hojas: {
     'material:nuevo': () => abrirMaterial(),
     'material:compra': (p) => abrirCompraMaterial(p),
     'lote:detalle': (p) => abrirLote(p),
+    'transformacion:nueva': () => abrirTransformacion(),
+    'transformacion:ver': (p) => abrirDetalleTransformacion(p),
+    'orden:nueva': () => abrirNuevaOrden(),
+    'orden:ver': (p) => abrirOrden(p),
+    'orden:terminar': ({ id }) => abrirTerminarOrden(id),
   },
-  encabezado: () => ({ subtitulo: 'Metal en lotes: peso, fino y valor' }),
-  dibujar(contenedor, { busqueda }) {
+  encabezado: ({ sub } = {}) => ({ subtitulo: sub === 'taller' ? 'Fundiciones, aleaciones y piezas en el taller' : 'Metal en lotes: peso, fino y valor' }),
+  dibujar(contenedor, { sub, busqueda }) {
+    if (sub === 'taller') { dibujarTaller(contenedor, busqueda); return; }
     const materiales = listar('materiales');
     if (!materiales.length) {
       montar(contenedor, html`${estadoVacio({ icono: 'inventario', titulo: 'Aún no tienes materiales', texto: 'Crea el primero (por ejemplo, Oro 18k) para registrar compras de metal por lotes.' })}
@@ -85,3 +97,54 @@ export default {
     conectarMostrarMas(contenedor, () => this.dibujar(contenedor, { busqueda }));
   },
 };
+
+/** Subvista Taller (Etapa 6, bloque 4): inventario valorizado, órdenes de trabajo y transformaciones. */
+function dibujarTaller(contenedor, busqueda) {
+  const t = String(busqueda || '').trim().toLowerCase();
+  const ordenes = listar('ordenesTrabajo');
+  const transf = listar('transformaciones');
+  const lotes = listar('lotes');
+  const v = inventarioValorizado({ inventario: listar('inventario'), materiales: listar('materiales'), lotes, movimientos: listar('movimientosMaterial'), ordenes }, hoy());
+  const codigo = new Map(lotes.map((l) => [l.id, l.codigo]));
+  const peso = { abierta: 0, terminada: 1, cancelada: 2 };
+  const ords = ordenes.filter((o) => !t || coincide(o.descripcion, t) || coincide(o.numero, t))
+    .sort((a, b) => peso[a.estado] - peso[b.estado] || Number(b.numero) - Number(a.numero));
+  const trs = transf.filter((x) => !t || coincide(x.numero, t) || coincide(x.notas, t) || x.origen.some((o) => coincide(codigo.get(o.loteId), t)))
+    .sort((a, b) => Number(b.numero) - Number(a.numero));
+  const pag = paginar(ords, `ordenes|${t}`);
+  montar(contenedor, html`
+    ${t ? '' : cifras([
+      { etiqueta: 'En el taller', valor: dinero(v.enProceso) },
+      { etiqueta: 'Órdenes abiertas', valor: String(v.ordenesAbiertas) },
+    ])}
+    ${t ? '' : html`${etiquetaGrupo('Inventario valorizado', dinero(v.total))}
+      <div class="tarjeta"><dl class="lineas">
+        <div class="linea"><dt>Productos (a costo)</dt><dd class="cifra-linea">${dinero(v.productos)}</dd></div>
+        <div class="linea"><dt>Metal en lotes (a costo)</dt><dd class="cifra-linea">${dinero(v.metalesCosto)}</dd></div>
+        <div class="linea"><dt>Material en el taller</dt><dd class="cifra-linea">${dinero(v.enProceso)}</dd></div>
+        <div class="linea fuerte"><dt>Total</dt><dd class="cifra-linea">${dinero(v.total)}</dd></div>
+      </dl>${v.metalesReferencia > 0 ? html`<p class="nota">Metal a precio de referencia: ${dinero(v.metalesReferencia)}${v.lotesSinPrecio ? ` (${v.lotesSinPrecio} lote(s) sin precio)` : ''}.</p>` : ''}</div>`}
+    ${etiquetaGrupo('Órdenes de trabajo', String(ords.length))}
+    ${ords.length ? lista(pag.visibles.map((o) => fila({
+      datos: { orden: o.id }, icono: 'inventario', titulo: o.descripcion,
+      sub: `Nº ${o.numero} · ${fecha(o.fecha)}`,
+      sub2: o.estado === 'abierta' ? `Material ${gramos(pesoEnOrden(o))}` : '',
+      valor: dinero(o.costo || 0),
+      insignias: [insignia(...ESTADO_ORDEN[o.estado])],
+    }))) : html`<p class="nota">${t ? 'Ninguna orden coincide.' : 'Aún no hay órdenes. Toca "Nueva orden de trabajo".'}</p>`}
+    ${botonMostrarMas(pag)}
+    ${etiquetaGrupo('Fundiciones y aleaciones', String(trs.length))}
+    ${trs.length ? lista(trs.map((x) => fila({
+      datos: { transformacion: x.id }, icono: 'inventario',
+      titulo: `${x.tipo === 'aleacion' ? 'Aleación' : 'Fundición'} Nº ${x.numero}`,
+      sub: `${fecha(x.fecha)} · ${x.origen.map((o) => codigo.get(o.loteId) || 'Lote').join(', ')}`,
+      sub2: `Merma ${gramos(x.merma)}`,
+      valor: dinero(x.costoTotal),
+    }))) : html`<p class="nota">${t ? 'Ninguna coincide.' : 'Funde o alea metal de tus lotes; la merma pasa al costo del metal que queda.'}</p>`}
+    ${t ? '' : boton({ texto: 'Nueva fundición o aleación', accion: 'nueva-transformacion', bloque: true })}`);
+  alTocarFila(contenedor, 'orden', (id) => abrirOrden({ id }));
+  alTocarFila(contenedor, 'transformacion', (id) => abrirDetalleTransformacion({ id }));
+  const nt = contenedor.querySelector('[data-accion="nueva-transformacion"]');
+  if (nt) nt.addEventListener('click', () => (opcionesLotes().length ? abrirTransformacion() : abrirCompraMaterial()));
+  conectarMostrarMas(contenedor, () => dibujarTaller(contenedor, busqueda));
+}
