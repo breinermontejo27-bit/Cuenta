@@ -8,6 +8,7 @@
   --marca-fuerte: #173F82;
   --marca-suave: #E8EFFA;
   --sobre-marca: #FFFFFF;
+  --sobre-negativo: #FFFFFF;  /* texto sobre el rojo de los botones de peligro */
 
   /* Superficies y texto */
   --fondo: #F4F5F7;
@@ -76,7 +77,7 @@
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-tema="claro"]) {
-    --marca: #82A9EE; --marca-fuerte: #A6C2F4; --marca-suave: #1A2944; --sobre-marca: #0A1830;
+    --marca: #82A9EE; --marca-fuerte: #A6C2F4; --marca-suave: #1A2944; --sobre-marca: #0A1830; --sobre-negativo: #1A0605;
     --fondo: #0D1015; --superficie: #161A21; --superficie-2: #1D222B; --borde: #29303B; --borde-fuerte: #3A4250; --borde-campo: #687182;
     --texto: #E7EAF0; --texto-2: #AAB2BF; --texto-3: #8E97A6;
     --positivo: #52C48D; --positivo-suave: #12291D; --negativo: #F2796D; --negativo-suave: #3A1714;
@@ -86,7 +87,7 @@
   }
 }
 :root[data-tema="oscuro"] {
-  --marca: #82A9EE; --marca-fuerte: #A6C2F4; --marca-suave: #1A2944; --sobre-marca: #0A1830;
+  --marca: #82A9EE; --marca-fuerte: #A6C2F4; --marca-suave: #1A2944; --sobre-marca: #0A1830; --sobre-negativo: #1A0605;
   --fondo: #0D1015; --superficie: #161A21; --superficie-2: #1D222B; --borde: #29303B; --borde-fuerte: #3A4250; --borde-campo: #687182;
   --texto: #E7EAF0; --texto-2: #AAB2BF; --texto-3: #8E97A6;
   --positivo: #52C48D; --positivo-suave: #12291D; --negativo: #F2796D; --negativo-suave: #3A1714;

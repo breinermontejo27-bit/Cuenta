@@ -5,8 +5,8 @@
 .btn-primario { background: var(--marca); color: var(--sobre-marca); }
 .btn-primario:hover { background: var(--marca-fuerte); }
 .btn-secundario { background: var(--superficie); color: var(--marca); border-color: var(--borde-fuerte); }
-.btn-peligro { background: var(--negativo); color: #fff; }
-:root[data-tema="oscuro"] .btn-peligro { color: #1a0605; }
+/* Etapa 5: el texto oscuro sobre el rojo claro vale también para el modo oscuro automático (antes solo el fijado). */
+.btn-peligro { background: var(--negativo); color: var(--sobre-negativo); }
 .btn-texto { background: none; color: var(--marca); padding: 0 var(--e-2); }
 .btn-texto.peligro { color: var(--negativo); }
 .btn[disabled] { opacity: .45; cursor: not-allowed; }
@@ -40,12 +40,12 @@
 
 /* Selector segmentado */
 .segmentos { display: flex; padding: 3px; gap: 3px; background: var(--superficie-2); border-radius: var(--r-sm); }
-.segmentos button { flex: 1; min-height: 38px; border: 0; background: none; border-radius: 6px; color: var(--texto-2); font-weight: var(--peso-semi); font-size: var(--t-sm); cursor: pointer; }
+.segmentos button { flex: 1; min-height: var(--toque); border: 0; background: none; border-radius: 6px; color: var(--texto-2); font-weight: var(--peso-semi); font-size: var(--t-sm); cursor: pointer; }
 .segmentos button[aria-pressed="true"] { background: var(--superficie); color: var(--texto); box-shadow: var(--sombra-1); outline: 1px solid var(--borde); }
 
 /* Chips de filtro */
 .chips { display: flex; gap: var(--e-2); overflow-x: auto; padding-bottom: 2px; margin-bottom: var(--e-3); scrollbar-width: none; }
-.chip { flex: none; min-height: 34px; padding: 0 var(--e-3); border-radius: var(--r-pill); border: 1px solid var(--borde-fuerte); background: var(--superficie); color: var(--texto-2); font-size: var(--t-sm); font-weight: var(--peso-semi); cursor: pointer; }
+.chip { flex: none; min-height: var(--toque); padding: 0 var(--e-3); border-radius: var(--r-pill); border: 1px solid var(--borde-fuerte); background: var(--superficie); color: var(--texto-2); font-size: var(--t-sm); font-weight: var(--peso-semi); cursor: pointer; }
 .chip[aria-pressed="true"] { background: var(--texto); color: var(--superficie); border-color: var(--texto); }
 
 /* ---------- Listas y tarjetas ---------- */
@@ -79,7 +79,9 @@
 /* Tarjeta de resumen arriba de una lista (Clientes, Gastos): cifra destacada y una acción. */
 /* Cabecera de un detalle (venta, cliente): cifra principal, estado y avance de pago. */
 .cabecera-detalle { display: grid; gap: 12px; margin-bottom: var(--e-4); }
-.cabecera-detalle .arriba { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+/* Etapa 5: en teléfonos angostos (320 px) la insignia baja de línea en vez de salirse de la pantalla. */
+.cabecera-detalle > * { min-width: 0; }
+.cabecera-detalle .arriba { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 12px; }
 .cabecera-detalle .etq { font-size: 12px; font-weight: 650; letter-spacing: .04em; text-transform: uppercase; color: var(--texto-3); }
 .cabecera-detalle .val { font-size: 28px; font-weight: 750; font-variant-numeric: tabular-nums; line-height: 1.15; }
 .cabecera-detalle .val.neg { color: var(--negativo); }
@@ -87,7 +89,7 @@
 .avance-barra { display: block; height: 100%; background: var(--positivo); border-radius: 9px; }
 .avance-pie { display: flex; justify-content: space-between; font-size: 13.5px; color: var(--texto-3); font-variant-numeric: tabular-nums; }
 .acciones-contacto { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 8px; margin-bottom: var(--e-4); }
-.acciones-contacto .btn { min-height: 40px; padding: 0 10px; font-size: 14px; }
+.acciones-contacto .btn { min-height: var(--toque); padding: 0 10px; font-size: 14px; }
 .resumen-lista { display: flex; justify-content: space-between; align-items: center; gap: var(--e-3); margin-bottom: var(--e-3); }
 .resumen-lista .etq { font-size: 12px; font-weight: 650; letter-spacing: .04em; text-transform: uppercase; color: var(--texto-3); }
 .resumen-lista .val { font-size: 22px; font-weight: 750; font-variant-numeric: tabular-nums; }
@@ -107,7 +109,7 @@
 .barra-mes i { display: block; flex: none; width: 100%; max-width: 34px; max-height: calc(100% - 24px); border-radius: 7px 7px 3px 3px; background: var(--marca-suave); }
 .barra-mes i.actual { background: var(--marca); }
 .barra-mes i.neg { background: var(--negativo-suave); }
-.barra-mes small { font-size: 11.5px; color: var(--texto-3); }
+.barra-mes small { font-size: 12px; color: var(--texto-3); }
 .lineas { margin: 0; }
 .linea { display: flex; justify-content: space-between; gap: var(--e-3); padding: 10px 0; border-bottom: 1px solid var(--borde); }
 .linea:last-child { border-bottom: 0; }
@@ -161,7 +163,7 @@ details.plegable .lista { border: 0; border-top: 1px solid var(--borde); border-
 /* Notificaciones emergentes (toasts) */
 .notificaciones { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--barra-inferior) + 84px); z-index: 60; display: flex; flex-direction: column; gap: var(--e-2); width: min(92vw, 420px); }
 .toast { display: flex; gap: var(--e-3); align-items: flex-start; padding: var(--e-3) var(--e-4); background: var(--texto); color: var(--superficie); border-radius: var(--r-md); box-shadow: var(--sombra-2); font-size: var(--t-sm); }
-.toast.grave { background: var(--negativo); color: #fff; }
+.toast.grave { background: var(--negativo); color: var(--sobre-negativo); }
 .toast .accion { margin: -8px -8px -8px auto; min-height: var(--toque); padding: 0 8px; flex: none; color: inherit; font-weight: var(--peso-negrita); background: none; border: 0; text-decoration: underline; cursor: pointer; }
 
 
