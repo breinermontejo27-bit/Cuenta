@@ -3,9 +3,12 @@
 import { html, icono } from '../html.js';
 import { fecha, dinero } from '../format.js';
 
+/** Etapa 5: una cifra (dinero, número o porcentaje) no se parte en dos renglones ("$" arriba y el número abajo). */
+const esCifra = (v) => typeof v === 'string' && /^[-+]?[^\d\s]{0,4}\s?-?[\d.,]+\s?%?$/.test(v.trim());
+
 /** Líneas "concepto · valor". Cada línea: [concepto, valor, clase?] (clase: 'fuerte', 'total'; valorClase en el 4.º). */
 export function lineas(filas) {
-  return html`<dl class="lineas">${filas.filter(Boolean).map(([a, b, c = '', d = '']) => html`<div class="linea ${c}"><dt>${a}</dt><dd class="${d}">${b}</dd></div>`)}</dl>`;
+  return html`<dl class="lineas">${filas.filter(Boolean).map(([a, b, c = '', d = '']) => html`<div class="linea ${c}"><dt>${a}</dt><dd class="${d}${esCifra(b) ? ' cifra-linea' : ''}">${b}</dd></div>`)}</dl>`;
 }
 
 /** Tarjeta con líneas. */

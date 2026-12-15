@@ -26,4 +26,14 @@ El detalle de cada versión está en `docs/orisma-2.0/` (informes por etapa y po
 - código del producto con búsqueda (RF-N11);
 - historial comercial del cliente (RF-N13);
 - las pantallas leen a través de consultas (sin `coleccion()` ni servicios). |
+| 2026-12-15 | 2.1.0-alfa.4 | **Etapa 5 · interfaz y experiencia** (sin cambiar el estilo aprobado):
+- área de toque de 44 px;
+- letra mínima de 12 px;
+- en teléfonos de 320 px, el detalle de venta ya no se sale de la pantalla;
+- las cifras no se parten en dos renglones;
+- contraste de la factura y de los botones rojos en modo oscuro;
+- componente `boton()`;
+- Enter guarda los formularios simples;
+- el verificador detecta variables que tapan importaciones;
+- nueva prueba `interfaz`. |
 | 2026-12-14 | 2.1.0-alfa.2 instalada | Etapas 2 y 3 publicadas juntas en la dirección principal (solicitud #12). Actualización real desde la rc.11 con datos comprobada |

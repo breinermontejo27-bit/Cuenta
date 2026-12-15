@@ -1,4 +1,4 @@
-// Interfaz (Etapa 5), de extremo a extremo en Chromium: recorre 14 pantallas y 21 hojas en teléfono (390 px),
+// Interfaz (Etapa 5), de extremo a extremo en Chromium: recorre 14 pantallas y 21 hojas en teléfono (390 px), tableta (768 px),
 // teléfono angosto (320 px), computador (1280 px) y teléfono en modo oscuro, y exige en todas:
 // área de toque de 44 px, nombre accesible en cada control, etiqueta en cada campo, nada que se salga de la
 // pantalla, contraste AA del texto (4,5:1; 3:1 si es grande), letra de 12 px o más fuera de los documentos
@@ -78,7 +78,7 @@ async function medir(p, nombre) {
 (async () => {
   const nav = await chromium.launch();
   const informe = {};
-  for (const [disp, vp, esquema] of [['telefono', { width: 390, height: 844 }, 'light'], ['telefono-angosto', { width: 320, height: 640 }, 'light'], ['computador', { width: 1280, height: 800 }, 'light'], ['telefono-oscuro', { width: 390, height: 844 }, 'dark']]) {
+  for (const [disp, vp, esquema] of [['telefono', { width: 390, height: 844 }, 'light'], ['telefono-angosto', { width: 320, height: 640 }, 'light'], ['tableta', { width: 768, height: 1024 }, 'light'], ['computador', { width: 1280, height: 800 }, 'light'], ['telefono-oscuro', { width: 390, height: 844 }, 'dark']]) {
     const ctx = await nav.newContext({ viewport: vp, serviceWorkers: 'block', colorScheme: esquema });
     const p = await ctx.newPage(); p.setDefaultTimeout(6000);
     const errores = []; p.on('pageerror', (e) => errores.push(e.message));

@@ -9,7 +9,7 @@
 | Compartir archivos | Web Share API, con descarga si no está | `services/pdf.js` |
 | PDF | `html2canvas` y `jsPDF` en el repositorio, cargados bajo demanda | `services/pdf.js` |
 
-**Mejora posible (Etapa 5, por aprobar, D-40):** PDF con **texto real**, que se pueda seleccionar y buscar, en lugar
+**Mejora evaluada en la Etapa 5 (D-40, el dueño decidió dejarla como está):** PDF con **texto real**, que se pueda seleccionar y buscar, en lugar
 de una imagen de la hoja. `jsPDF` ya lo permite sin dependencias nuevas, pero obliga a rehacer el dibujo de cada
 documento. Se evaluará contra su costo.
 

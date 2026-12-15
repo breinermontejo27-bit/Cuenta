@@ -79,3 +79,10 @@ Decisión de la Etapa 2 (A9): no se usa como base; se reemplaza en la Etapa 4 y 
 - historial comercial del cliente.
 
 Unitarias 180/180; 17 suites e2e, 328/328 casos (nueva `etapa4` 17/17); comparaciones con la original iguales (desviaciones decididas documentadas en las pruebas). Sin unir a `main`. |
+| 2026-12-15 | Modernización | Etapa 5 (rama `claude/modernizacion-etapa5`, 2.1.0-alfa.4): interfaz medida en 35 pantallas y hojas y 5 formatos. Se corrigieron:
+- 68 controles con área de toque menor de 44 px (174 en computador);
+- la letra de 11,5 px;
+- el desborde a 320 px;
+- 2 problemas de contraste, uno de ellos los botones rojos en modo oscuro automático.
+
+También se agregaron el componente `boton()` (25 botones), Enter para guardar en formularios simples y una regla del verificador. Decisiones del dueño: el PDF y la navegación se quedan igual. Unitarias 180/180; 18 suites e2e (nueva `interfaz` 44/44). Sin unir a `main`. |

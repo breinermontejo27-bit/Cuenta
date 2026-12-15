@@ -1,7 +1,7 @@
 // GENERADO por tools/precache.js — no editar a mano.
 // Archivos que el service worker guarda para funcionar sin conexión.
 self.ORISMA_PRECACHE = {
-  "version": "0aaeb2348ef3",
+  "version": "8bf5ceb58de5",
   "archivos": [
     "./",
     "./assets/icons/apple-touch-icon.png",

@@ -202,6 +202,7 @@ img.miniatura { object-fit: cover; }
 .linea-sub { display: block; font-size: var(--t-sm); color: var(--texto-2); }
 .num-fuerte { font-weight: var(--peso-negrita); white-space: nowrap; }
 .linea dt { min-width: 0; }
+.linea dd.cifra-linea { white-space: nowrap; }
 .producto-elegido { display: flex; justify-content: space-between; align-items: center; gap: var(--e-3); padding: var(--e-2) var(--e-3); border: 1px solid var(--borde); border-radius: var(--r-sm); }
 
 /* ---------- Venta: carrito y totales ---------- */

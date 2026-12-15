@@ -71,7 +71,9 @@ Para todas las decisiones de esta tabla:
 | D-21 | Anular con historia y movimientos correctivos (resuelve D4-08) | Pendiente | Sí. **Aplicado en la Etapa 3** (ventas): venta marcada, devolución del dinero el día de la anulación, reverso en reportes | `05` §7 |
 | D-22 | No cifrar la base local; sí los respaldos exportados (opcional) | Propuesta | — | `05` |
 | D-30 | Proveedor de nube | Pendiente | Ninguno; diseño sin depender de un proveedor | `08` |
-| D-40 | PDF con texto real en vez de imagen | Pendiente | Se evalúa en la Etapa 5 | `09` |
+| D-40 | PDF con texto real en vez de imagen | Decidida por el dueño (Etapa 5): se deja como está | El PDF sigue siendo una imagen fiel del documento | `09` |
+| D-41 | Navegación por áreas (Etapa 5) | Decidida por el dueño: sin cambio | La barra sigue con Inicio, Ventas, Inventario, Clientes y Más; Materiales y Compras se agregan en la Etapa 6 | `03` |
+| D-42 | Modo oscuro | Pregunta del dueño (Etapa 5) | Ya existía (sigue el ajuste del teléfono desde el ajuste visual). Se conserva y se corrigió su contraste; queda por confirmar si el dueño lo quiere apagado | `02` |
 | D-50 | Integración continua con GitHub Actions y pruebas en `main` | Pendiente | Sí | `11` |
 | D-60 | Prioridad de la Etapa 6 | Pendiente | 1) medios de pago, incluido oro; 2) materiales y lotes; 3) proveedores y cuentas por pagar; 4) transformaciones y fabricación | `03`, `10` |
 | D4-03 | Al crear un pendiente desde el asistente, ¿guardar el descuento? | Decidida por el dueño: sí | **Aplicado en la Etapa 4** (como porcentaje; sin descuento el registro no cambia) | `10` |
