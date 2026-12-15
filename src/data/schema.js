@@ -107,6 +107,8 @@ export const FORMAS = {
   movimientos: {
     _requeridos: ['id'], id: 'texto', tipo: 'texto', ts: 'numero', productoId: 'texto', productoNombre: 'texto', fecha: 'fecha',
     stockAnterior: 'numeroOVacio', stockNuevo: 'numeroOVacio', cantidad: 'numero', motivo: 'texto',
+    // Etapa 6 (bloque 3): recepción de una compra a proveedor.
+    costoUnitario: 'numero', compraId: 'texto',
     ...ENVOLTORIO,
   },
   pedidos: {
@@ -140,8 +142,14 @@ export const FORMAS = {
     ...ENVOLTORIO,
   },
   compras: {
-    _requeridos: ['id', 'fecha'], id: 'texto', fecha: 'fecha', proveedorId: 'textoONulo', proveedorNombre: 'texto',
-    lineas: 'lista', total: 'numero', pagos: { lista: ABONO }, notas: 'texto', creadoTs: 'numero',
+    // Bloque 3 (D-66): sin lista de pagos; los pagos son gastos de tipo 'compra' con compraId.
+    _requeridos: ['id', 'fecha'], id: 'texto', numero: 'numero', fecha: 'fecha', proveedorId: 'textoONulo', proveedorNombre: 'texto',
+    lineas: { lista: {
+      id: 'texto', tipo: 'texto', nombre: 'texto',
+      productoId: 'texto', cantidad: 'numero', costoUnitario: 'numero', recibido: 'numero',
+      materialId: 'texto', descripcion: 'texto', pesoNeto: 'numero', pesoBruto: 'numero', leyDeclarada: 'numero', costo: 'numero', loteId: 'textoONulo',
+    } },
+    total: 'numero', notas: 'texto', creadoTs: 'numero',
     ...ENVOLTORIO,
   },
   transformaciones: {

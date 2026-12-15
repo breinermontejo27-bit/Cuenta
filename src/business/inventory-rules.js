@@ -423,8 +423,11 @@ export function movimientoBaja(p, { hoy, ahora, nuevoId }) {
 }
 
 /** Historial de compras de un producto (L1999–2002). */
-export function comprasDeProducto(p, gastos, ventas) {
-  const compras = gastos.filter((g) => g.tipo === 'compra' && g.productoId === p.id).sort((a, b) => compararTexto(b.fecha, a.fecha));
+export function comprasDeProducto(p, gastos, ventas, movimientos = []) {
+  // Etapa 6 (bloque 3): lo recibido de compras a proveedor también es compra del producto (al costo de la línea).
+  const recibidas = movimientos.filter((m) => m.tipo === 'recepcion' && m.productoId === p.id)
+    .map((m) => ({ fecha: m.fecha, cantidad: num(m.cantidad), monto: num(m.cantidad) * num(m.costoUnitario), compraId: m.compraId }));
+  const compras = gastos.filter((g) => g.tipo === 'compra' && g.productoId === p.id).concat(recibidas).sort((a, b) => compararTexto(b.fecha, a.fecha));
   const unidades = compras.reduce((s, g) => s + num(g.cantidad), 0);
   const invertido = compras.reduce((s, g) => s + num(g.monto), 0);
   const devueltas = (v) => (v.devoluciones || []).reduce((a, d) => a + (d.lineas || []).filter((l) => l.productoId === p.id).reduce((b, l) => b + num(l.cantidad), 0), 0);
@@ -474,7 +477,8 @@ export function historialInventario(ventas, gastos, movimientos, inventario) {
     cliente: v.clienteNombre, folio: v.folio || null, precio: it.precio,
   })));
   // Etapa 6: las compras de material (con lote) tienen su propio historial en Materiales; aquí solo productos.
-  gastos.filter((g) => g.tipo === 'compra' && !g.loteId).forEach((g) => {
+  // Bloque 3: los pagos a proveedores (compraId) no son unidades; lo recibido llega como movimiento 'recepcion'.
+  gastos.filter((g) => g.tipo === 'compra' && !g.loteId && !g.compraId).forEach((g) => {
     const prod = inventario.find((p) => p.id === g.productoId);
     ev.push({ tipo: 'compra', fecha: g.fecha, ts: 0, nombre: prod ? prod.nombre : (g.descripcion || 'Producto'), cantidad: num(g.cantidad), unitario: g.cantidad ? g.monto / g.cantidad : 0, total: g.monto });
   });
@@ -488,7 +492,7 @@ export function historialInventario(ventas, gastos, movimientos, inventario) {
 /** Variación de unidades que muestra el historial para cada evento (qty, L691–698). */
 export function variacionHistorial(e) {
   if (e.tipo === 'venta') return { texto: `-${e.cantidad}`, signo: 'neg' };
-  if (e.tipo === 'devolucion' || e.tipo === 'compra') return { texto: `+${e.cantidad}`, signo: 'pos' };
+  if (e.tipo === 'devolucion' || e.tipo === 'compra' || e.tipo === 'recepcion') return { texto: `+${e.cantidad}`, signo: 'pos' };
   if (e.tipo === 'ajuste') { const d = num(e.stockNuevo) - num(e.stockAnterior); return { texto: `${d > 0 ? '+' : ''}${d}`, signo: d >= 0 ? 'pos' : 'neg' }; }
   if (e.tipo === 'alta') return { texto: (e.stockNuevo !== undefined && e.stockNuevo !== '') ? `Stock ${e.stockNuevo}` : '', signo: '' };
   return { texto: '', signo: 'neg' };

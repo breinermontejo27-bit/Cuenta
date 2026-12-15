@@ -5,7 +5,7 @@ import { irA, pedirHoja } from '../../core/navigation.js';
 import { html, icono, montar } from '../../ui/html.js';
 
 const DESTINOS = [
-  ['facturas', 'Facturas', 'facturas'], ['gastos', 'Gastos', 'gastos'], ['materiales', 'Materiales', 'inventario'], ['reportes', 'Reportes', 'reportes'],
+  ['facturas', 'Facturas', 'facturas'], ['gastos', 'Gastos', 'gastos'], ['materiales', 'Materiales', 'inventario'], ['proveedores', 'Proveedores', 'clientes'], ['reportes', 'Reportes', 'reportes'],
   ['creditos', 'Créditos', 'caja'], ['pendientes', 'Pendientes', 'calendario'], ['ajustes', 'Ajustes', 'ajustes'],
 ];
 

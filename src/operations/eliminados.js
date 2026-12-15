@@ -1,11 +1,12 @@
-// Elementos eliminados (Etapa 3, borrado lógico): listar y recuperar clientes, productos y gastos eliminados.
+// Elementos eliminados (Etapa 3, borrado lógico): listar y recuperar clientes, productos, gastos y
+// proveedores (Etapa 6) eliminados.
 
 import { coleccionCompleta } from '../core/state.js';
 import { guardarCambios } from '../data/database.js';
 import { ErrorDeNegocio } from '../core/errors.js';
 import { exigirPermiso } from './comun.js';
 
-export const COLECCIONES_RECUPERABLES = Object.freeze(['clientes', 'inventario', 'gastos']);
+export const COLECCIONES_RECUPERABLES = Object.freeze(['clientes', 'inventario', 'gastos', 'proveedores']);
 
 /** Eliminados por colección, el más reciente primero. */
 export function listarEliminados() {

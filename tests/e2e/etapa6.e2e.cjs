@@ -1,4 +1,5 @@
-// Etapa 6 (nuevas funcionalidades), bloques 1, 2a y 2b · materiales y lotes, transferencia y pago con oro o plata,
+// Etapa 6 (nuevas funcionalidades), bloques 1, 2a, 2b y 3 · materiales y lotes, transferencia, pago con oro o plata,
+// proveedores, compras con recepción y cuentas por pagar,
 // de extremo a extremo en Chromium:
 // Más › Materiales, material con precio de referencia por gramo fino (con fecha e historial), compra de material
 // (lote con código, entrada, gasto de compra por su medio), validaciones junto al campo, salida / merma / ajuste con
@@ -406,6 +407,142 @@ const DATOS = {
     afirmar(lote && lote.costo === 60000, 'el lote cambió');
   });
 
+  // ---------------- Bloque 3 · Proveedores, compras, recepción y cuentas por pagar ----------------
+  const prod = async (id) => (await col('inventario')).find((x) => x.id === id);
+  const toques = async (sel) => { await p.click(sel); await p.waitForTimeout(150); };
+  let compra1;
+  await caso('P1 · Más › Proveedores; nueva compra sin proveedores pide crearlo primero (nombre obligatorio)', async () => {
+    await cerrar(); await p.goto(BASE + '/index.html#/mas'); await p.waitForTimeout(300);
+    afirmar((await p.textContent('#contenido')).includes('Proveedores'), 'Más sin Proveedores');
+    await p.goto(BASE + '/index.html#/proveedores'); await p.waitForTimeout(300);
+    afirmar((await p.textContent('#contenido')).includes('Aún no hay compras'), 'sin estado vacío');
+    await hoja('compra:nueva', {}); await p.waitForSelector(`${ULT} #pv_nombre`);
+    await guardar(); await p.waitForTimeout(150);
+    afirmar((await errorDe('pv_nombre')).includes('Escribe el nombre'), 'sin error de nombre');
+    await llenar({ pv_nombre: 'Joyas del Sur', pv_telefono: '3001234567', pv_documento: '900123' });
+    await guardar(); await p.waitForSelector(`${ULT} #cp_proveedor`);
+    const provs = await col('proveedores');
+    afirmar(provs.length === 1 && provs[0].nombre === 'Joyas del Sur' && provs[0].documento === '900123', JSON.stringify(provs));
+    afirmar(await p.inputValue(`${ULT} #cp_proveedor`) === provs[0].id, 'no quedó elegido');
+  });
+
+  await caso('P2 · compra con producto y material, pago parcial por transferencia y aún sin llegar: nada sube', async () => {
+    const antes = await prod('p1');
+    const lotesAntes = (await col('lotes')).length;
+    await guardar(); await p.waitForTimeout(200);
+    afirmar((await ultimoToast()).includes('Agrega al menos una línea'), await ultimoToast());
+    await toques(`${ULT} [data-accion="agregar-producto"]`);
+    await p.selectOption(`${ULT} #ln0_productoCompra`, 'p1');
+    await p.fill(`${ULT} #ln0_costo`, '38000');
+    await guardar(); await p.waitForTimeout(150);
+    afirmar((await errorDe('ln0_cantidad')).includes('mayor que 0'), 'sin error de cantidad: ' + await errorDe('ln0_cantidad'));
+    await p.fill(`${ULT} #ln0_cantidad`, '5');
+    await toques(`${ULT} [data-accion="agregar-material"]`);
+    afirmar(await p.inputValue(`${ULT} #ln0_cantidad`) === '5', 'se perdió lo escrito al agregar una línea');
+    await p.fill(`${ULT} #ln1_pesoNeto`, '10'); await p.fill(`${ULT} #ln1_quilates`, '18');
+    afirmar(await p.inputValue(`${ULT} #ln1_ley`) === '750', 'quilates → ley');
+    await p.fill(`${ULT} #ln1_costo`, '2500000'); await p.fill(`${ULT} #ln1_descripcion`, 'Granalla');
+    afirmar((await p.textContent(`${ULT} [data-zona="total"]`)).includes('2.690.000,00'), await p.textContent(`${ULT} [data-zona="total"]`));
+    await p.click(`${ULT} [data-grupo="forma-pago"] [data-valor="parcial"]`);
+    await p.fill(`${ULT} #cp_montoPago`, '3000000');
+    await p.uncheck(`${ULT} #cp_recibida`);
+    await guardar(); await p.waitForTimeout(200);
+    afirmar((await errorDe('cp_montoPago')).includes('no puede pasar'), 'sin error de pago: ' + await errorDe('cp_montoPago'));
+    await p.fill(`${ULT} #cp_montoPago`, '1000000');
+    await p.click(`${ULT} [data-grupo="medio-compra"] [data-valor="transferencia"]`);
+    await p.fill(`${ULT} #cp_notas`, 'Factura 55');
+    await guardar(); await p.waitForTimeout(500);
+    const c = (await col('compras'))[0];
+    afirmar(c && c.numero === 1 && c.total === 2690000 && c.lineas.length === 2 && c.notas === 'Factura 55', JSON.stringify(c));
+    const g = (await col('gastos')).find((x) => x.compraId === c.id);
+    afirmar(g && g.tipo === 'compra' && g.metodo === 'transferencia' && g.monto === 1000000, JSON.stringify(g));
+    const despues = await prod('p1');
+    afirmar(despues.stock === antes.stock && despues.costo === antes.costo && (await col('lotes')).length === lotesAntes, 'subió sin recibir');
+    const t = await p.textContent(`${ULT} .hoja`);
+    afirmar(t.includes('Compra Nº 1') && t.includes('Por recibir') && t.includes('Pago parcial') && t.includes('1.690.000,00'), t.slice(0, 400));
+    compra1 = c.id;
+  });
+
+  await caso('P3 · recepción parcial y luego el resto: stock con costo promedio, lote del material', async () => {
+    const antes = await prod('p1');
+    await p.click(`${ULT} [data-accion="recibir"]`); await p.waitForSelector(`${ULT} #ln0_cantidadRecibida`);
+    afirmar(await p.inputValue(`${ULT} #ln0_cantidadRecibida`) === '5', 'no propone lo que falta');
+    await p.fill(`${ULT} #ln0_cantidadRecibida`, '7'); await guardar(); await p.waitForTimeout(200);
+    afirmar((await errorDe('ln0_cantidadRecibida')).includes('No pueden llegar más'), 'sin error: ' + await errorDe('ln0_cantidadRecibida'));
+    await p.fill(`${ULT} #ln0_cantidadRecibida`, '2'); await p.uncheck(`${ULT} #ln1_material`);
+    await guardar(); await p.waitForTimeout(500);
+    let x = await prod('p1');
+    afirmar(x.stock === antes.stock + 2 && Math.abs(x.costo - (antes.stock * antes.costo + 2 * 38000) / (antes.stock + 2)) < 1e-6, JSON.stringify([antes, x]));
+    let c = (await col('compras')).find((y) => y.id === compra1);
+    afirmar(c.lineas[0].recibido === 2 && c.lineas[1].loteId === null, JSON.stringify(c.lineas));
+    afirmar((await p.textContent(`${ULT} .hoja`)).includes('Llegó una parte'), 'sin estado parcial');
+    const mov = (await col('movimientos')).slice(-1)[0];
+    afirmar(mov.tipo === 'recepcion' && mov.cantidad === 2 && mov.compraId === compra1, JSON.stringify(mov));
+    await p.click(`${ULT} [data-accion="recibir"]`); await p.waitForSelector(`${ULT} #ln0_cantidadRecibida`);
+    await guardar(); await p.waitForTimeout(500);
+    x = await prod('p1');
+    afirmar(x.stock === antes.stock + 5, 'stock ' + x.stock);
+    c = (await col('compras')).find((y) => y.id === compra1);
+    const lote = (await col('lotes')).find((l) => l.id === c.lineas[1].loteId);
+    afirmar(lote && lote.costo === 2500000 && lote.pesoNeto === 10 && lote.leyDeclarada === 750 && lote.origen.tipo === 'compraProveedor' && lote.origen.id === compra1 && lote.vendedor === 'Joyas del Sur', JSON.stringify(lote));
+    const t = await p.textContent(`${ULT} .hoja`);
+    afirmar(t.includes('Recibida') && t.includes(`lote ${lote.codigo}`) && !(await p.$(`${ULT} [data-accion="recibir"]`)), t.slice(0, 500));
+  });
+
+  await caso('P4 · pago del resto: no pasa del saldo; "Pagar todo" deja la compra pagada; la caja lo cuenta como compra', async () => {
+    const antes = await caja(hoy);
+    await p.click(`${ULT} [data-accion="pagar"]`); await p.waitForSelector(`${ULT} #pg_montoPago`);
+    await p.fill(`${ULT} #pg_montoPago`, '5000000'); await guardar(); await p.waitForTimeout(200);
+    afirmar((await errorDe('pg_montoPago')).includes('no puede pasar'), 'sin error: ' + await errorDe('pg_montoPago'));
+    await p.click(`${ULT} [data-accion="todo"]`);
+    afirmar(await p.inputValue(`${ULT} #pg_montoPago`) === '1690000', await p.inputValue(`${ULT} #pg_montoPago`));
+    await guardar(); await p.waitForTimeout(500);
+    const pagos = (await col('gastos')).filter((g) => g.compraId === compra1);
+    afirmar(pagos.length === 2 && pagos[1].monto === 1690000 && pagos[1].metodo === 'efectivo', JSON.stringify(pagos));
+    const t = await p.textContent(`${ULT} .hoja`);
+    afirmar(t.includes('Pagada') && !(await p.$(`${ULT} [data-accion="pagar"]`)), t.slice(0, 300));
+    const d = await caja(hoy);
+    afirmar(d.compras - antes.compras === 1690000 && antes.efectivoCaja - d.efectivoCaja === 1690000 && d.otros === antes.otros && d.ganancia === antes.ganancia, JSON.stringify([antes, d]));
+    await cerrar();
+  });
+
+  await caso('P5 · compra a crédito que ya llegó: sube el stock sin pago; cuentas por pagar por proveedor', async () => {
+    const antes = await prod('p1');
+    await hoja('compra:nueva', {}); await p.waitForSelector(`${ULT} #cp_proveedor`);
+    await toques(`${ULT} [data-accion="agregar-producto"]`);
+    await p.selectOption(`${ULT} #ln0_productoCompra`, 'p1');
+    await p.fill(`${ULT} #ln0_cantidad`, '2'); await p.fill(`${ULT} #ln0_costo`, '10000');
+    await p.click(`${ULT} [data-grupo="forma-pago"] [data-valor="credito"]`);
+    await guardar(); await p.waitForTimeout(500);
+    const c = (await col('compras')).find((x) => x.numero === 2);
+    afirmar(c && c.lineas[0].recibido === 2 && !(await col('gastos')).some((g) => g.compraId === c.id), JSON.stringify(c));
+    afirmar((await prod('p1')).stock === antes.stock + 2, 'no subió');
+    await cerrar(); await p.goto(BASE + '/index.html#/proveedores'); await p.waitForTimeout(400);
+    const t = await p.textContent('#app');
+    afirmar(t.includes('Le debes $ 20.000,00') && /Por pagar\s*\$ 20\.000,00/.test(t) && t.includes('Sin pagar'), t.slice(0, 700));
+    await p.goto(BASE + '/index.html#/proveedores/lista'); await p.waitForTimeout(400);
+    afirmar((await p.textContent('#contenido')).includes('20.000,00'), 'sin deuda en la lista');
+  });
+
+  await caso('P6 · historial de inventario, pago en Gastos, permisos y eliminar/recuperar proveedor', async () => {
+    await p.goto(BASE + '/index.html#/inventario/historial'); await p.waitForTimeout(400);
+    afirmar((await p.textContent('#contenido')).includes('Compra recibida'), 'historial sin recepción');
+    const pago = (await col('gastos')).find((g) => g.compraId === compra1);
+    await p.goto(BASE + '/index.html#/gastos'); await p.waitForTimeout(300);
+    await p.click(`#contenido .fila[data-id="${pago.id}"]`); await p.waitForTimeout(300);
+    afirmar((await p.textContent(`${ULT} .hoja`)).includes('pago a un proveedor'), 'sin aviso en el gasto');
+    await cerrar();
+    await p.evaluate(() => import('./src/core/sesion.js').then((m) => m.establecerSesion({ ...m.sesionActual(), rol: 'vendedor' })));
+    const msg = await p.evaluate(() => import('./src/operations/suppliers.js').then((o) => o.registrarCompra({ proveedorId: 'x', lineas: [] }).then(() => 'sin error', (e) => e.message)));
+    await p.evaluate(() => import('./src/core/sesion.js').then((m) => m.establecerSesion({ ...m.sesionActual(), rol: 'dueño' })));
+    afirmar(msg.includes('no tiene permiso'), msg);
+    const pv = (await col('proveedores'))[0];
+    await p.evaluate((id) => import('./src/operations/suppliers.js').then((o) => o.eliminarProveedor(id)), pv.id);
+    afirmar((await col('proveedores')).length === 0 && (await col('compras')).length === 2, 'se borraron las compras');
+    await p.evaluate((id) => import('./src/operations/eliminados.js').then((o) => o.recuperarEliminado('proveedores', id)), pv.id);
+    afirmar((await col('proveedores')).length === 1, 'no se recuperó');
+  });
+
   await caso('E13 · respaldo con lotes ida y vuelta; un respaldo anterior (sin colecciones nuevas) se restaura', async () => {
     const r = await p.evaluate(() => import('./src/operations/backup.js').then(async (b) => {
       const { texto } = await b.prepararRespaldo();
@@ -413,7 +550,7 @@ const DATOS = {
       const a = await b.analizarRespaldo(texto);
       return { ok: a.ok, esquema: obj.esquema ?? (obj.contenido && null), lotes: a.datos && a.datos.colecciones.lotes.length, movs: a.datos && a.datos.colecciones.movimientosMaterial.length, errores: a.errores };
     }));
-    afirmar(r.ok && r.lotes === 5 && r.movs === 8, JSON.stringify(r)); // los lotes del bloque 1 + 2 pagos con oro (bloque 2b)
+    afirmar(r.ok && r.lotes === 6 && r.movs === 9, JSON.stringify(r)); // bloque 1 + 2 pagos con oro (2b) + 1 compra a proveedor (3)
     const r2 = await p.evaluate(() => import('./src/operations/backup.js').then(async (b) => {
       const viejo = { app: 'orisma', version: 3, esquema: 2, fecha: '2026-12-01', datos: { clientes: [{ id: 'cx', nombre: 'Otro', telefono: '', email: '', direccion: '' }], inventario: [], ventas: [], gastos: [], movimientos: [], pedidos: [], config: { nombre: 'Tienda', moneda: '$' } } };
       const a = await b.analizarRespaldo(JSON.stringify(viejo));

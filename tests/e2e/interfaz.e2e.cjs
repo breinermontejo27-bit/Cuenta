@@ -32,14 +32,15 @@ const DATOS = {
   cuentas_pedidos: [{ id: 'pd1', creadoTs: 5, clienteId: 'c1', clienteNombre: 'Laura Gómez', tipo: 'pedido', estado: 'pendiente', fechaEntrega: '2026-12-30', fechaAnticipo: '2026-12-10', anticipo: 10000, anticipoMetodo: 'efectivo', descuentoPct: 0, items: [{ productoId: 'p1', nombre: 'Collar', precio: 90000, cantidad: 1, caracteristicas: '', costo: 0 }], abonos: [{ id: 'b1', fecha: '2026-12-10', monto: 10000, metodo: 'efectivo', nota: 'Anticipo' }], notas: '' }],
 };
 
-const RUTAS = ['inicio', 'ventas/ventas', 'ventas/pendientes', 'inventario/productos', 'inventario/stock', 'inventario/historial', 'clientes', 'mas', 'facturas', 'gastos', 'materiales', 'reportes/resumen', 'reportes/caja', 'reportes/flujo', 'ajustes'];
+const RUTAS = ['inicio', 'ventas/ventas', 'ventas/pendientes', 'inventario/productos', 'inventario/stock', 'inventario/historial', 'clientes', 'mas', 'facturas', 'gastos', 'materiales', 'proveedores/compras', 'proveedores/lista', 'reportes/resumen', 'reportes/caja', 'reportes/flujo', 'ajustes'];
 const HOJAS = [
   ['venta:nueva', {}], ['venta:ver', { ventaId: 'v1' }], ['factura:ver', { ventaId: 'v2' }], ['venta:devolver', { ventaId: 'v2' }],
   ['pendiente:nuevo', {}], ['pendiente:ver', { pendienteId: 'pd1' }], ['gasto:nuevo', {}], ['creditos:lista', {}], ['credito:abono', { ventaId: 'v1' }], ['venta:anular', { ventaId: 'v2' }],
   ['material:nuevo', {}], ['material:compra', {}],
+  ['proveedor:nuevo', {}], ['compra:nueva', {}], ['compra:detalle', { id: 'cmp1' }], ['compra:pagar', { id: 'cmp1' }], ['compra:recibir', { id: 'cmp1' }],
 ];
 const CLICS = [['inventario/productos', '#contenido .fila[data-id="p1"]', 'producto'],
-  ['materiales', '#contenido .fila[data-material]', 'material'], ['materiales', '#contenido .fila[data-lote]', 'lote'], ['clientes', '#contenido .fila[data-id="c1"]', 'cliente'],
+  ['materiales', '#contenido .fila[data-material]', 'material'], ['materiales', '#contenido .fila[data-lote]', 'lote'], ['proveedores/lista', '#contenido .fila[data-proveedor]', 'proveedor'], ['clientes', '#contenido .fila[data-id="c1"]', 'cliente'],
   ...['negocio', 'factura', 'garantia', 'productos', 'moneda', 'respaldo', 'eliminados', 'historial', 'bloqueo'].map((s) => ['ajustes', `[data-seccion="${s}"]`, 'ajustes:' + s])];
 
 async function medir(p, nombre) {
@@ -94,6 +95,15 @@ async function medir(p, nombre) {
       await o.registrarPrecioMaterial(m.id, { precio: 300000 });
       const r = await o.comprarMaterial(m.id, { pesoNeto: 12.345, pesoBruto: 13, leyDeclarada: 750, costo: 2500000, descripcion: 'Cadena rota con un nombre bastante largo', vendedor: 'Don Luis' });
       await o.moverLote(r.lote.id, { tipo: 'salida', peso: 2, motivo: 'Al taller' });
+    }));
+    // Etapa 6, bloque 3: un proveedor con una compra a medio recibir y a medio pagar (id fija para abrir sus hojas).
+    await p.evaluate(() => import('./src/operations/suppliers.js').then(async (o) => {
+      const pv = await o.guardarProveedor(null, { nombre: 'Distribuidora de Joyas con un nombre largo', telefono: '3001234567' });
+      const s = await import('./src/core/state.js');
+      const m = s.coleccion('materiales')[0];
+      const c = await o.registrarCompra({ proveedorId: pv.id, lineas: [{ tipo: 'producto', productoId: 'p1', cantidad: 4, costoUnitario: 20000 }, { tipo: 'material', materialId: m.id, pesoNeto: 5, leyDeclarada: 750, costo: 1200000 }], pago: { monto: 300000, metodo: 'efectivo' } });
+      const db = await import('./src/data/database.js');
+      await db.guardarCambios({ colecciones: { compras: s.coleccion('compras').map((x) => (x.id === c.id ? { ...x, id: 'cmp1' } : x)), gastos: s.coleccion('gastos').map((g) => (g.compraId === c.id ? { ...g, compraId: 'cmp1' } : g)) } });
     }));
     await p.evaluate(() => document.querySelectorAll('.toast').forEach((t) => t.remove()));
     const cerrar = () => p.evaluate(() => import('./src/core/navigation.js').then((m) => m.cerrarTodasLasHojas()));

@@ -25,7 +25,7 @@ export function abrirEditarGasto(id) {
   const capa = abrirHoja({
     titulo: 'Editar gasto',
     cuerpo: html`
-      ${g.loteId ? banner('info', 'Este gasto viene de una compra de material.', ' Editar el monto aquí no cambia el costo del lote: el lote se ve en Más › Materiales.') : g.tipo === 'compra' ? banner('info', 'Este gasto viene de una compra de inventario.', ' Editar el monto aquí no ajusta el stock ni el costo del producto: eso se hace desde Inventario.') : ''}
+      ${g.compraId ? banner('info', 'Este gasto es un pago a un proveedor.', ' Si cambias el monto o lo eliminas, cambia lo que falta por pagar de esa compra (Más › Proveedores). El stock no cambia.') : g.loteId ? banner('info', 'Este gasto viene de una compra de material.', ' Editar el monto aquí no cambia el costo del lote: el lote se ve en Más › Materiales.') : g.tipo === 'compra' ? banner('info', 'Este gasto viene de una compra de inventario.', ' Editar el monto aquí no ajusta el stock ni el costo del producto: eso se hace desde Inventario.') : ''}
       ${campo({ id: 'f_descripcion', etiqueta: 'Descripción', valor: g.descripcion, placeholder: '¿En qué se gastó?' })}
       ${filaCampos(campo({ id: 'f_monto', etiqueta: `Monto (${aj.moneda})`, tipo: 'number', dinero: true, valor: g.monto }), campo({ id: 'f_fecha', etiqueta: 'Fecha', tipo: 'date', valor: g.fecha }))}
       ${campo({ id: 'f_categoria', etiqueta: 'Categoría (opcional)', valor: g.categoria || '', placeholder: 'Ej. Renta, Insumos, Transporte' })}

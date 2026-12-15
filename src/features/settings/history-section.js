@@ -12,8 +12,8 @@ import { notificar } from '../../ui/notifications/toast.js';
 import { estadoVacio, insignia } from '../../ui/components/list.js';
 import { operar } from '../../ui/operar.js';
 
-const NOMBRES = { clientes: 'Clientes', inventario: 'Productos', gastos: 'Gastos', ventas: 'Ventas', pedidos: 'Pendientes', movimientos: 'Movimientos de inventario', ajustes: 'Ajustes', negocios: 'Negocio', usuarios: 'Usuarios', todo: 'Todos los datos' };
-const SINGULAR = { clientes: 'cliente', inventario: 'producto', gastos: 'gasto', ventas: 'venta', pedidos: 'pendiente', movimientos: 'movimiento', ajustes: 'ajustes', negocios: 'negocio', usuarios: 'usuario' };
+const NOMBRES = { clientes: 'Clientes', inventario: 'Productos', gastos: 'Gastos', ventas: 'Ventas', pedidos: 'Pendientes', movimientos: 'Movimientos de inventario', ajustes: 'Ajustes', negocios: 'Negocio', usuarios: 'Usuarios', proveedores: 'Proveedores', compras: 'Compras a proveedores', materiales: 'Materiales', lotes: 'Lotes', movimientosMaterial: 'Movimientos de material', todo: 'Todos los datos' };
+const SINGULAR = { clientes: 'cliente', inventario: 'producto', gastos: 'gasto', ventas: 'venta', pedidos: 'pendiente', movimientos: 'movimiento', ajustes: 'ajustes', negocios: 'negocio', usuarios: 'usuario', proveedores: 'proveedor', compras: 'compra', materiales: 'material', lotes: 'lote', movimientosMaterial: 'movimiento de material' };
 const ACCIONES = { crear: 'Creó', modificar: 'Cambió', eliminar: 'Eliminó', recuperar: 'Recuperó', anular: 'Anuló', borrar: 'Borró', 'reemplazar todo': 'Reemplazó todo', 'migrar a v2': 'Actualizó la estructura', 'revertir migración a v2': 'Revirtió la actualización' };
 const fechaHora = (iso) => (iso ? new Date(iso).toLocaleString('es', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '');
 const nombreDe = (c, r) => {
@@ -45,7 +45,7 @@ export function abrirEliminados() {
               <span class="fila-sub">Eliminado ${fechaHora((r.eliminacion || {}).fecha)}${(r.eliminacion || {}).motivo ? ` · ${r.eliminacion.motivo}` : ''}</span></span>
             <button type="button" class="btn btn-secundario" data-recuperar="${c}|${r.id}">Recuperar</button>
           </div></li>`)}</ul></section>`)}`
-      : estadoVacio({ icono: 'borrar', titulo: 'No hay nada eliminado', texto: 'Cuando elimines un cliente, un producto o un gasto, aparecerá aquí por si necesitas recuperarlo.' }));
+      : estadoVacio({ icono: 'borrar', titulo: 'No hay nada eliminado', texto: 'Cuando elimines un cliente, un producto, un gasto o un proveedor, aparecerá aquí por si necesitas recuperarlo.' }));
     zona.querySelectorAll('[data-recuperar]').forEach((b) => b.addEventListener('click', async () => {
       const [c, id] = b.dataset.recuperar.split('|');
       const r = await operar(zona, b, () => recuperarEliminado(c, id));

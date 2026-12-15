@@ -66,7 +66,7 @@ export function abrirFormularioProducto(id) {
   if (id && !p) return;
   const aj = obtenerAjustes();
   let foto = p && p.foto ? p.foto : '';
-  const hist = p ? comprasDeProducto(p, listar('gastos'), listar('ventas')) : null;
+  const hist = p ? comprasDeProducto(p, listar('gastos'), listar('ventas'), listar('movimientos')) : null;
   const historial = p ? seccion('Historial de compras', hist.compras.length ? html`
     ${tarjetaLineas([['Unidades compradas', hist.unidades, 'fuerte'], ['Total invertido', dinero(hist.invertido)], ['Costo promedio por unidad', dinero(hist.costoPromedio)], ['Unidades vendidas', hist.vendidas]])}
     ${tarjetaLineas(hist.compras.map((g) => [html`<span class="linea-titulo">${fecha(g.fecha)} · ${g.cantidad} unid.</span><span class="linea-sub">${dinero(g.cantidad ? g.monto / g.cantidad : 0)} por unidad</span>`, dinero(g.monto)]))}`

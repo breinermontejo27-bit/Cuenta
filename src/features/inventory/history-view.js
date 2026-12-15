@@ -7,7 +7,7 @@ import { estadoVacio } from '../../ui/components/list.js';
 import { historialInventario, variacionHistorial } from '../../business/inventory-rules.js';
 import { contiene } from '../../business/text.js';
 
-const TIPO = { venta: 'Venta', compra: 'Compra', ajuste: 'Ajuste de stock', alta: 'Producto nuevo', baja: 'Producto eliminado', devolucion: 'Devolución' };
+const TIPO = { venta: 'Venta', compra: 'Compra', ajuste: 'Ajuste de stock', alta: 'Producto nuevo', baja: 'Producto eliminado', devolucion: 'Devolución', recepcion: 'Compra recibida' };
 const POR_DEFECTO = { alta: 'Producto agregado', baja: 'Producto eliminado' };
 
 function detalle(e) {
