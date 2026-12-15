@@ -419,10 +419,10 @@ dispositivo o muchos años de datos.
 
 | Código | Tema | Estado |
 |---|---|---|
-| D4-03 | El asistente de venta, al crear un pendiente, **no guarda el descuento** | Pendiente de decisión |
-| D4-05 | "Ventas" en ganancia y reportes **incluye el impuesto** | Pendiente de decisión |
-| D4-07 | El comprobante de abono **consume un número cada vez que se abre** | Pendiente de decisión |
-| D4-08 | La anulación borra la venta y reescribe la caja de días pasados | Pendiente (ver P4) |
+| D4-03 | El asistente de venta, al crear un pendiente, **no guarda el descuento** | Resuelto en la Etapa 4: se guarda (decisión del dueño) |
+| D4-05 | "Ventas" en ganancia y reportes **incluye el impuesto** | Decidido: sin cambio |
+| D4-07 | El comprobante de abono **consume un número cada vez que se abre** | Resuelto en la Etapa 4: número fijo por abono |
+| D4-08 | La anulación borra la venta y reescribe la caja de días pasados | Resuelto en la Etapa 3 (D-21) |
 | D4-09, D4-15, D4-18 | Comportamientos de la original conservados: editar anticipo, reservas al entregar, stock en el formulario de pendientes | Documentados en `docs/orisma-2.0/etapa-1` |
 | RK-02 | Ventas de contado sin abonos se cuentan como efectivo en la caja | Conservado |
 | Duplicado | **Dos rutas para comprar inventario** (producto y Gastos). Ya dejan el mismo registro (rc.5), pero son dos pantallas | Aceptable; unificable en Abastecimiento |

@@ -58,6 +58,28 @@ funciones y 92 reglas) y en la auditoría `01`. Todos se **conservan**: ninguno 
 | RF-N12 | Resolver las decisiones pendientes D4-03, D4-05, D4-07 y D4-08 (ver `00`) | P2 |
 | RF-N13 | Historial comercial por cliente | P3 |
 
+**Implementado en la Etapa 4 (2.1.0-alfa.3):**
+
+- **RF-N10 · Devolución de venta** (`business/returns-rules.js`, `operations/sales.js` `devolverVenta`, hoja `venta:devolver`).
+  Botón "Devolver productos" en el detalle de la venta y en la factura; se eligen las unidades y el motivo es obligatorio.
+  - Las unidades vuelven al stock con un movimiento `devolucion`.
+  - En crédito, primero baja la deuda; el resto se devuelve hoy por el medio por el que entró (proporcional a lo pagado en efectivo y tarjeta), como gasto `devolucion` con `ventaId`. Así sale de la caja de hoy sin contarse como gasto operativo.
+  - La venta original no cambia: guarda `devoluciones[]` con fecha, líneas, valor, costo, impuesto, lo que bajó la deuda y lo reembolsado.
+  - Reportes y estado de resultados restan valor, costo e impuesto en el mes de la devolución (reverso en `ventasContables`); el número de ventas no cambia. La caja de días pasados no cambia.
+  - Una venta con devoluciones ya no se puede anular. Hace falta el permiso `anular`. Queda en el historial con su motivo. La línea de venta guarda ahora su costo unitario.
+  - Decisión del dueño: en pedidos y encargos cancelados solo se devuelve el efectivo (ya era así, porque su ganancia no se había sumado).
+- **RF-N11 · Código del producto:** campo opcional, único sin distinguir mayúsculas. Se busca por nombre o código en Inventario, en el asistente de venta y en la compra desde Gastos; el código exacto aparece primero.
+- **RF-N12:**
+  - D4-03 aplicado: el pendiente del asistente guarda el descuento.
+  - D4-05 sin cambio.
+  - D4-07 aplicado: el número del comprobante queda en el último abono y se reutiliza.
+  - D4-08 ya estaba resuelto en la Etapa 3.
+- **RF-N13 · Historial comercial** en la ficha del cliente: un resumen (compras, comprado, pagado, deuda, devuelto, última compra y pendientes) y los 30 movimientos más recientes, que llevan a cada venta o pendiente. Se calcula a partir de los registros existentes.
+- **Consultas:** las pantallas ya no leen el estado ni los servicios directamente; leen a través de `operations/consultas.js` y de las fachadas `documentos`, `contacto` y `lock`. El verificador de arquitectura lo exige como error.
+- **Fuera de alcance:**
+  - movimientos de inventario como registro propio (pasan a la Etapa 6, con los lotes);
+  - borrar un abono erróneo sigue siendo una corrección.
+
 ### Medios de pago (Etapa 6) · P1
 
 | Código | Requisito |

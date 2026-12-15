@@ -74,7 +74,7 @@ Para todas las decisiones de esta tabla:
 | D-40 | PDF con texto real en vez de imagen | Pendiente | Se evalúa en la Etapa 5 | `09` |
 | D-50 | Integración continua con GitHub Actions y pruebas en `main` | Pendiente | Sí | `11` |
 | D-60 | Prioridad de la Etapa 6 | Pendiente | 1) medios de pago, incluido oro; 2) materiales y lotes; 3) proveedores y cuentas por pagar; 4) transformaciones y fabricación | `03`, `10` |
-| D4-03 | Al crear un pendiente desde el asistente, ¿guardar el descuento? | Pendiente | Sí (recomendado) | `10` |
-| D4-05 | "Ventas" en reportes, ¿con o sin impuesto? | Pendiente | Sin cambio hasta decidir | `10` |
-| D4-07 | Comprobante de abono: ¿número fijo por abono en vez de uno nuevo al abrirlo? | Pendiente | Número fijo (recomendado) | `10` |
+| D4-03 | Al crear un pendiente desde el asistente, ¿guardar el descuento? | Decidida por el dueño: sí | **Aplicado en la Etapa 4** (como porcentaje; sin descuento el registro no cambia) | `10` |
+| D4-05 | "Ventas" en reportes, ¿con o sin impuesto? | Decidida por el dueño: sin cambio | "Ventas" sigue incluyendo el impuesto | `10` |
+| D4-07 | Comprobante de abono: ¿número fijo por abono en vez de uno nuevo al abrirlo? | Decidida por el dueño: número fijo. **Aplicado en la Etapa 4** | Número fijo (recomendado) | `10` |
 | H-1, H-2 | Corregir compras y devoluciones antiguas | Pendiente | No se tocan hasta autorizar | `07` |

@@ -71,3 +71,11 @@ Decisión de la Etapa 2 (A9): no se usa como base; se reemplaza en la Etapa 4 y 
 | 2026-12-14 | Modernización | Etapas 0 y 1 (auditoría y diseño, solo documentos `docs/00` a `12`). Autorizado por el dueño: retiro de `/prueba/` (2.0.0-rc.11, solicitud #11 unida a `main`). |
 | 2026-12-14 | Modernización | Etapa 2 (rama `claude/modernizacion-etapa2`, 2.1.0-alfa.1): modelo de datos v2 con migración verificada y vuelta atrás. Etapa 3 (rama `claude/modernizacion-etapa3`, 2.1.0-alfa.2): respaldo con huella y frase, copias automáticas, historial de cambios, borrado lógico, permisos y anulación con historial. Unitarias 157/157; 16 suites e2e con 310/310 casos. |
 | 2026-12-14 | Instalación | Autorizado por el dueño ("instalamos todo al final"). Solicitud #12 (rama `claude/instalar-etapas-2-3`, solo archivos de la app) unida a `main`: Orisma 2.1.0-alfa.2 publicada en la dirección principal (GitHub Pages correcto). Actualización real desde la rc.11 con datos: aviso de versión nueva, base v3, datos idénticos, funciones nuevas comprobadas sobre los datos migrados. |
+| 2026-12-15 | Modernización | Etapa 4 (rama `claude/modernizacion-etapa4`, 2.1.0-alfa.3):
+- consultas sin `coleccion()` ni servicios en las pantallas;
+- devolución de venta total o parcial;
+- D4-03 y D4-07 aplicados (D4-05 sin cambio, por decisión del dueño);
+- código del producto con búsqueda;
+- historial comercial del cliente.
+
+Unitarias 180/180; 17 suites e2e, 328/328 casos (nueva `etapa4` 17/17); comparaciones con la original iguales (desviaciones decididas documentadas en las pruebas). Sin unir a `main`. |

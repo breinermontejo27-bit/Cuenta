@@ -19,4 +19,11 @@ El detalle de cada versión está en `docs/orisma-2.0/` (informes por etapa y po
 | 2026-12-14 | rc.11 | Retiro de la copia `/prueba/` (página que borra su copia guardada y lleva a la app). El service worker solo responde con la app en su propia dirección (antes respondía a cualquier dirección del sitio) |
 | 2026-12-14 | 2.1.0-alfa.1 | **Etapa 2 · infraestructura y datos:** modelo v2 (envoltorio en cada registro, negocio y dueño, base IndexedDB v2 con índices por negocio), instantánea independiente antes de migrar, migración verificada con vuelta atrás, sellado al guardar, sesión, repositorios por negocio, `redondearDinero`, avisos de arquitectura, respaldos con negocio y usuarios (esquema 2) |
 | 2026-12-14 | 2.1.0-alfa.2 | **Etapa 3 · seguridad, respaldo y auditoría:** respaldo formato 4 con huella y frase opcional (AES-GCM), copias automáticas diarias con retención y recuperación de registros sueltos, recordatorio en Inicio, base v3 con historial de cambios encadenado y verificable, borrado lógico con "Elementos eliminados", permisos por rol en cada operación, anulación de ventas con historial (D-21). Corrige un error de navegación al recargar con una hoja abierta |
+| 2026-12-15 | 2.1.0-alfa.3 | **Etapa 4 · reglas de negocio:**
+- devolución de venta total o parcial (RF-N10): stock, deuda primero, dinero por el medio por el que entró, reverso en el mes de la devolución y la caja de días pasados intacta;
+- descuento del pendiente creado en el asistente (D4-03);
+- número fijo del comprobante de abono (D4-07);
+- código del producto con búsqueda (RF-N11);
+- historial comercial del cliente (RF-N13);
+- las pantallas leen a través de consultas (sin `coleccion()` ni servicios). |
 | 2026-12-14 | 2.1.0-alfa.2 instalada | Etapas 2 y 3 publicadas juntas en la dirección principal (solicitud #12). Actualización real desde la rc.11 con datos comprobada |
