@@ -88,6 +88,7 @@ export function abrirFormularioProducto(id) {
       ${clave}
       ${detalleTecnico(p)}
       ${campo({ id: 'f_nombre', etiqueta: 'Nombre del producto', valor: p ? p.nombre : '', placeholder: 'Nombre' })}
+      ${campo({ id: 'f_codigo', etiqueta: 'Código o referencia (opcional)', valor: p ? (p.codigo || '') : '', placeholder: 'Ej. AN-0142', ayuda: 'Para encontrarlo rápido al vender o buscar.' })}
       ${selectorImagen('pfoto', 'Foto del producto (opcional)', foto, 'Sin foto')}
       ${campo({ id: 'f_categoria', etiqueta: 'Categoría (opcional)', valor: p ? (p.categoria || '') : '', placeholder: 'Ej. Bebidas, Ropa, Accesorios', lista: 'listaCategorias' })}
       <datalist id="listaCategorias">${categorias(listar('inventario')).map((c) => html`<option value="${c}">`)}</datalist>
@@ -157,7 +158,7 @@ export function abrirFormularioProducto(id) {
   $('[data-accion="cancelar"]').addEventListener('click', capa.cerrar);
   $('[data-accion="guardar"]').addEventListener('click', async (e) => {
     const r = await operar(el, e.currentTarget, () => guardarProducto(id, {
-      nombre: valor(el, 'f_nombre'), categoria: valor(el, 'f_categoria'), descripcion: valor(el, 'f_descripcion'),
+      nombre: valor(el, 'f_nombre'), codigo: valor(el, 'f_codigo'), categoria: valor(el, 'f_categoria'), descripcion: valor(el, 'f_descripcion'),
       costo: valor(el, 'f_costo'), margen: valor(el, 'f_margen'), precio: valor(el, 'f_precio'),
       stock: servicio.checked ? '' : (valor(el, 'f_stock') === '' ? '0' : valor(el, 'f_stock')),
       foto, stockMinimo: valor(el, 'f_umbral'), sinAlerta: valor(el, 'f_sinAlerta'), motivo: valor(el, 'f_stockMotivo'),

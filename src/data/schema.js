@@ -76,7 +76,7 @@ const ENVOLTORIO = {
 export const FORMAS = {
   clientes: { _requeridos: ['id', 'nombre'], id: 'texto', nombre: 'texto', telefono: 'texto', email: 'texto', direccion: 'texto', ...ENVOLTORIO },
   inventario: {
-    _requeridos: ['id', 'nombre'], id: 'texto', nombre: 'texto', categoria: 'texto', descripcion: 'texto',
+    _requeridos: ['id', 'nombre'], id: 'texto', nombre: 'texto', codigo: 'texto', categoria: 'texto', descripcion: 'texto',
     costo: 'numero', margen: 'numeroOVacio', precio: 'numeroOVacio', stock: 'numeroOVacio', foto: 'imagen',
     stockMinimo: 'numeroOVacio', sinAlerta: 'booleano',
     // Características técnicas de joyería (opcionales; ficha técnica, dic-2026)

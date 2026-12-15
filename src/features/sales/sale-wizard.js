@@ -18,7 +18,7 @@ import { operar } from '../../ui/operar.js';
 import { registrarVenta, verificarDisponible } from '../../operations/sales.js';
 import { crearPendienteDesdeAsistente } from '../../operations/orders.js';
 import { totalesVenta, descuentoPorcentaje, descuentoDesdeTotal, costoCarrito, gananciaVenta, margenSobreCosto } from '../../business/sales-rules.js';
-import { disponible, mensajeSinStock } from '../../business/inventory-rules.js';
+import { disponible, mensajeSinStock, buscarProductos } from '../../business/inventory-rules.js';
 import { abrirServicioLibre, abrirPrendaAMedida } from './sale-items.js';
 import { pintarPago, leerMontosPago, actualizarResto, confirmarCobro, mostrarVentaRegistrada } from './sale-payment.js';
 import { contiene } from '../../business/text.js';
@@ -70,7 +70,7 @@ export function abrirAsistente() {
     const aj = obtenerAjustes();
     montar(zonaPaso, html`
       <div class="banner info cliente-elegido">${icono('clientes')}<div><strong>${est.cliente.nombre}</strong>${est.cliente.telefono || ''}</div>${botonTexto('Cambiar', 'cambiar-cliente')}</div>
-      ${campo({ id: 'w_producto', etiqueta: 'Agregar producto', placeholder: 'Buscar producto…' })}
+      ${campo({ id: 'w_producto', etiqueta: 'Agregar producto', placeholder: 'Nombre o código…' })}
       <ul class="lista" data-zona="resultados" hidden></ul>
       <div class="acciones-texto">${botonTexto('+ Servicio o producto libre', 'servicio')}${botonTexto('+ Prenda a medida', 'prenda')}</div>
       <div data-zona="carrito"></div>
@@ -164,9 +164,9 @@ export function abrirAsistente() {
       const t = e.target.value.trim().toLowerCase();
       const res = $('[data-zona="resultados"]');
       if (!t) { res.hidden = true; return; }
-      const encontrados = listar('inventario').filter((p) => contiene(p.nombre, t)).slice(0, 8);
+      const encontrados = buscarProductos(listar('inventario'), t).slice(0, 8);
       res.hidden = false;
-      montar(res, encontrados.length ? html`${encontrados.map((p) => html`<li><button type="button" class="fila" data-producto="${p.id}"><span class="fila-principal"><span class="fila-titulo">${p.nombre}</span></span><span class="fila-valor"><span class="monto">${dinero(p.precio)}</span></span></button></li>`)}` : html`<li class="nota">Sin productos con ese nombre</li>`);
+      montar(res, encontrados.length ? html`${encontrados.map((p) => html`<li><button type="button" class="fila" data-producto="${p.id}"><span class="fila-principal"><span class="fila-titulo">${p.nombre}</span>${p.codigo ? html`<span class="fila-sub">Ref. ${p.codigo}</span>` : ''}</span><span class="fila-valor"><span class="monto">${dinero(p.precio)}</span></span></button></li>`)}` : html`<li class="nota">Sin productos con ese nombre</li>`);
       res.querySelectorAll('[data-producto]').forEach((b) => b.addEventListener('click', () => {
         const p = listar('inventario').find((x) => x.id === b.dataset.producto);
         const existente = est.carrito.find((it) => it.productoId === p.id);

@@ -1,7 +1,7 @@
 // Etapa 4 (modernización: reglas de negocio), de extremo a extremo en Chromium:
 // devolución total o parcial de una venta (RF-N10), descuento del pendiente creado en el asistente (D4-03) y número fijo
 // del comprobante de abono (D4-07); para la devolución: validaciones, contado, crédito (primero baja la deuda), pago mixto,
-// caja de días pasados intacta, reportes del mes, permisos e historial.
+// caja de días pasados intacta, reportes del mes, permisos e historial; y código del producto con búsqueda (RF-N11).
 // Uso: node tests/e2e/etapa4.e2e.cjs   (requiere playwright). Datos ficticios.
 const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path');
@@ -240,7 +240,31 @@ const DATOS = {
     await cerrar();
   });
 
-  await caso('D15 · sin errores en la página ni diálogos inesperados', async () => {
+  // ---------------- RF-N11 · código o referencia del producto ----------------
+  await caso('D15 · código del producto: se guarda desde el formulario, no se repite y se busca en Inventario y al vender', async () => {
+    await cerrar(); await p.goto(BASE + '/index.html#/inventario'); await p.waitForTimeout(400);
+    await p.click('#contenido .fila[data-id="p1"]'); await p.waitForSelector(`${ULT} #f_codigo`);
+    await p.fill(`${ULT} #f_codigo`, ' COL-01 '); await p.click(`${ULT} [data-accion="guardar"]`);
+    await p.waitForFunction(() => !document.querySelector('#capas .velo'), null, { timeout: 5000 });
+    afirmar((await col('inventario')).find((x) => x.id === 'p1').codigo === 'COL-01', 'no guardó el código');
+    await p.click('#contenido .fila[data-id="p2"]'); await p.waitForSelector(`${ULT} #f_codigo`);
+    await p.fill(`${ULT} #f_codigo`, 'col-01'); await p.click(`${ULT} [data-accion="guardar"]`); await p.waitForTimeout(300);
+    afirmar((await p.textContent(`${ULT} #f_codigo-error`)).includes('otro producto'), 'aceptó un código repetido');
+    afirmar(!(await col('inventario')).find((x) => x.id === 'p2').codigo, 'guardó el repetido');
+    await cerrar();
+    const lista = await p.evaluate(() => import('./src/business/inventory-rules.js').then((m) => import('./src/core/state.js').then((s) => m.buscarProductos(s.coleccion('inventario'), 'col-01').map((x) => x.id))));
+    afirmar(lista.join() === 'p1', lista.join());
+    await p.fill('#campoBuscar', 'col-01'); await p.waitForTimeout(500);
+    const t = await p.textContent('#contenido');
+    afirmar(t.includes('Collar') && t.includes('Ref. COL-01') && !t.includes('Aretes'), 'lista: ' + t.slice(0, 200));
+    await p.fill('#campoBuscar', ''); await p.waitForTimeout(200);
+    await hoja('venta:nueva', {}); await p.click(`${ULT} .fila[data-cliente="c1"]`);
+    await p.type(`${ULT} #w_producto`, 'col-01'); await p.waitForSelector(`${ULT} [data-producto="p1"]`);
+    afirmar(!(await p.$(`${ULT} [data-producto="p2"]`)), 'el buscador mostró otro producto');
+    await cerrar();
+  });
+
+  await caso('D16 · sin errores en la página ni diálogos inesperados', async () => {
     afirmar(!p.errores.length, p.errores.join(' | '));
     afirmar(!p.dialogos.length, p.dialogos.join(' | '));
   });

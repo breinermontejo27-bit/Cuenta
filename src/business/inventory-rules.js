@@ -2,7 +2,7 @@
 // (Etapa 1, Documento 2 §3: RI-01 … RI-17). Funciones puras: reciben los datos y devuelven resultados nuevos.
 
 import { num } from './numbers.js';
-import { compararTexto } from './text.js';
+import { compararTexto, contiene } from './text.js';
 
 /** RI-01 · ¿El producto controla stock? (stock vacío = sin control; ver "diferencias de borde" en la documentación). */
 export function tieneControlStock(p) {
@@ -351,9 +351,12 @@ export function fichaDeProducto(p) {
  * los anteriores, también cuando se vacían a propósito (foto, categoría, unidades, aviso…).
  * @returns {{ ok: false, campo: 'nombre' } | { ok: true, producto: Object, movimiento: Object|null }}
  */
-export function guardarProducto(anterior, f, { hoy, ahora, nuevoId }) {
+export function guardarProducto(anterior, f, { hoy, ahora, nuevoId }, inventario = []) {
   const nombre = String(f.nombre || '').trim();
   if (!nombre) return { ok: false, campo: 'nombre' };
+  // Código o referencia (Etapa 4, RF-N11): opcional y único entre los productos (sin distinguir mayúsculas).
+  const codigo = f.codigo === undefined ? undefined : limpiarCodigo(f.codigo);
+  if (codigo && productoPorCodigo(inventario, codigo, anterior ? anterior.id : null)) return { ok: false, campo: 'codigo', error: 'codigoRepetido' };
   const joyeria = datosJoyeria(f, anterior);
   if (!joyeria.ok) return joyeria;
   const producto = {
@@ -369,11 +372,13 @@ export function guardarProducto(anterior, f, { hoy, ahora, nuevoId }) {
     stockMinimo: f.stockMinimo === '' ? '' : Number(f.stockMinimo),
     sinAlerta: !!f.sinAlerta,
   };
+  if (codigo) producto.codigo = codigo;
   // Datos de joyería escritos en el formulario (los vaciados a propósito no se guardan).
   for (const [clave, dato] of Object.entries(joyeria.datos)) if (dato !== undefined) producto[clave] = dato;
   // Campos que el formulario no maneja: se copian del producto anterior al final, sin tocar los del formulario
   // (así el registro queda idéntico al de siempre cuando el producto no tiene campos adicionales).
-  if (anterior) for (const [clave, dato] of Object.entries(anterior)) if (!(clave in producto) && !(clave in joyeria.datos)) producto[clave] = dato;
+  // El código lo maneja el formulario: vaciado a propósito no se copia (si el formulario no lo envía, se conserva).
+  if (anterior) for (const [clave, dato] of Object.entries(anterior)) if (!(clave in producto) && !(clave in joyeria.datos) && !(clave === 'codigo' && codigo !== undefined)) producto[clave] = dato;
   let movimiento = null;
   if (anterior) {
     const stockOriginal = (anterior.stock !== '' && anterior.stock !== null) ? Number(anterior.stock) : null;
@@ -386,6 +391,30 @@ export function guardarProducto(anterior, f, { hoy, ahora, nuevoId }) {
     movimiento = { id: nuevoId(), tipo: 'alta', ts: ahora, productoId: producto.id, productoNombre: nombre, stockNuevo: producto.stock === '' ? '' : producto.stock, fecha: hoy };
   }
   return { ok: true, producto, movimiento };
+}
+
+/** Código tal como se guarda: sin espacios a los lados ni repetidos por dentro. */
+export function limpiarCodigo(t) {
+  return String(t == null ? '' : t).trim().replace(/\s+/g, ' ');
+}
+
+/** Producto con ese código exacto (sin distinguir mayúsculas), salvo el de `exceptoId`. */
+export function productoPorCodigo(inventario, codigo, exceptoId = null) {
+  const c = limpiarCodigo(codigo).toLowerCase();
+  if (!c) return null;
+  return (inventario || []).find((p) => p.id !== exceptoId && p.codigo && String(p.codigo).toLowerCase() === c) || null;
+}
+
+/**
+ * Búsqueda de productos por nombre o por código (Etapa 4, RF-N11). Un código exacto va primero; luego los demás en
+ * el orden de la lista. `termino` se compara sin distinguir mayúsculas; vacío devuelve todos.
+ */
+export function buscarProductos(inventario, termino) {
+  const t = String(termino || '').trim().toLowerCase();
+  if (!t) return inventario.slice();
+  const coincide = inventario.filter((p) => contiene(p.nombre, t) || contiene(p.codigo, t));
+  const exacto = coincide.filter((p) => p.codigo && String(p.codigo).toLowerCase() === t);
+  return [...exacto, ...coincide.filter((p) => !exacto.includes(p))];
 }
 
 /** RI-06 · Movimiento de baja al eliminar un producto (L2161). */
