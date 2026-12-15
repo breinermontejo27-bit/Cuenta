@@ -110,7 +110,9 @@ test('6 · la venta guarda la copia de la joya en el ítem; los productos genera
   const v = construirVenta({ cliente: { id: 'c1', nombre: 'Laura' }, carrito, descuento: { tipo: 'monto', valor: 0 }, impuestoPct: 0, notas: '', medio: 'efectivo', montos: {} }, ctx);
   assert.deepEqual(v.items[0].joya, ficha);
   assert.equal('joya' in v.items[1], false);
-  assert.deepEqual(Object.keys(v.items[1]), ['productoId', 'nombre', 'precio', 'cantidad', 'caracteristicas', 'foto', 'materiales']);
+  // Etapa 4: cada ítem guarda además su costo unitario (para devoluciones parciales exactas).
+  assert.deepEqual(Object.keys(v.items[1]), ['productoId', 'nombre', 'precio', 'cantidad', 'caracteristicas', 'foto', 'materiales', 'costo']);
+  assert.equal(v.items[1].costo, 5000);
   assert.equal(v.total, 852000);
   assert.equal(v.costoTotal, 605000);
 });

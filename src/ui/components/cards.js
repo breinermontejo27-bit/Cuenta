@@ -1,7 +1,7 @@
 // Tarjetas: líneas de detalle, cifra destacada, cuadrícula de cifras y avisos (banners).
 
 import { html, icono } from '../html.js';
-import { fecha } from '../format.js';
+import { fecha, dinero } from '../format.js';
 
 /** Líneas "concepto · valor". Cada línea: [concepto, valor, clase?] (clase: 'fuerte', 'total'; valorClase en el 4.º). */
 export function lineas(filas) {
@@ -46,4 +46,17 @@ export function avisoAnulada(registro) {
   if (!registro || registro.estadoRegistro !== 'anulado') return '';
   const a = registro.anulacion || {};
   return banner('error', `Venta anulada el ${fecha(a.fecha)}`, a.motivo ? ` · ${a.motivo}` : '');
+}
+
+/** Lista de devoluciones ya hechas de una venta (para el detalle y la factura). */
+export function listaDevoluciones(v) {
+  const ds = v.devoluciones || [];
+  if (!ds.length) return '';
+  return html`<section class="seccion" data-zona="devoluciones"><h3 class="seccion-titulo">Devoluciones</h3>
+    ${ds.map((d) => tarjetaLineas([
+      [html`<span class="linea-titulo">${fecha(d.fecha)} · ${d.lineas.map((l) => `${l.cantidad} × ${l.nombre}`).join(', ')}</span><span class="linea-sub">${d.motivo}</span>`, '-' + dinero(d.valor), 'fuerte'],
+      d.aDeuda > 0 ? ['Bajó la deuda', dinero(d.aDeuda)] : null,
+      d.reembolso.efectivo > 0 ? ['Devuelto en efectivo', dinero(d.reembolso.efectivo)] : null,
+      d.reembolso.tarjeta > 0 ? ['Devuelto a tarjeta', dinero(d.reembolso.tarjeta)] : null,
+    ]))}</section>`;
 }

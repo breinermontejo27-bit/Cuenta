@@ -8,6 +8,7 @@ import { confirmarAnulacion, abrirDetalleVenta } from './sale-detail.js';
 import { abrirDetallePendiente } from './pending-detail.js';
 import { abrirDetalleApartado } from './layaway-detail.js';
 import { abrirFicha } from './technical-sheet.js';
+import { abrirDevolucion } from './return-form.js';
 import { listar } from '../../operations/consultas.js';
 
 export default {
@@ -22,6 +23,8 @@ export default {
   usa: ['ventas', 'pedidos', 'clientes', 'inventario'],
   hojas: {
     'venta:anular': ({ ventaId }) => confirmarAnulacion(ventaId),
+    // Devolución total o parcial (Etapa 4; también la pide Facturas).
+    'venta:devolver': ({ ventaId }) => abrirDevolucion(ventaId),
     // Ficha técnica y garantía de una joya vendida (también la pide Facturas).
     'ficha:abrir': ({ ventaId }) => abrirFicha(ventaId),
     // Para abrirlas desde Inicio (ajuste visual final).

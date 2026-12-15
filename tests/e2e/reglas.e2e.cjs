@@ -30,7 +30,11 @@ const afirmarIgual = (a, b, msg) => { const x = JSON.stringify(a), y = JSON.stri
 const afirmar = (c, m) => { if (!c) throw new Error(m); };
 // Los códigos generados (ids, marcas de tiempo y referencias a un producto recién creado) son aleatorios: se igualan.
 const SEMBRADOS = new Set(['p1', 'p2', 'p3', 'p4', 'c1', 'c2']);
-const normalizar = (o) => JSON.parse(JSON.stringify(o, (k, v) => {
+// Etapa 4 (RF-N10): Orisma guarda además el costo unitario en cada línea de una venta (para valorar devoluciones);
+// la original no lo tiene. Las líneas de venta son las que llevan foto y materiales; se quita al comparar.
+const sinCostoDeLinea = (v) => (v && typeof v === 'object' && !Array.isArray(v) && 'foto' in v && 'materiales' in v && 'costo' in v ? (({ costo, ...r }) => r)(v) : v);
+const normalizar = (o) => JSON.parse(JSON.stringify(o, (k, v0) => {
+  const v = sinCostoDeLinea(v0);
   if ((k === 'id' || k === 'creadoTs' || k === 'ts') && typeof v !== 'object') return '·';
   if ((k === 'productoId' || k === 'clienteId') && typeof v === 'string' && !SEMBRADOS.has(v)) return '·nuevo';
   return v;

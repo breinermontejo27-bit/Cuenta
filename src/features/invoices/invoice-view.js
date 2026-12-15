@@ -17,7 +17,8 @@ import { documento, aplicarColor } from './invoice-document.js';
 import { conectarVisor } from '../../ui/components/document-viewer.js';
 import { abrirEdicionFactura } from './invoice-edit.js';
 import { esAnulada } from '../../business/sales-rules.js';
-import { avisoAnulada } from '../../ui/components/cards.js';
+import { avisoAnulada, listaDevoluciones } from '../../ui/components/cards.js';
+import { pendientesDeDevolver } from '../../business/returns-rules.js';
 
 export function verFactura(ventaId) {
   const v = listar('ventas').find((x) => x.id === ventaId);
@@ -37,7 +38,7 @@ function abrirDocumento(v, { esFactura }) {
         : esFactura && v.fiado && (v.abonos || []).length ? html`<button type="button" class="btn btn-secundario btn-bloque" data-accion="abonar">Ver o corregir abonos</button>` : ''}
       <div id="zonaImpresion" class="visor-doc"><div class="escala-doc">${documento(v)}</div></div>
       <div class="acciones-doc">${botonTexto('Ver a tamaño real', 'ampliar')}</div>
-      ${esFactura ? html`<div class="acciones-texto">${piezasConFicha(v).length ? botonTexto('Ficha técnica y garantía', 'ficha') : ''}${esAnulada(v) ? '' : html`${botonTexto('Editar datos de la factura', 'editar')}${botonTexto('Anular factura', 'anular', true)}`}</div>` : ''}`,
+      ${esFactura ? html`<div class="acciones-texto">${piezasConFicha(v).length ? botonTexto('Ficha técnica y garantía', 'ficha') : ''}${esAnulada(v) ? '' : html`${botonTexto('Editar datos de la factura', 'editar')}${pendientesDeDevolver(v).some((n) => n > 0) ? botonTexto('Devolver productos', 'devolver') : ''}${(v.devoluciones || []).length ? '' : botonTexto('Anular factura', 'anular', true)}`}</div>${listaDevoluciones(v)}` : ''}`,
     pie: html`${acciones([{ texto: 'Imprimir', accion: 'imprimir', icono: 'imprimir' }, { texto: 'Compartir PDF', accion: 'pdf', tipo: 'primario', icono: 'compartir' }])}`,
   });
   const el = capa.elemento;
@@ -53,6 +54,8 @@ function abrirDocumento(v, { esFactura }) {
   if (ficha) ficha.addEventListener('click', () => pedirHoja('ficha:abrir', { ventaId: v.id }));
   const anular = el.querySelector('[data-accion="anular"]');
   if (anular) anular.addEventListener('click', () => pedirHoja('venta:anular', { ventaId: v.id }));
+  const devolver = el.querySelector('[data-accion="devolver"]');
+  if (devolver) devolver.addEventListener('click', () => pedirHoja('venta:devolver', { ventaId: v.id }));
 }
 
 /** Genera el PDF y lo comparte; si el teléfono no permite compartir archivos, lo descarga y abre el chat (L3467–3514). */

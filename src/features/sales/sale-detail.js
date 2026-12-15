@@ -8,7 +8,8 @@ import { dinero, fecha, folio } from '../../ui/format.js';
 import { abrirHoja } from '../../ui/overlays/sheet.js';
 import { notificar } from '../../ui/notifications/toast.js';
 import { acciones, botonTexto, campo, valor } from '../../ui/components/fields.js';
-import { tarjetaLineas, seccion, avisoAnulada } from '../../ui/components/cards.js';
+import { tarjetaLineas, seccion, avisoAnulada, listaDevoluciones } from '../../ui/components/cards.js';
+import { pendientesDeDevolver } from '../../business/returns-rules.js';
 import { operar } from '../../ui/operar.js';
 import { generarFactura } from '../../operations/invoices.js';
 import { anularVenta } from '../../operations/sales.js';
@@ -55,7 +56,9 @@ export function abrirDetalleVenta(id) {
       ])}
       ${v.gananciaEstimada !== undefined ? seccion('Ganancia de esta venta', tarjetaLineas([['Ganancia', dinero(v.gananciaEstimada), 'fuerte', v.gananciaEstimada >= 0 ? 'pos' : 'neg']])) : ''}
       ${piezasConFicha(v).length ? botonTexto('Ficha técnica y garantía', 'ficha') : ''}
-      ${esAnulada(v) ? '' : botonTexto('Anular venta', 'anular', true)}`,
+      ${listaDevoluciones(v)}
+      ${!esAnulada(v) && pendientesDeDevolver(v).some((n) => n > 0) ? botonTexto('Devolver productos', 'devolver') : ''}
+      ${esAnulada(v) || (v.devoluciones || []).length ? '' : botonTexto('Anular venta', 'anular', true)}`,
     pie: acciones(esAnulada(v) ? [{ texto: 'Cerrar', accion: 'cerrar-detalle' }] : [{ texto: 'Cerrar', accion: 'cerrar-detalle' }, { texto: 'Generar factura', accion: 'factura', tipo: 'primario' }]),
   });
   const el = capa.elemento;
@@ -68,6 +71,8 @@ export function abrirDetalleVenta(id) {
   });
   const anular = el.querySelector('[data-accion="anular"]');
   if (anular) anular.addEventListener('click', () => confirmarAnulacion(v.id));
+  const devolver = el.querySelector('[data-accion="devolver"]');
+  if (devolver) devolver.addEventListener('click', () => pedirHoja('venta:devolver', { ventaId: v.id }));
   const abonar = el.querySelector('[data-accion="abonar"]');
   if (abonar) abonar.addEventListener('click', async () => { await capa.cerrar(); pedirHoja('credito:abono', { ventaId: v.id, alVolver: () => abrirDetalleVenta(v.id) }); });
   const ficha = el.querySelector('[data-accion="ficha"]');

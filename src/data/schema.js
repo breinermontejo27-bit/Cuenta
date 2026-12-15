@@ -44,6 +44,12 @@ export function esImagen(v) {
 }
 
 const ABONO = { id: 'texto', fecha: 'fecha', monto: 'numero', metodo: 'textoONulo', nota: 'texto', corregido: 'fecha' };
+// Devolución de venta (Etapa 4): ver business/returns-rules.js.
+const DEVOLUCION = {
+  id: 'texto', fecha: 'fecha', lineas: { lista: { indice: 'numero', productoId: 'textoONulo', nombre: 'texto', cantidad: 'numero' } },
+  valor: 'numero', costo: 'numero', impuesto: 'numero', aDeuda: 'numero', reembolso: { objeto: { efectivo: 'numero', tarjeta: 'numero' } },
+  motivo: 'texto', por: 'texto',
+};
 const MATERIAL = { productoId: 'textoONulo', nombre: 'texto', cantidad: 'numero' };
 // Características técnicas de una joya: en el producto (con esJoya) y, copiadas al vender, en el ítem de la venta.
 const JOYA = {
@@ -83,6 +89,7 @@ export const FORMAS = {
     items: { lista: ITEM }, sumaItems: 'numero', descuentoTipo: 'texto', descuentoPct: 'numero', descuentoMonto: 'numero',
     subtotal: 'numero', impuesto: 'numero', total: 'numero', costoTotal: 'numero', gananciaEstimada: 'numero',
     notas: 'texto', fecha: 'fecha', metodoPago: 'texto', fiado: 'booleano', abonos: { lista: ABONO },
+    devoluciones: { lista: DEVOLUCION },
     ...ENVOLTORIO,
   },
   gastos: {

@@ -19,7 +19,11 @@ const servidor = http.createServer((q, r) => {
 const SEMBRADOS = new Set(['p1', 'p2', 'p3', 'p4', 'c1', 'c2', 'v1', 'v2', 'pd1']);
 // Modelo v2 (Etapa 2): el envoltorio (negocio, fechas, versión, estado) solo existe en Orisma; se quita al comparar.
 const SOBRE = new Set(['negocioId', 'creadoEn', 'creadoPor', 'modificadoEn', 'modificadoPor', 'version', 'estadoRegistro']);
-const normalizar = (o) => JSON.parse(JSON.stringify(o, (k, v) => {
+// Etapa 4 (RF-N10): Orisma guarda además el costo unitario en cada línea de una venta (para valorar devoluciones);
+// la original no lo tiene. Las líneas de venta son las que llevan foto y materiales; se quita al comparar.
+const sinCostoDeLinea = (v) => (v && typeof v === 'object' && !Array.isArray(v) && 'foto' in v && 'materiales' in v && 'costo' in v ? (({ costo, ...r }) => r)(v) : v);
+const normalizar = (o) => JSON.parse(JSON.stringify(o, (k, v0) => {
+  const v = sinCostoDeLinea(v0);
   if (SOBRE.has(k)) return undefined;
   if ((k === 'id' || k === 'creadoTs' || k === 'ts') && typeof v !== 'object') return SEMBRADOS.has(v) ? v : '·';
   if ((k === 'productoId' || k === 'clienteId') && typeof v === 'string' && !SEMBRADOS.has(v)) return '·nuevo';

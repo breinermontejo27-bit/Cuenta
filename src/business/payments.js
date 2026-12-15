@@ -12,7 +12,9 @@ export function abonadoVenta(venta) {
 export function saldoVenta(venta) {
   // Una venta anulada (Etapa 3) ya no se debe.
   if (venta.estadoRegistro === 'anulado') return 0;
-  return venta.fiado ? Math.max(0, num(venta.total) - abonadoVenta(venta)) : 0;
+  // Una devolución (Etapa 4) baja primero la deuda: lo que bajó queda en devoluciones[].aDeuda.
+  const devuelto = (venta.devoluciones || []).reduce((s, d) => s + num(d.aDeuda), 0);
+  return venta.fiado ? Math.max(0, num(venta.total) - abonadoVenta(venta) - devuelto) : 0;
 }
 
 /** RC-03 · Deuda de un cliente (clienteSaldo, L557). */

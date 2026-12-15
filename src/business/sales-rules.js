@@ -134,7 +134,8 @@ export function construirVenta({ cliente, carrito, descuento, impuestoPct, notas
     clienteId: cliente.id, clienteNombre: cliente.nombre,
     clienteDireccion: cliente.direccion || '', clienteTelefono: cliente.telefono || '', clienteEmail: cliente.email || '',
     // `joya`: copia de las características técnicas al momento de la venta (solo productos marcados como joya).
-    items: carrito.map((it) => ({ productoId: it.productoId, nombre: it.nombre, precio: it.precioUnit, cantidad: it.cantidad, caracteristicas: it.caracteristicas || '', foto: it.foto || '', materiales: it.materiales || [], ...(it.joya ? { joya: it.joya } : {}) })),
+    // `costo` (unitario, Etapa 4): para que una devolución parcial reste exactamente la ganancia de esa pieza.
+    items: carrito.map((it) => ({ productoId: it.productoId, nombre: it.nombre, precio: it.precioUnit, cantidad: it.cantidad, caracteristicas: it.caracteristicas || '', foto: it.foto || '', materiales: it.materiales || [], costo: num(it.costo), ...(it.joya ? { joya: it.joya } : {}) })),
     sumaItems: tot.suma, descuentoTipo: descuento.tipo, descuentoPct: tot.descuentoPct, descuentoMonto: tot.descuentoMonto,
     subtotal: tot.subtotal, impuesto: tot.impuesto, total: tot.total,
     costoTotal: costoCarrito(carrito), gananciaEstimada: gananciaVenta(carrito, tot),
@@ -177,6 +178,8 @@ export function pagadoPorMedio(venta) {
  */
 export function anularVenta(venta, { ventas, inventario }, { hoy, ahora, nuevoId }, { motivo = '', por = null } = {}) {
   if (esAnulada(venta)) return { ok: false, error: 'anulada' };
+  // Con devoluciones, lo que queda se devuelve con otra devolución (Etapa 4): anular mezclaría las dos cuentas.
+  if ((venta.devoluciones || []).length) return { ok: false, error: 'devoluciones' };
   const razon = String(motivo || '').trim();
   if (!razon) return { ok: false, error: 'motivo', campo: 'motivoAnulacion' };
   let inv = inventario;
@@ -216,6 +219,14 @@ export function ventasContables(ventas) {
   const r = [];
   for (const v of ventas) {
     r.push(v);
+    // Etapa 4: cada devolución resta su valor, costo, impuesto y unidades el día en que se hizo.
+    for (const d of v.devoluciones || []) {
+      r.push({
+        ...v, id: `${v.id}~devolucion~${d.id}`, reverso: true, devolucion: true, fecha: d.fecha, fiado: false, abonos: [], devoluciones: [],
+        total: -num(d.valor), costoTotal: -num(d.costo), impuesto: -num(d.impuesto), gananciaEstimada: -(num(d.valor) - num(d.impuesto) - num(d.costo)),
+        items: (d.lineas || []).map((l) => ({ ...(v.items[l.indice] || {}), cantidad: -num(l.cantidad) })),
+      });
+    }
     if (!esAnulada(v)) continue;
     r.push({
       ...v, id: `${v.id}~reverso`, reverso: true, fecha: (v.anulacion && v.anulacion.fecha) || v.fecha, fiado: false, abonos: [],

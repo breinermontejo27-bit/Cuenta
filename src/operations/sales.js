@@ -8,6 +8,8 @@ import { descontarStock, disponible, mensajeSinStock, validarMateriales, fichaDe
 import { contexto } from './contexto.js';
 import { buscar, exigir, exigirPermiso } from './comun.js';
 import { sesionActual } from '../core/sesion.js';
+import { devolverVenta as reglaDevolver } from '../business/returns-rules.js';
+import { saldoVenta } from '../business/payments.js';
 
 /** Comprueba que el carrito quepa en el disponible (RI-16). Lanza ErrorDeNegocio con el mensaje de la original. */
 export function verificarDisponible(carrito) {
@@ -52,5 +54,23 @@ export async function anularVenta(id, motivo = '') {
     movimientos: [...coleccion('movimientos'), ...r.movimientos],
     gastos: [...coleccion('gastos'), ...r.devoluciones],
   }, motivo: String(motivo).trim() });
+  return r;
+}
+
+/**
+ * Devolución de una venta, total o parcial (Etapa 4, RF-N10): las unidades vuelven al inventario, primero baja la deuda
+ * y el resto del dinero sale HOY por el mismo medio por el que entró. Todo en una sola transacción.
+ * @param {{ lineas: Array<{ indice, cantidad }>, motivo: string }} datos
+ */
+export async function devolverVenta(id, datos) {
+  exigirPermiso('anular');
+  const venta = buscar('ventas', id);
+  const r = exigir(reglaDevolver(venta, datos, { inventario: coleccion('inventario'), saldo: saldoVenta(venta) }, contexto(), { por: sesionActual().usuarioId }));
+  await guardarCambios({ colecciones: {
+    ventas: coleccion('ventas').map((x) => (x.id === id ? r.venta : x)),
+    inventario: r.inventario,
+    movimientos: [...coleccion('movimientos'), ...r.movimientos],
+    gastos: [...coleccion('gastos'), ...r.gastos],
+  }, motivo: String(datos.motivo || '').trim() });
   return r;
 }
