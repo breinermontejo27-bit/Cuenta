@@ -25,6 +25,18 @@ export const MENSAJES = Object.freeze({
   altoMm: 'El alto debe ser un número mayor que 0 (en milímetros).',
   diametroMm: 'El diámetro debe ser un número mayor que 0 (en milímetros).',
   tipoJoya: 'Elige un tipo de joya de la lista.',
+  // Etapa 6 · materiales y lotes
+  material: 'Elige el material.',
+  materialRepetido: 'Ya hay un material con ese nombre.',
+  precioReferencia: 'El precio por gramo fino debe ser mayor que 0.',
+  pesoNeto: 'El peso neto debe ser mayor que 0 (en gramos).',
+  pesoBruto: 'El peso bruto no puede ser menor que el neto.',
+  ley: 'La ley va de 1 a 1000 milésimas (18 k = 750). Escribe la ley o los quilates.',
+  costo: 'El costo no puede ser negativo.',
+  tipoMovimiento: 'Elige el tipo de movimiento.',
+  motivoMaterial: 'Escribe el motivo (queda en el historial del lote).',
+  pesoMovimiento: 'Escribe los gramos (en un ajuste, con − si se resta).',
+  pesoDisponible: 'El lote no tiene tantos gramos.',
 });
 
 /** Mensaje para un error de abono de pendiente (L1339, L1514). `dinero` formatea el saldo. */

@@ -101,12 +101,12 @@ funciones y 92 reglas) y en la auditoría `01`. Todos se **conservan**: ninguno 
 
 | Código | Requisito | Prioridad |
 |---|---|---|
-| RF-N40 | Tipos de material configurables (oro, plata, otros) con precio de referencia por gramo fino | P1 |
-| RF-N41 | Compra de material: vendedor o proveedor, peso, quilataje o ley (declarada y verificada), pureza estimada y comprobada, oro fino teórico, precio de referencia, valor acordado, forma de pago y comprobantes. Genera un lote | P1 |
-| RF-N42 | Lotes con origen, fecha, peso bruto y neto, ley, pureza, valoración, costo, estado, historial y destino | P1 |
-| RF-N43 | Movimientos de material: entrada, salida, consumo, merma, transferencia y ajuste con motivo | P1 |
+| RF-N40 | Tipos de material configurables (oro, plata, otros) con precio de referencia por gramo fino | P1 · Hecho (bloque 1): precio escrito por el dueño con fecha e historial |
+| RF-N41 | Compra de material: vendedor o proveedor, peso, quilataje o ley (declarada y verificada), pureza estimada y comprobada, oro fino teórico, precio de referencia, valor acordado, forma de pago y comprobantes. Genera un lote | P1 · Hecho (bloque 1) con vendedor ocasional; proveedor y comprobantes en el bloque 3 |
+| RF-N42 | Lotes con origen, fecha, peso bruto y neto, ley, pureza, valoración, costo, estado, historial y destino | P1 · Hecho (bloque 1) |
+| RF-N43 | Movimientos de material: entrada, salida, consumo, merma, transferencia y ajuste con motivo | P1 · Hecho (bloque 1): entrada, salida, merma y ajuste con motivo; consumo y transferencia llegan con la fabricación (bloque 4) |
 | RF-N44 | Transformaciones (fundición o aleación): lotes de origen → lotes resultantes, con merma y costo trasladado | P2 |
-| RF-N45 | Existencias y valoración por material y por lote, sin consolidar perdiendo el origen | P1 |
+| RF-N45 | Existencias y valoración por material y por lote, sin consolidar perdiendo el origen | P1 · Hecho (bloque 1) |
 
 ### Operaciones (Etapa 6) · P2
 
@@ -120,7 +120,7 @@ funciones y 92 reglas) y en la auditoría `01`. Todos se **conservan**: ninguno 
 
 | Código | Requisito |
 |---|---|
-| RF-N60 | Inventario valorizado que incluye metales (a costo y a referencia) |
+| RF-N60 | Inventario valorizado que incluye metales (a costo y a referencia). **Metales: hecho en el bloque 1** (Más › Materiales) |
 | RF-N61 | Rentabilidad por pieza, material, fabricación y servicio |
 | RF-N62 | Reclamos de garantía con estado |
 

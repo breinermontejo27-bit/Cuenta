@@ -75,7 +75,10 @@ Para todas las decisiones de esta tabla:
 | D-41 | Navegación por áreas (Etapa 5) | Decidida por el dueño: sin cambio | La barra sigue con Inicio, Ventas, Inventario, Clientes y Más; Materiales y Compras se agregan en la Etapa 6 | `03` |
 | D-42 | Modo oscuro | Pregunta del dueño (Etapa 5) | Ya existía (sigue el ajuste del teléfono desde el ajuste visual). Se conserva y se corrigió su contraste; queda por confirmar si el dueño lo quiere apagado | `02` |
 | D-50 | Integración continua con GitHub Actions y pruebas en `main` | Pendiente | Sí | `11` |
-| D-60 | Prioridad de la Etapa 6 | Pendiente | 1) medios de pago, incluido oro; 2) materiales y lotes; 3) proveedores y cuentas por pagar; 4) transformaciones y fabricación | `03`, `10` |
+| D-60 | Prioridad de la Etapa 6 | Decidida por el dueño (Etapa 6) | Orden: 1) materiales y lotes; 2) medios de pago, incluido oro; 3) proveedores y cuentas por pagar; 4) transformaciones y fabricación | `03`, `10` |
+| D-61 | Transferencia en la caja | Decidida por el dueño (Etapa 6) | Línea propia "Transferencia"; solo el efectivo cuenta como dinero en el cajón (se aplica en el bloque 2) | `04` §4 |
+| D-62 | Precio de referencia del oro y la plata | Decidida por el dueño (Etapa 6) | Lo escribe el dueño por gramo fino, con fecha; se guarda el historial y funciona sin conexión. **Aplicado en el bloque 1** | `04`, `10` |
+| D-63 | Merma de una transformación | Decidida por el dueño (Etapa 6) | El costo pasa al metal que queda (se reparte entre los lotes resultantes por su fino); no es un gasto aparte (se aplica en el bloque 4) | `10` |
 | D4-03 | Al crear un pendiente desde el asistente, ¿guardar el descuento? | Decidida por el dueño: sí | **Aplicado en la Etapa 4** (como porcentaje; sin descuento el registro no cambia) | `10` |
 | D4-05 | "Ventas" en reportes, ¿con o sin impuesto? | Decidida por el dueño: sin cambio | "Ventas" sigue incluyendo el impuesto | `10` |
 | D4-07 | Comprobante de abono: ¿número fijo por abono en vez de uno nuevo al abrirlo? | Decidida por el dueño: número fijo. **Aplicado en la Etapa 4** | Número fijo (recomendado) | `10` |

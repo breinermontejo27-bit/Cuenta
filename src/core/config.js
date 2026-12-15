@@ -13,7 +13,12 @@ export const NOMBRE_BD = MODO_PRUEBA ? 'orisma-prueba' : 'orisma';
 
 // Colecciones del negocio. Los nombres coinciden con las claves de la versión original
 // (`cuentas_<coleccion>`) para que la migración no tenga que renombrar nada (Etapa 2, A6).
-export const COLECCIONES = Object.freeze(['clientes', 'inventario', 'ventas', 'gastos', 'movimientos', 'pedidos']);
+// Las seis de la versión original (en su orden); los pasos 1 y 2 de la base se crearon con estas.
+export const COLECCIONES_ORIGINALES = Object.freeze(['clientes', 'inventario', 'ventas', 'gastos', 'movimientos', 'pedidos']);
+// Etapa 6 (materiales, lotes, proveedores, compras y fabricación). Un respaldo o unos datos sin ellas valen igual
+// (se toman como listas vacías).
+export const COLECCIONES_ETAPA6 = Object.freeze(['materiales', 'lotes', 'movimientosMaterial', 'proveedores', 'compras', 'transformaciones', 'ordenesTrabajo']);
+export const COLECCIONES = Object.freeze([...COLECCIONES_ORIGINALES, ...COLECCIONES_ETAPA6]);
 
 // Valores por defecto de los ajustes. Copia exacta de la versión original:
 // configuración inicial (index.html L465) + CONFIG_DEFAULTS (L474).

@@ -6,9 +6,10 @@
 
 // 2 = modelo v2 (envoltorio con negocio, usuario, fechas, versión y estado; negocios y usuarios). Un respaldo con un
 // esquema mayor que este se rechaza (es de una versión más nueva de la app).
-export const VERSION_ESQUEMA = 2;
+// 3 = Etapa 6 (materiales, lotes, proveedores, compras y fabricación).
+export const VERSION_ESQUEMA = 3;
 
-import { COLECCIONES, AJUSTES_INICIALES, CONFIG_DEFAULTS } from '../core/config.js';
+import { COLECCIONES, COLECCIONES_ETAPA6, AJUSTES_INICIALES, CONFIG_DEFAULTS } from '../core/config.js';
 
 export { COLECCIONES };
 
@@ -95,6 +96,8 @@ export const FORMAS = {
   gastos: {
     _requeridos: ['id', 'descripcion', 'fecha'], id: 'texto', tipo: 'texto', metodo: 'texto', descripcion: 'texto',
     monto: 'numero', fecha: 'fecha', categoria: 'texto', productoId: 'texto', cantidad: 'numero',
+    // Etapa 6: la salida de dinero de una compra de material o de un pago a proveedor apunta a su origen.
+    loteId: 'texto', compraId: 'texto', proveedorId: 'texto',
     ...ENVOLTORIO,
   },
   movimientos: {
@@ -106,6 +109,46 @@ export const FORMAS = {
     _requeridos: ['id', 'clienteNombre', 'items'], id: 'texto', tipo: 'texto', estado: 'texto', clienteId: 'texto', clienteNombre: 'texto',
     fechaEntrega: 'fecha', anticipo: 'numeroOVacio', anticipoMetodo: 'texto', fechaAnticipo: 'fecha', descuentoPct: 'numero',
     abonos: { lista: ABONO }, items: { lista: ITEM }, notas: 'texto', creadoTs: 'numero', canceladoFecha: 'fecha', comprobante: 'numero',
+    ...ENVOLTORIO,
+  },
+  // ----- Etapa 6 (docs/04 §3): materiales, lotes, proveedores, compras y fabricación -----
+  materiales: {
+    _requeridos: ['id', 'nombre'], id: 'texto', nombre: 'texto', unidad: 'texto', activo: 'booleano', notas: 'texto',
+    // Precio de referencia por gramo fino, escrito por el dueño, con su fecha (el último vigente es el más reciente).
+    precios: { lista: { fecha: 'fecha', precio: 'numero' } },
+    ...ENVOLTORIO,
+  },
+  lotes: {
+    _requeridos: ['id', 'materialId', 'codigo', 'fecha'], id: 'texto', materialId: 'texto', codigo: 'texto', fecha: 'fecha',
+    origen: { objeto: { tipo: 'texto', id: 'textoONulo' } }, descripcion: 'texto', vendedor: 'texto',
+    pesoBruto: 'numero', pesoNeto: 'numero', leyDeclarada: 'numeroOVacio', leyVerificada: 'numeroOVacio',
+    costo: 'numero', estado: 'texto', notas: 'texto',
+    ...ENVOLTORIO,
+  },
+  movimientosMaterial: {
+    _requeridos: ['id', 'loteId', 'tipo', 'fecha'], id: 'texto', loteId: 'texto', materialId: 'texto', fecha: 'fecha', ts: 'numero',
+    tipo: 'texto', peso: 'numero', motivo: 'texto', destino: { objeto: { tipo: 'texto', id: 'textoONulo' } },
+    ...ENVOLTORIO,
+  },
+  proveedores: {
+    _requeridos: ['id', 'nombre'], id: 'texto', nombre: 'texto', documento: 'texto', telefono: 'texto', email: 'texto',
+    direccion: 'texto', notas: 'texto',
+    ...ENVOLTORIO,
+  },
+  compras: {
+    _requeridos: ['id', 'fecha'], id: 'texto', fecha: 'fecha', proveedorId: 'textoONulo', proveedorNombre: 'texto',
+    lineas: 'lista', total: 'numero', pagos: { lista: ABONO }, notas: 'texto', creadoTs: 'numero',
+    ...ENVOLTORIO,
+  },
+  transformaciones: {
+    _requeridos: ['id', 'fecha'], id: 'texto', fecha: 'fecha', tipo: 'texto', origen: { lista: { loteId: 'texto', peso: 'numero' } },
+    resultado: { lista: { loteId: 'texto' } }, merma: 'numero', costoTotal: 'numero', notas: 'texto',
+    ...ENVOLTORIO,
+  },
+  ordenesTrabajo: {
+    _requeridos: ['id', 'fecha'], id: 'texto', fecha: 'fecha', descripcion: 'texto', estado: 'texto', pedidoId: 'textoONulo',
+    consumos: { lista: { loteId: 'texto', peso: 'numero', costo: 'numero' } }, manoObra: 'numero', costo: 'numero',
+    productoId: 'textoONulo', notas: 'texto',
     ...ENVOLTORIO,
   },
   ajustes: {
@@ -168,7 +211,8 @@ export function revisarRegistro(coleccion, registro, ruta = coleccion) {
 export function revisarDatos(datos, modo = 'legado') {
   const errores = [], forma = [], huerfanas = [], conteos = {};
   for (const c of COLECCIONES) {
-    const lista = datos.colecciones[c];
+    // Datos y respaldos anteriores a la Etapa 6 no traen sus colecciones: equivalen a listas vacías.
+    const lista = datos.colecciones[c] === undefined && COLECCIONES_ETAPA6.includes(c) ? [] : datos.colecciones[c];
     if (!Array.isArray(lista)) { errores.push(`${c}: no es una lista`); continue; }
     conteos[c] = lista.length;
     const vistos = new Set();

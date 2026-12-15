@@ -32,12 +32,14 @@ const DATOS = {
   cuentas_pedidos: [{ id: 'pd1', creadoTs: 5, clienteId: 'c1', clienteNombre: 'Laura Gómez', tipo: 'pedido', estado: 'pendiente', fechaEntrega: '2026-12-30', fechaAnticipo: '2026-12-10', anticipo: 10000, anticipoMetodo: 'efectivo', descuentoPct: 0, items: [{ productoId: 'p1', nombre: 'Collar', precio: 90000, cantidad: 1, caracteristicas: '', costo: 0 }], abonos: [{ id: 'b1', fecha: '2026-12-10', monto: 10000, metodo: 'efectivo', nota: 'Anticipo' }], notas: '' }],
 };
 
-const RUTAS = ['inicio', 'ventas/ventas', 'ventas/pendientes', 'inventario/productos', 'inventario/stock', 'inventario/historial', 'clientes', 'mas', 'facturas', 'gastos', 'reportes/resumen', 'reportes/caja', 'reportes/flujo', 'ajustes'];
+const RUTAS = ['inicio', 'ventas/ventas', 'ventas/pendientes', 'inventario/productos', 'inventario/stock', 'inventario/historial', 'clientes', 'mas', 'facturas', 'gastos', 'materiales', 'reportes/resumen', 'reportes/caja', 'reportes/flujo', 'ajustes'];
 const HOJAS = [
   ['venta:nueva', {}], ['venta:ver', { ventaId: 'v1' }], ['factura:ver', { ventaId: 'v2' }], ['venta:devolver', { ventaId: 'v2' }],
   ['pendiente:nuevo', {}], ['pendiente:ver', { pendienteId: 'pd1' }], ['gasto:nuevo', {}], ['creditos:lista', {}], ['credito:abono', { ventaId: 'v1' }], ['venta:anular', { ventaId: 'v2' }],
+  ['material:nuevo', {}], ['material:compra', {}],
 ];
-const CLICS = [['inventario/productos', '#contenido .fila[data-id="p1"]', 'producto'], ['clientes', '#contenido .fila[data-id="c1"]', 'cliente'],
+const CLICS = [['inventario/productos', '#contenido .fila[data-id="p1"]', 'producto'],
+  ['materiales', '#contenido .fila[data-material]', 'material'], ['materiales', '#contenido .fila[data-lote]', 'lote'], ['clientes', '#contenido .fila[data-id="c1"]', 'cliente'],
   ...['negocio', 'factura', 'garantia', 'productos', 'moneda', 'respaldo', 'eliminados', 'historial', 'bloqueo'].map((s) => ['ajustes', `[data-seccion="${s}"]`, 'ajustes:' + s])];
 
 async function medir(p, nombre) {
@@ -86,6 +88,13 @@ async function medir(p, nombre) {
     await p.evaluate((s) => { localStorage.clear(); for (const [k, x] of Object.entries(s)) localStorage.setItem(k, JSON.stringify(x)); }, DATOS);
     await p.evaluate(() => Promise.all(['orisma', 'orisma-respaldos'].map((n) => new Promise((r) => { const q = indexedDB.deleteDatabase(n); q.onsuccess = q.onerror = q.onblocked = () => r(); }))));
     await p.reload(); await p.waitForSelector('.pestanas', { state: 'attached' }); await p.waitForTimeout(700);
+    // Etapa 6: materiales y lotes (no existen en la app anterior; se crean con sus casos de uso).
+    await p.evaluate(() => import('./src/operations/materials.js').then(async (o) => {
+      const m = await o.guardarMaterial(null, { nombre: 'Oro 18k' });
+      await o.registrarPrecioMaterial(m.id, { precio: 300000 });
+      const r = await o.comprarMaterial(m.id, { pesoNeto: 12.345, pesoBruto: 13, leyDeclarada: 750, costo: 2500000, descripcion: 'Cadena rota con un nombre bastante largo', vendedor: 'Don Luis' });
+      await o.moverLote(r.lote.id, { tipo: 'salida', peso: 2, motivo: 'Al taller' });
+    }));
     await p.evaluate(() => document.querySelectorAll('.toast').forEach((t) => t.remove()));
     const cerrar = () => p.evaluate(() => import('./src/core/navigation.js').then((m) => m.cerrarTodasLasHojas()));
     const res = [];

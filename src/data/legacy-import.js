@@ -106,7 +106,7 @@ export async function verificarContra(original) {
   const resolver = (id) => imagenes.get(id) || '';
   const diferencias = [];
   for (const c of COLECCIONES) {
-    const esperado = original.colecciones[c];
+    const esperado = original.colecciones[c] || [];
     const leido = filas[c].map((f) => inflarImagenes(c, f.r, resolver));
     if (leido.length !== esperado.length) { diferencias.push(`${c}: se esperaban ${esperado.length} y hay ${leido.length}`); continue; }
     // Modelo v2: lo guardado lleva además el envoltorio (negocio, fechas, versión); el resto debe ser idéntico.

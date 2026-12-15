@@ -13,7 +13,7 @@ const S = { negocioId: 'neg-1', usuarioId: 'usr-1', ahora: '2026-12-14T15:00:00.
 
 test('el envoltorio tiene los 7 campos acordados (estadoRegistro, no "estado", que ya usan los pedidos)', () => {
   assert.deepEqual([...CAMPOS_ENVOLTORIO], ['negocioId', 'creadoEn', 'creadoPor', 'modificadoEn', 'modificadoPor', 'version', 'estadoRegistro']);
-  assert.equal(VERSION_ESQUEMA, 2);
+  assert.equal(VERSION_ESQUEMA, 3); // 3 desde la Etapa 6 (colecciones de materiales, proveedores y fabricación)
 });
 
 test('sellar un registro nuevo: negocio y usuario de la sesión, versión 1, activo; los campos de siempre no cambian ni de orden', () => {
@@ -86,7 +86,7 @@ test('repositorios: solo el negocio de la sesión, sin eliminados (salvo que se 
   assert.equal(repo.cantidad(), 1);
   establecerSesion({ negocioId: 'neg-2', usuarioId: 'u' });
   assert.deepEqual(repositorio('clientes').todos().map((x) => x.id), ['b']);
-  assert.throws(() => repositorio('lotes'), /desconocida/);
+  assert.throws(() => repositorio('inexistente'), /desconocida/); // 'lotes' existe desde la Etapa 6
   cerrarSesion();
 });
 

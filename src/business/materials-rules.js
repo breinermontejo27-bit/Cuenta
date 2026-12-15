@@ -1,0 +1,229 @@
+// Materiales y lotes (Etapa 6, bloque 1; docs/04 §3 y docs/10). Funciones puras: reciben los datos y devuelven
+// registros nuevos; no guardan nada.
+//
+// Unidades: pesos en gramos (3 decimales), ley en milésimas (0–1000), dinero redondeado a centavos.
+// Fórmulas (docs/10):  ley = quilates / 24 × 1000   ·   fino = peso × ley / 1000   ·   valor = fino × precio por gramo fino.
+
+import { num, redondearDinero } from './numbers.js';
+import { compararTexto } from './text.js';
+
+/** Redondeo de pesos a miligramos (3 decimales), sin residuos de coma flotante. */
+export function redondearPeso(valor) {
+  const n = Number(valor);
+  if (!Number.isFinite(n)) return 0;
+  const r = Math.round((Math.abs(n) + Number.EPSILON) * 1000) / 1000;
+  return n < 0 ? -r : r;
+}
+
+/** Ley en milésimas a partir de los quilates (18 k → 750; 14 k → 583,3). Un decimal. */
+export function leyDeQuilates(quilates) {
+  const k = num(quilates);
+  if (k <= 0 || k > 24) return 0;
+  return Math.round((k / 24) * 1000 * 10) / 10;
+}
+
+const esNumero = (x) => x !== '' && x !== null && x !== undefined && Number.isFinite(Number(x));
+
+/** Ley que vale para el lote: la verificada si se midió; si no, la declarada; si ninguna, 0. */
+export function leyDe(lote) {
+  if (esNumero(lote.leyVerificada)) return Number(lote.leyVerificada);
+  if (esNumero(lote.leyDeclarada)) return Number(lote.leyDeclarada);
+  return 0;
+}
+
+/** Gramos de metal fino en un peso con una ley. */
+export function finoDe(peso, ley) {
+  return redondearPeso((num(peso) * num(ley)) / 1000);
+}
+
+// ---------------- Materiales y precio de referencia ----------------
+
+/**
+ * Alta o edición de un material (oro 18 k, plata 925…). El nombre es obligatorio y no se repite.
+ * @returns {{ ok: false, campo: string } | { ok: true, material: Object }}
+ */
+export function guardarMaterial(anterior, f, { nuevoId }, materiales = []) {
+  const nombre = String(f.nombre || '').trim();
+  if (!nombre) return { ok: false, campo: 'nombre' };
+  const clave = nombre.toLowerCase();
+  const repetido = materiales.some((m) => m.id !== (anterior && anterior.id) && String(m.nombre || '').trim().toLowerCase() === clave);
+  if (repetido) return { ok: false, campo: 'materialRepetido' };
+  const base = anterior || { id: nuevoId(), precios: [], activo: true };
+  return { ok: true, material: { ...base, nombre, unidad: 'g', notas: String(f.notas || '').trim(), activo: f.activo === undefined ? base.activo !== false : !!f.activo } };
+}
+
+/**
+ * El dueño escribe el precio de referencia por gramo fino con su fecha (decisión de la Etapa 6). Se conserva el
+ * historial; si ya había un precio ese mismo día, se reemplaza.
+ */
+export function registrarPrecio(material, { fecha, precio }, { hoy }) {
+  const p = num(precio);
+  if (p <= 0) return { ok: false, campo: 'precioReferencia' };
+  const dia = fecha || hoy;
+  const precios = (material.precios || []).filter((x) => x.fecha !== dia).concat([{ fecha: dia, precio: redondearDinero(p) }])
+    .sort((a, b) => compararTexto(a.fecha, b.fecha));
+  return { ok: true, material: { ...material, precios } };
+}
+
+/** Precio de referencia vigente en una fecha (el más reciente que no sea posterior), o null si no hay. */
+export function precioVigente(material, fecha) {
+  let vigente = null;
+  for (const x of material.precios || []) {
+    if (fecha && x.fecha > fecha) continue;
+    if (!vigente || x.fecha >= vigente.fecha) vigente = x;
+  }
+  return vigente;
+}
+
+// ---------------- Lotes y movimientos ----------------
+
+/** Signo de cada tipo de movimiento: entra (+) o sale (−). El ajuste lleva su propio signo en el peso. */
+export const TIPOS_MOVIMIENTO = Object.freeze({ entrada: 1, salida: -1, consumo: -1, merma: -1, ajuste: 1 });
+
+/** Movimientos de un lote, del más antiguo al más reciente. */
+export function movimientosDeLote(loteId, movimientos) {
+  return movimientos.filter((m) => m.loteId === loteId).sort((a, b) => compararTexto(a.fecha, b.fecha) || num(a.ts) - num(b.ts));
+}
+
+/** Peso que queda en el lote: suma de sus movimientos (la entrada inicial incluida). */
+export function disponibleDe(loteId, movimientos) {
+  return redondearPeso(movimientos.reduce((s, m) => (m.loteId === loteId ? s + (TIPOS_MOVIMIENTO[m.tipo] || 0) * num(m.peso) : s), 0));
+}
+
+/** Costo de lo que queda: el costo del lote repartido por gramo neto. */
+export function costoDisponible(lote, disponible) {
+  const neto = num(lote.pesoNeto);
+  if (neto <= 0) return 0;
+  return redondearDinero((num(lote.costo) * Math.max(0, disponible)) / neto);
+}
+
+/** Estado del lote según lo que queda. */
+export function estadoLote(disponible) {
+  return disponible > 0 ? 'disponible' : 'agotado';
+}
+
+/** Prefijo del código de lote: las primeras letras del material (ORO, PLA…). */
+function prefijo(material) {
+  const letras = String(material.nombre || '').normalize('NFD').replace(/[^A-Za-z]/g, '').toUpperCase();
+  return (letras.slice(0, 3) || 'LOT');
+}
+
+/** Código siguiente para un lote del material: PREFIJO-0001, PREFIJO-0002… (sin repetir los que existen). */
+export function codigoLote(material, lotes) {
+  const pre = prefijo(material) + '-';
+  let max = 0;
+  for (const l of lotes) {
+    const c = String(l.codigo || '');
+    if (c.startsWith(pre)) max = Math.max(max, parseInt(c.slice(pre.length), 10) || 0);
+  }
+  return pre + String(max + 1).padStart(4, '0');
+}
+
+/**
+ * Compra de material: crea el lote, su movimiento de entrada y el gasto de compra.
+ * El gasto se guarda como compra de inventario (tipo 'compra', categoría 'Material'), no como gasto operativo:
+ * sale de la caja por el medio elegido pero no baja la ganancia. Sin costo (p. ej. material recibido) no hay gasto.
+ * @returns {{ ok: false, campo: string } | { ok: true, lote: Object, movimiento: Object, gasto: Object|null }}
+ */
+export function compraDeMaterial(material, f, { hoy, ahora, nuevoId }, lotes = []) {
+  if (!material) return { ok: false, campo: 'material' };
+  const pesoNeto = redondearPeso(f.pesoNeto);
+  if (pesoNeto <= 0) return { ok: false, campo: 'pesoNeto' };
+  const pesoBruto = esNumero(f.pesoBruto) && num(f.pesoBruto) > 0 ? redondearPeso(f.pesoBruto) : pesoNeto;
+  if (pesoBruto < pesoNeto) return { ok: false, campo: 'pesoBruto' };
+  const leyDeclarada = esNumero(f.leyDeclarada) ? Number(f.leyDeclarada) : (esNumero(f.quilates) ? leyDeQuilates(f.quilates) : '');
+  const leyVerificada = esNumero(f.leyVerificada) ? Number(f.leyVerificada) : '';
+  for (const ley of [leyDeclarada, leyVerificada]) if (ley !== '' && (ley <= 0 || ley > 1000)) return { ok: false, campo: 'ley' };
+  if (leyDeclarada === '' && leyVerificada === '') return { ok: false, campo: 'ley' };
+  const costo = redondearDinero(f.costo);
+  if (costo < 0) return { ok: false, campo: 'costo' };
+  const fecha = f.fecha || hoy;
+  const lote = {
+    id: nuevoId(), materialId: material.id, codigo: codigoLote(material, lotes), fecha,
+    origen: { tipo: 'compra', id: null }, descripcion: String(f.descripcion || '').trim(), vendedor: String(f.vendedor || '').trim(),
+    pesoBruto, pesoNeto, leyDeclarada, leyVerificada, costo, estado: 'disponible', notas: String(f.notas || '').trim(),
+  };
+  const movimiento = {
+    id: nuevoId(), loteId: lote.id, materialId: material.id, fecha, ts: ahora, tipo: 'entrada', peso: pesoNeto,
+    motivo: 'Compra de material', destino: { tipo: '', id: null },
+  };
+  let gasto = null;
+  if (costo > 0) {
+    gasto = {
+      id: nuevoId(), tipo: 'compra', metodo: f.metodo || 'efectivo', categoria: 'Material', loteId: lote.id,
+      descripcion: `Compra de material: ${material.nombre} ${pesoNeto} g (${lote.codigo})`, monto: costo, fecha,
+    };
+    lote.origen = { tipo: 'compra', id: gasto.id };
+  }
+  return { ok: true, lote, movimiento, gasto };
+}
+
+/**
+ * Movimiento manual de un lote: salida, merma o ajuste. El motivo es obligatorio y queda en el historial.
+ * Una salida o merma no puede llevarse más de lo que hay; un ajuste lleva signo (+ suma, − resta) y tampoco puede
+ * dejar el lote en negativo. Devuelve también el lote con su estado al día.
+ * @returns {{ ok: false, campo: string } | { ok: true, movimiento: Object, lote: Object, disponible: number }}
+ */
+export function movimientoDeLote(lote, f, movimientos, { hoy, ahora, nuevoId }) {
+  const tipo = f.tipo;
+  if (!['salida', 'merma', 'ajuste'].includes(tipo)) return { ok: false, campo: 'tipoMovimiento' };
+  const motivo = String(f.motivo || '').trim();
+  if (!motivo) return { ok: false, campo: 'motivoMaterial' };
+  const peso = redondearPeso(f.peso);
+  if (peso === 0 || (tipo !== 'ajuste' && peso < 0)) return { ok: false, campo: 'pesoMovimiento' };
+  const antes = disponibleDe(lote.id, movimientos);
+  const despues = redondearPeso(antes + (TIPOS_MOVIMIENTO[tipo] || 0) * peso);
+  if (despues < 0) return { ok: false, campo: 'pesoDisponible' };
+  const movimiento = {
+    id: nuevoId(), loteId: lote.id, materialId: lote.materialId, fecha: f.fecha || hoy, ts: ahora, tipo, peso, motivo,
+    destino: { tipo: '', id: null },
+  };
+  return { ok: true, movimiento, lote: { ...lote, estado: estadoLote(despues) }, disponible: despues };
+}
+
+/** Corrige la ley verificada de un lote (medición posterior). Vacía = sin verificar. */
+export function verificarLey(lote, leyVerificada) {
+  const v = esNumero(leyVerificada) ? Number(leyVerificada) : '';
+  if (v !== '' && (v <= 0 || v > 1000)) return { ok: false, campo: 'ley' };
+  return { ok: true, lote: { ...lote, leyVerificada: v } };
+}
+
+// ---------------- Valoración ----------------
+
+/**
+ * Situación de un lote: lo que queda, su fino, su costo y su valor a precio de referencia (null si el material no
+ * tiene precio para esa fecha).
+ */
+export function situacionLote(lote, movimientos, material, fecha) {
+  const disponible = disponibleDe(lote.id, movimientos);
+  const ley = leyDe(lote);
+  const fino = finoDe(disponible, ley);
+  const precio = material ? precioVigente(material, fecha) : null;
+  return {
+    disponible, ley, fino, costo: costoDisponible(lote, disponible),
+    valorReferencia: precio ? redondearDinero(fino * precio.precio) : null,
+    estado: estadoLote(disponible),
+  };
+}
+
+/**
+ * Inventario valorizado por material: peso, fino, costo y valor de referencia de lo que queda en sus lotes.
+ * @returns {Array<{ material, lotes: number, peso, fino, costo, valorReferencia: number|null, precio: Object|null }>}
+ */
+export function resumenMateriales(materiales, lotes, movimientos, fecha) {
+  return materiales.map((m) => {
+    const propios = lotes.filter((l) => l.materialId === m.id);
+    let peso = 0, fino = 0, costo = 0, conLotes = 0;
+    for (const l of propios) {
+      const s = situacionLote(l, movimientos, m, fecha);
+      if (s.disponible > 0) conLotes += 1;
+      peso += s.disponible; fino += s.fino; costo += s.costo;
+    }
+    const precio = precioVigente(m, fecha);
+    fino = redondearPeso(fino);
+    return {
+      material: m, lotes: conLotes, peso: redondearPeso(peso), fino, costo: redondearDinero(costo),
+      valorReferencia: precio ? redondearDinero(fino * precio.precio) : null, precio,
+    };
+  }).sort((a, b) => compararTexto(a.material.nombre, b.material.nombre));
+}

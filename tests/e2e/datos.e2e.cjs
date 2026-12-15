@@ -165,7 +165,7 @@ const COLS = { clientes: 'cuentas_clientes', inventario: 'cuentas_inventario', v
     archivoOrisma = path.join(os.tmpdir(), 'respaldo-orisma.json');
     await d.saveAs(archivoOrisma);
     const r = JSON.parse(fs.readFileSync(archivoOrisma, 'utf8'));
-    afirmar(r.app === 'orisma' && r.version === 4 && /^[0-9a-f]{64}$/.test(r.huella) && !r.cifrado && r.esquema === 2 && d.suggestedFilename().startsWith('orisma-respaldo-'), 'formato');
+    afirmar(r.app === 'orisma' && r.version === 4 && /^[0-9a-f]{64}$/.test(r.huella) && !r.cifrado && r.esquema === 3 && d.suggestedFilename().startsWith('orisma-respaldo-'), 'formato');
     afirmar(Array.isArray(r.datos.negocios) && r.datos.negocios.length === 1 && r.datos.usuarios.length === 1, 'el respaldo no trae el negocio y el dueño');
     for (const [c, k] of Object.entries(COLS)) afirmar(JSON.stringify(sinSobre(r.datos[c])) === antes[k], `${c} distinto en el respaldo`);
     afirmar(r.datos.inventario.find((p) => p.nombre === 'Collar').foto.startsWith('data:image/jpeg'), 'foto no incluida');

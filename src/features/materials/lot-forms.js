@@ -1,0 +1,152 @@
+// Lotes de material (Etapa 6): compra de material (crea el lote), detalle con su historial y movimientos con motivo
+// (salida, merma, ajuste) y ley verificada.
+
+import { listar } from '../../operations/consultas.js';
+import { hoy } from '../../core/clock.js';
+import { html } from '../../ui/html.js';
+import { dinero, fecha, etiquetaMedio } from '../../ui/format.js';
+import { abrirHoja } from '../../ui/overlays/sheet.js';
+import { notificar } from '../../ui/notifications/toast.js';
+import { campo, filaCampos, valor, acciones, boton } from '../../ui/components/fields.js';
+import { segmentos, conectarSegmentos, chips } from '../../ui/components/segmented.js';
+import { lineas, seccion, nota } from '../../ui/components/cards.js';
+import { fila, lista } from '../../ui/components/list.js';
+import { operar } from '../../ui/operar.js';
+import { comprarMaterial, moverLote, verificarLeyLote } from '../../operations/materials.js';
+import { situacionLote, movimientosDeLote, leyDeQuilates, finoDe, TIPOS_MOVIMIENTO } from '../../business/materials-rules.js';
+
+/** Gramos con hasta 3 decimales: 10.5 → "10,5 g". */
+export function gramos(n) {
+  return (Number(n) || 0).toLocaleString('es', { maximumFractionDigits: 3 }) + ' g';
+}
+
+const NOMBRE_MOVIMIENTO = { entrada: 'Entrada', salida: 'Salida', consumo: 'Consumo', merma: 'Merma', ajuste: 'Ajuste' };
+
+/** Compra de material: elige material, pesos, ley (o quilates), costo y medio de pago. */
+export function abrirCompraMaterial({ materialId } = {}) {
+  const materiales = listar('materiales').filter((m) => m.activo !== false);
+  if (!materiales.length) { notificar('Primero crea un material (por ejemplo, Oro 18k).', { tipo: 'error' }); return; }
+  const capa = abrirHoja({ enviarConEnter: true,
+    titulo: 'Comprar material',
+    paso: 'Se crea un lote con su código; el pago sale de la caja como compra de inventario',
+    cuerpo: html`
+      ${campo({ id: 'l_material', etiqueta: 'Material', tipo: 'select', opciones: materiales.map((m) => [m.id, m.nombre]), valor: materialId || materiales[0].id })}
+      ${campo({ id: 'l_descripcion', etiqueta: 'Descripción', placeholder: 'Ej. Cadena rota, chatarra, lingote' })}
+      ${campo({ id: 'l_vendedor', etiqueta: 'A quién se le compró', placeholder: 'Nombre (opcional)' })}
+      ${filaCampos(campo({ id: 'l_pesoBruto', etiqueta: 'Peso bruto (g)', tipo: 'number', dinero: true, placeholder: '0' }), campo({ id: 'l_pesoNeto', etiqueta: 'Peso neto (g)', tipo: 'number', dinero: true, placeholder: '0' }))}
+      ${filaCampos(campo({ id: 'l_quilates', etiqueta: 'Quilates', tipo: 'number', dinero: true, placeholder: 'Ej. 18' }), campo({ id: 'l_ley', etiqueta: 'Ley declarada (milésimas)', tipo: 'number', dinero: true, placeholder: 'Ej. 750' }))}
+      ${campo({ id: 'l_leyVerificada', etiqueta: 'Ley verificada (milésimas)', tipo: 'number', dinero: true, placeholder: 'Si se midió', ayuda: 'Si se midió, es la que vale para calcular el fino.' })}
+      ${filaCampos(campo({ id: 'l_costo', etiqueta: 'Costo total', tipo: 'number', dinero: true, placeholder: '0' }), campo({ id: 'l_fecha', etiqueta: 'Fecha', tipo: 'date', valor: hoy() }))}
+      <div class="campo"><span class="etiqueta-campo">Forma de pago</span>${segmentos('medio-material', [['efectivo', 'Efectivo'], ['tarjeta', 'Tarjeta']], 'efectivo')}</div>
+      <p class="nota" data-fino></p>
+      ${campo({ id: 'l_notas', etiqueta: 'Notas', tipo: 'textarea' })}`,
+    pie: acciones([{ texto: 'Cancelar', accion: 'cancelar' }, { texto: 'Registrar compra', accion: 'guardar', tipo: 'primario' }]),
+  });
+  const el = capa.elemento;
+  const $ = (s) => el.querySelector(s);
+  const medio = conectarSegmentos(el, 'medio-material');
+  // Quilates → ley declarada (se puede corregir a mano).
+  $('#l_quilates').addEventListener('input', () => { const ley = leyDeQuilates($('#l_quilates').value); if (ley) $('#l_ley').value = ley; calcular(); });
+  const calcular = () => {
+    const neto = Number($('#l_pesoNeto').value) || 0;
+    const ley = Number($('#l_leyVerificada').value) || Number($('#l_ley').value) || 0;
+    const costo = Number($('#l_costo').value) || 0;
+    const fino = finoDe(neto, ley);
+    $('[data-fino]').textContent = neto > 0 && ley > 0 ? `Fino: ${gramos(fino)}${costo > 0 && fino > 0 ? ` · ${dinero(costo / fino)} por gramo fino` : ''}` : '';
+  };
+  ['#l_pesoNeto', '#l_ley', '#l_leyVerificada', '#l_costo'].forEach((s) => $(s).addEventListener('input', calcular));
+  $('[data-accion="cancelar"]').addEventListener('click', capa.cerrar);
+  $('[data-accion="guardar"]').addEventListener('click', async (e) => {
+    const r = await operar(el, e.currentTarget, () => comprarMaterial(valor(el, 'l_material'), {
+      descripcion: valor(el, 'l_descripcion'), vendedor: valor(el, 'l_vendedor'), pesoBruto: valor(el, 'l_pesoBruto'), pesoNeto: valor(el, 'l_pesoNeto'),
+      leyDeclarada: valor(el, 'l_ley'), leyVerificada: valor(el, 'l_leyVerificada'), costo: valor(el, 'l_costo'), fecha: valor(el, 'l_fecha'),
+      metodo: medio() || 'efectivo', notas: valor(el, 'l_notas'),
+    }));
+    if (r.ok) { await capa.cerrar(); notificar(`Compra registrada: lote ${r.valor.lote.codigo}.`, { tipo: 'exito' }); }
+  });
+}
+
+/** Detalle de un lote: situación, historial de movimientos y acciones. */
+export function abrirLote({ id }) {
+  const lote = listar('lotes').find((l) => l.id === id);
+  if (!lote) return;
+  const material = listar('materiales').find((m) => m.id === lote.materialId) || null;
+  const movs = listar('movimientosMaterial');
+  const s = situacionLote(lote, movs, material, hoy());
+  const historial = movimientosDeLote(lote.id, movs).reverse();
+  const gasto = lote.origen && lote.origen.id ? listar('gastos').find((g) => g.id === lote.origen.id) : null;
+  const capa = abrirHoja({
+    titulo: `Lote ${lote.codigo}`,
+    paso: `${material ? material.nombre : 'Material'} · ${s.estado === 'agotado' ? 'Agotado' : 'Disponible'}`,
+    cuerpo: html`
+      ${lineas([
+        ['Queda', gramos(s.disponible), 'fuerte'],
+        ['Ley', `${s.ley || '—'}${lote.leyVerificada !== '' && lote.leyVerificada !== undefined ? ' (verificada)' : ' (declarada)'}`],
+        ['Fino', gramos(s.fino)],
+        ['Costo de lo que queda', dinero(s.costo)],
+        s.valorReferencia !== null ? ['Valor a precio de referencia', dinero(s.valorReferencia)] : null,
+      ])}
+      ${seccion('Datos de la compra', lineas([
+        ['Fecha', fecha(lote.fecha)],
+        lote.descripcion ? ['Descripción', lote.descripcion] : null,
+        lote.vendedor ? ['Vendedor', lote.vendedor] : null,
+        ['Peso bruto / neto', `${gramos(lote.pesoBruto)} / ${gramos(lote.pesoNeto)}`],
+        ['Ley declarada', lote.leyDeclarada === '' ? '—' : String(lote.leyDeclarada)],
+        ['Ley verificada', lote.leyVerificada === '' ? 'Sin verificar' : String(lote.leyVerificada)],
+        ['Costo total', dinero(lote.costo)],
+        gasto ? ['Pagado con', etiquetaMedio(gasto.metodo || 'efectivo')] : null,
+        lote.notas ? ['Notas', lote.notas] : null,
+      ]))}
+      <section class="seccion" data-zona="movimientos-lote"><h3 class="seccion-titulo">Historial</h3>
+        ${lista(historial.map((m) => fila({
+          icono: TIPOS_MOVIMIENTO[m.tipo] > 0 && !(m.tipo === 'ajuste' && m.peso < 0) ? 'inventario' : 'atras', flecha: false,
+          titulo: `${NOMBRE_MOVIMIENTO[m.tipo] || m.tipo} · ${fecha(m.fecha)}`, sub: m.motivo,
+          valor: `${(TIPOS_MOVIMIENTO[m.tipo] || 0) * m.peso < 0 ? '-' : '+'}${gramos(Math.abs(m.peso))}`,
+          valorClase: (TIPOS_MOVIMIENTO[m.tipo] || 0) * m.peso < 0 ? 'neg' : 'pos',
+        })))}</section>
+      ${s.disponible > 0 ? boton({ texto: 'Registrar salida, merma o ajuste', accion: 'mover', bloque: true }) : boton({ texto: 'Registrar ajuste', accion: 'mover', bloque: true })}
+      ${boton({ texto: 'Ley verificada', accion: 'ley', bloque: true, tipo: 'texto' })}`,
+  });
+  const el = capa.elemento;
+  el.querySelector('[data-accion="mover"]').addEventListener('click', () => abrirMovimiento(lote, s.disponible));
+  el.querySelector('[data-accion="ley"]').addEventListener('click', () => abrirLeyVerificada(lote));
+}
+
+/** Movimiento manual del lote: salida, merma o ajuste (con motivo). */
+function abrirMovimiento(lote, disponible) {
+  const tipos = disponible > 0 ? [['salida', 'Salida'], ['merma', 'Merma'], ['ajuste', 'Ajuste']] : [['ajuste', 'Ajuste']];
+  const capa = abrirHoja({ enviarConEnter: true,
+    titulo: 'Movimiento del lote',
+    paso: `${lote.codigo} · Queda ${gramos(disponible)}`,
+    cuerpo: html`
+      ${chips('tipo-mov', tipos, tipos[0][0])}
+      ${campo({ id: 'v_pesoMovimiento', etiqueta: 'Gramos', tipo: 'number', dinero: true, placeholder: '0', ayuda: 'En un ajuste: positivo suma, con − resta.' })}
+      ${campo({ id: 'v_motivoMaterial', etiqueta: 'Motivo', placeholder: 'Ej. Entregado al taller, repesado' })}
+      ${campo({ id: 'v_fecha', etiqueta: 'Fecha', tipo: 'date', valor: hoy() })}`,
+    pie: acciones([{ texto: 'Cancelar', accion: 'cancelar' }, { texto: 'Registrar', accion: 'guardar', tipo: 'primario' }]),
+  });
+  const el = capa.elemento;
+  const tipo = conectarSegmentos(el, 'tipo-mov');
+  el.querySelector('[data-accion="cancelar"]').addEventListener('click', capa.cerrar);
+  el.querySelector('[data-accion="guardar"]').addEventListener('click', async (e) => {
+    const r = await operar(el, e.currentTarget, () => moverLote(lote.id, { tipo: tipo() || tipos[0][0], peso: valor(el, 'v_pesoMovimiento'), motivo: valor(el, 'v_motivoMaterial'), fecha: valor(el, 'v_fecha') }));
+    if (r.ok) { await capa.cerrar(); notificar(`Movimiento registrado. Queda ${gramos(r.valor.disponible)}.`, { tipo: 'exito' }); }
+  });
+}
+
+/** Ley verificada (medición posterior). Vacía = sin verificar. */
+function abrirLeyVerificada(lote) {
+  const capa = abrirHoja({ enviarConEnter: true,
+    titulo: 'Ley verificada',
+    paso: `${lote.codigo} · Declarada ${lote.leyDeclarada === '' ? '—' : lote.leyDeclarada}`,
+    cuerpo: html`${campo({ id: 'v_ley', etiqueta: 'Ley verificada (milésimas)', tipo: 'number', dinero: true, valor: lote.leyVerificada === '' ? '' : lote.leyVerificada, placeholder: 'Ej. 740' })}
+      ${nota('La ley verificada reemplaza a la declarada para calcular el fino y el valor. Déjala vacía si no se midió.')}`,
+    pie: acciones([{ texto: 'Cancelar', accion: 'cancelar' }, { texto: 'Guardar', accion: 'guardar', tipo: 'primario' }]),
+  });
+  const el = capa.elemento;
+  el.querySelector('[data-accion="cancelar"]').addEventListener('click', capa.cerrar);
+  el.querySelector('[data-accion="guardar"]').addEventListener('click', async (e) => {
+    const r = await operar(el, e.currentTarget, () => verificarLeyLote(lote.id, valor(el, 'v_ley')));
+    if (r.ok) { await capa.cerrar(); notificar('Ley guardada.', { tipo: 'exito' }); }
+  });
+}

@@ -88,7 +88,7 @@ const abrirNuevo = async (p) => { await p.goto(BASE + '/index.html'); await p.wa
       return { base, datosVersion: t.meta.datosVersion, negocios: t.negocios, usuarios: t.usuarios, sinSobre: filas.filter((f) => !f.r.negocioId || f.r.version !== 1 || f.r.creadoPor !== 'sistema' || f.r.estadoRegistro !== 'activo').length, otroNegocio: filas.filter((f) => f.r.negocioId !== t.negocios[0].id).length, ajustesNegocio: t.ajustes.negocioId === t.negocios[0].id, sesion: se.sesionActual() };
     });
     // Etapa 3: la base sube a v3 (almacén de auditoría); la estructura v2 sigue intacta.
-    afirmar(r.base.version === 3 && r.base.almacenes.includes('auditoria') && r.base.almacenes.includes('negocios') && r.base.almacenes.includes('usuarios') && r.base.indices.includes('negocio') && r.base.indices.includes('negocio_fecha'), JSON.stringify(r.base));
+    afirmar(r.base.version === 4 && r.base.almacenes.includes('lotes') && r.base.almacenes.includes('auditoria') && r.base.almacenes.includes('negocios') && r.base.almacenes.includes('usuarios') && r.base.indices.includes('negocio') && r.base.indices.includes('negocio_fecha'), JSON.stringify(r.base));
     afirmar(r.datosVersion === 2 && r.negocios.length === 1 && r.negocios[0].nombre === d0.config.nombre && r.usuarios.length === 1 && r.usuarios[0].rol === 'dueño', JSON.stringify([r.negocios, r.usuarios]));
     afirmar(r.sinSobre === 0 && r.otroNegocio === 0 && r.ajustesNegocio, `${r.sinSobre} sin envoltorio, ${r.otroNegocio} de otro negocio`);
     afirmar(r.sesion.negocioId === r.negocios[0].id && r.sesion.usuarioId === r.usuarios[0].id, 'sesión');
@@ -203,8 +203,8 @@ const abrirNuevo = async (p) => { await p.goto(BASE + '/index.html'); await p.wa
     });
     afirmar(!r.error && r.sesion.negocioId === 'neg-otro' && r.sesion.usuarioId === 'usr-otro' && r.cli.version === 3 && JSON.stringify(r.visibles) === '["cy"]', JSON.stringify(r).slice(0, 300));
   });
-  await caso('M12 · un respaldo de un esquema más nuevo se rechaza', async () => {
-    const r = await p.evaluate(() => import('./src/operations/backup.js').then((b) => b.analizarRespaldo(JSON.stringify({ app: 'orisma', version: 3, esquema: 3, datos: { clientes: [], inventario: [], ventas: [], gastos: [] } }))));
+  await caso('M12 · un respaldo de un esquema más nuevo (4, posterior a la Etapa 6) se rechaza', async () => {
+    const r = await p.evaluate(() => import('./src/operations/backup.js').then((b) => b.analizarRespaldo(JSON.stringify({ app: 'orisma', version: 3, esquema: 4, datos: { clientes: [], inventario: [], ventas: [], gastos: [] } }))));
     afirmar(!r.ok && /más nueva/.test(r.errores[0]), JSON.stringify(r.errores));
   });
   await caso('M13 · la versión anterior (base v1) no puede abrir la base v2: muestra un error y no toca los datos', async () => {

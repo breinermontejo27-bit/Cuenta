@@ -73,6 +73,21 @@
 - todas las cifras de Reportes, Caja y Flujo son idénticas antes y después (comparación de pantalla, como en la
   suite `integral`).
 
+## 3.1 Etapa 6 · IndexedDB versión 4 y esquema 3 · implementada
+
+- **Estructura** (`src/data/migrations.js`, paso 4): crea los almacenes `materiales`, `lotes`, `movimientosMaterial`,
+  `proveedores`, `compras`, `transformaciones` y `ordenesTrabajo`, con los índices `n`, `negocio` y (los que tienen
+  fecha) `negocio_fecha`. Solo agrega: no toca ningún registro existente. Cada almacén se crea solo si no existe.
+- **Datos:** ninguno. Las colecciones nuevas empiezan vacías.
+- **Respaldos:** los nuevos llevan `esquema: 3` e incluyen las colecciones nuevas. Los respaldos anteriores (esquema
+  1 o 2, Cuentas o Orisma) se restauran igual: las colecciones que no traen quedan vacías. La importación de la app
+  anterior también (corregido durante la etapa: al importar sin las listas nuevas fallaba, lo detectó `datos`).
+- **Vuelta atrás:** la 2.1.0-alfa.4 no abre una base versión 4 (avisa y no toca los datos, como en la v2). Para volver
+  hay que restaurar la copia automática "antes de actualizar" o un respaldo descargado antes; un respaldo esquema 3
+  se rechaza en versiones anteriores ("versión más nueva").
+- **Pruebas:** `datos` 17/17, `migracion` 17/17, `modelo-v2` 15/15 (ahora exige la versión 4 y el almacén `lotes`),
+  `instalacion` 9/9, `etapa3` 19/19 y `etapa6` (E12, E13).
+
 ## 4. Correcciones históricas (opcionales, cada una con autorización aparte)
 
 | Corrección | Qué detecta | Qué cambia |

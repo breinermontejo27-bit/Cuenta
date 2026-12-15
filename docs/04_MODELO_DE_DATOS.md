@@ -65,11 +65,20 @@ El campo `n` (posición) de las filas actuales se conserva solo como orden de la
 
 | Colección | Campos principales |
 |---|---|
-| `materiales` | Tipo configurable: `nombre` (Oro, Plata…), `unidad` (g), `leyesHabituales[]`, `precioReferenciaGramoFino`, `estado` |
+| `materiales` | Tipo configurable: `nombre` (Oro 18k, Plata 925…), `unidad` (g), `precios[]` (`{ fecha, precio }` por gramo fino, escrito por el dueño; vigente = el más reciente no posterior a la fecha), `activo`, `notas` |
 | `lotes` | `materialId`, `codigo`, `origen` (`{ tipo: compra \| pagoCliente \| transformacion \| ajuste, id }`), `fechaRecepcion`, `pesoBruto`, `pesoNeto`, `leyDeclarada`, `leyVerificada`, `oroFino` (calculado), `costo`, `valoracion` (`{ precioRef, fecha }`), `estado` (`disponible` \| `agotado` \| `transformado` \| `baja`), `lecturaPesoId?` |
 | `movimientosMaterial` | `loteId`, `fecha`, `tipo` (`entrada` \| `salida` \| `consumo` \| `merma` \| `transferencia` \| `ajuste`), `peso` (+/-), `destino` (`{ tipo, id }`), `motivo` |
 | `transformaciones` | `fecha`, `origen[]` (`{ loteId, peso }`), `resultado[]` (lotes nuevos), `merma`, `costoTotal`, `notas` |
 | `ordenesTrabajo` | `pedidoId?`, `descripcion`, `estado`, `consumos[]` (`{ loteId, peso }`), `manoObra`, `costo`, `productoResultanteId?` |
+
+**Implementado en la Etapa 6, bloque 1** (`src/data/schema.js`, esquema 3; base IndexedDB versión 4):
+- `lotes`: `fecha` (en vez de `fechaRecepcion`), `descripcion`, `vendedor` y `notas`; el fino y la valoración **no se
+  guardan**, se calculan (`src/business/materials-rules.js`) para que nunca queden desactualizados;
+- `movimientosMaterial`: `peso` siempre positivo y el signo lo da el `tipo` (entrada +; salida, consumo y merma −;
+  el ajuste lleva su signo), con `materialId` y `ts`;
+- la compra de material crea además un gasto `{ tipo: 'compra', categoria: 'Material', loteId, metodo }`: inventario,
+  no gasto operativo (sale de la caja, no baja la ganancia);
+- se crean también, vacíos, los almacenes `proveedores`, `compras`, `transformaciones` y `ordenesTrabajo` (bloques 3 y 4).
 
 **Dispositivos**
 

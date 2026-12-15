@@ -473,7 +473,8 @@ export function historialInventario(ventas, gastos, movimientos, inventario) {
     tipo: 'venta', fecha: v.fecha, ts: v.creadoTs || 0, nombre: it.nombre, cantidad: num(it.cantidad),
     cliente: v.clienteNombre, folio: v.folio || null, precio: it.precio,
   })));
-  gastos.filter((g) => g.tipo === 'compra').forEach((g) => {
+  // Etapa 6: las compras de material (con lote) tienen su propio historial en Materiales; aquí solo productos.
+  gastos.filter((g) => g.tipo === 'compra' && !g.loteId).forEach((g) => {
     const prod = inventario.find((p) => p.id === g.productoId);
     ev.push({ tipo: 'compra', fecha: g.fecha, ts: 0, nombre: prod ? prod.nombre : (g.descripcion || 'Producto'), cantidad: num(g.cantidad), unitario: g.cantidad ? g.monto / g.cantidad : 0, total: g.monto });
   });
