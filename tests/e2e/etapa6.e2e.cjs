@@ -1,5 +1,5 @@
-// Etapa 6 (nuevas funcionalidades), bloques 1, 2a, 2b y 3 · materiales y lotes, transferencia, pago con oro o plata,
-// proveedores, compras con recepción y cuentas por pagar,
+// Etapa 6 (nuevas funcionalidades), bloques 1, 2a, 2b, 3 y 4 · materiales y lotes, transferencia, pago con oro o plata,
+// proveedores, compras con recepción y cuentas por pagar, taller (transformaciones, órdenes de trabajo, inventario valorizado),
 // de extremo a extremo en Chromium:
 // Más › Materiales, material con precio de referencia por gramo fino (con fecha e historial), compra de material
 // (lote con código, entrada, gasto de compra por su medio), validaciones junto al campo, salida / merma / ajuste con
@@ -543,6 +543,112 @@ const DATOS = {
     afirmar((await col('proveedores')).length === 1, 'no se recuperó');
   });
 
+  // ---------------- Bloque 4 · taller: transformaciones, órdenes de trabajo, inventario valorizado ----------------
+  let lote2, orden1;
+  const disp = async (id) => (await situacion(id)).disponible;
+  await caso('F1 · Materiales › Taller; fundición: sale más de lo que entra se rechaza; la merma pasa al costo del lote nuevo', async () => {
+    await p.goto(BASE + '/index.html#/materiales/taller'); await p.waitForTimeout(400);
+    let t = await p.textContent('#contenido');
+    afirmar(t.includes('Inventario valorizado') && t.includes('Aún no hay órdenes') && t.includes('Fundiciones y aleaciones'), t.slice(0, 400));
+    const antes = await situacion(lote1);
+    await p.click('#contenido [data-accion="nueva-transformacion"]'); await p.waitForSelector(`${ULT} #to0_lote`);
+    await p.selectOption(`${ULT} #to0_lote`, lote1);
+    await llenar({ to0_peso: 4, tr0_pesoNeto: 5, tr0_quilates: 18 });
+    afirmar(await p.inputValue(`${ULT} #tr0_ley`) === '750', 'quilates → ley');
+    await guardar(); await p.waitForTimeout(200);
+    afirmar((await errorDe('tr0_pesoNeto')).length > 0, 'sin error de peso resultante');
+    afirmar((await col('transformaciones')).length === 0, 'guardó con error');
+    await llenar({ tr0_pesoNeto: 3.9 }); await guardar(); await p.waitForTimeout(500);
+    afirmar((await p.textContent(`${ULT} .hoja`)).includes('Transformación Nº 1'), 'no abrió el detalle');
+    const tr = (await col('transformaciones'))[0];
+    const costoEsperado = Math.round(antes.costo * 4 / antes.disponible * 100) / 100;
+    afirmar(tr.merma === 0.1 && Math.abs(tr.costoTotal - costoEsperado) < 0.02 && tr.resultado.length === 1, JSON.stringify(tr));
+    lote2 = tr.resultado[0].loteId;
+    const l2 = (await col('lotes')).find((l) => l.id === lote2);
+    afirmar(l2.costo === tr.costoTotal && l2.pesoNeto === 3.9 && l2.origen.tipo === 'transformacion', JSON.stringify(l2));
+    afirmar(await disp(lote1) === antes.disponible - 4 && await disp(lote2) === 3.9, 'disponibles');
+    const movs = (await col('movimientosMaterial')).slice(-2);
+    afirmar(movs[0].tipo === 'consumo' && movs[0].destino.tipo === 'transformacion' && movs[1].tipo === 'entrada', JSON.stringify(movs));
+    await cerrar();
+  });
+
+  await caso('F2 · orden de trabajo: descripción obligatoria; entregar no pasa de lo que hay; devolver no pasa de lo entregado', async () => {
+    await hoja('orden:nueva'); await p.waitForSelector(`${ULT} #ot_descripcionOrden`);
+    await guardar(); await p.waitForTimeout(200);
+    afirmar((await errorDe('ot_descripcionOrden')).length > 0, 'sin error de descripción');
+    await llenar({ ot_descripcionOrden: 'Anillo talla 7' }); await guardar(); await p.waitForTimeout(500);
+    orden1 = (await col('ordenesTrabajo'))[0].id;
+    afirmar((await p.textContent(`${ULT} .hoja`)).includes('Orden Nº 1'), 'no abrió el detalle');
+    await p.selectOption(`${ULT} #oe_lote`, lote2); await p.fill(`${ULT} #oe_peso`, '10');
+    await p.click(`${ULT} [data-accion="entregar"]`); await p.waitForTimeout(200);
+    afirmar((await errorDe('oe_peso')).length > 0 || (await ultimoToast()).includes('gramos'), 'sin error de exceso');
+    afirmar((await col('ordenesTrabajo'))[0].consumos.length === 0, 'entregó de más');
+    await p.fill(`${ULT} #oe_peso`, '3'); await p.click(`${ULT} [data-accion="entregar"]`); await p.waitForTimeout(600);
+    let o = (await col('ordenesTrabajo'))[0];
+    const l2 = (await col('lotes')).find((l) => l.id === lote2);
+    afirmar(o.consumos.length === 1 && o.consumos[0].peso === 3 && Math.abs(o.consumos[0].costo - l2.costo * 3 / 3.9) < 0.02, JSON.stringify(o));
+    afirmar(await disp(lote2) === 0.9, 'lote no bajó');
+    const c = o.consumos[0];
+    await p.click(`${ULT} [data-accion="devolver-${c.id}"]`); await p.waitForSelector(`${ULT} #dv_pesoDevuelto`);
+    await llenar({ dv_pesoDevuelto: 5 }); await guardar(); await p.waitForTimeout(200);
+    afirmar((await errorDe('dv_pesoDevuelto')).length > 0, 'sin error de devolución mayor');
+    await llenar({ dv_pesoDevuelto: 0.5 }); await guardar(); await p.waitForTimeout(600);
+    o = (await col('ordenesTrabajo'))[0];
+    afirmar(o.consumos[0].peso === 2.5 && await disp(lote2) === 1.4, JSON.stringify(o.consumos));
+    afirmar((await p.textContent(`${ULT} .hoja`)).includes('2,5 g'), 'el detalle no se actualizó');
+    await cerrar();
+  });
+
+  await caso('F3 · terminar: la pieza entra al inventario con material + mano de obra; la mano de obra pagada sale de la caja como compra', async () => {
+    const antes = await caja(hoy);
+    const nProd = (await col('inventario')).length;
+    const material = (await col('ordenesTrabajo'))[0].consumos[0].costo;
+    await hoja('orden:ver', { id: orden1 }); await p.click(`${ULT} [data-accion="terminar"]`); await p.waitForSelector(`${ULT} #tt_manoObra`);
+    afirmar(await p.inputValue(`${ULT} #tt_nombreNuevo`) === 'Anillo talla 7', 'no propone el nombre');
+    await llenar({ tt_manoObra: 50000, tt_precio: 900000 });
+    await p.check(`${ULT} #tt_pagada`);
+    await guardar(); await p.waitForTimeout(600);
+    const inv = await col('inventario');
+    const pieza = inv[inv.length - 1];
+    afirmar(inv.length === nProd + 1 && pieza.nombre === 'Anillo talla 7' && pieza.stock === 1 && Math.abs(pieza.costo - (material + 50000)) < 0.02 && pieza.precio === 900000, JSON.stringify(pieza));
+    const o = (await col('ordenesTrabajo'))[0];
+    afirmar(o.estado === 'terminada' && o.manoObraPagada && o.productoId === pieza.id, JSON.stringify(o));
+    const g = (await col('gastos')).find((x) => x.ordenId === orden1);
+    afirmar(g && g.tipo === 'compra' && g.monto === 50000 && g.categoria === 'Mano de obra', JSON.stringify(g));
+    const d = await caja(hoy);
+    afirmar(d.compras - antes.compras === 50000 && antes.efectivoCaja - d.efectivoCaja === 50000 && d.ganancia === antes.ganancia, JSON.stringify([antes, d]));
+    afirmar((await p.textContent(`${ULT} .hoja`)).includes('Terminada') && !(await p.$(`${ULT} [data-accion="terminar"]`)), 'detalle sin estado');
+    await cerrar();
+    await p.goto(BASE + '/index.html#/gastos'); await p.waitForTimeout(300);
+    await p.click(`#contenido .fila[data-id="${g.id}"]`); await p.waitForTimeout(300);
+    afirmar((await p.textContent(`${ULT} .hoja`)).includes('mano de obra de una orden'), 'sin aviso en el gasto');
+    await cerrar();
+  });
+
+  await caso('F4 · cancelar orden: pide motivo y el material vuelve al lote; inventario valorizado y permisos', async () => {
+    const o2 = await p.evaluate(() => import('./src/operations/fabrication.js').then((f) => f.crearOrden({ descripcion: 'Reparación cadena' })));
+    const antes = await disp(lote1);
+    await p.evaluate(([id, l]) => import('./src/operations/fabrication.js').then((f) => f.entregarMaterial(id, { loteId: l, peso: 1 })), [o2.id, lote1]);
+    afirmar(await disp(lote1) === antes - 1, 'no salió del lote');
+    await p.goto(BASE + '/index.html#/materiales/taller'); await p.waitForTimeout(400);
+    let t = await p.textContent('#contenido');
+    const v = await p.evaluate((d) => Promise.all([import('./src/core/state.js'), import('./src/business/fabrication-rules.js')]).then(([s, r]) => r.inventarioValorizado({ inventario: s.coleccion('inventario'), materiales: s.coleccion('materiales'), lotes: s.coleccion('lotes'), movimientos: s.coleccion('movimientosMaterial'), ordenes: s.coleccion('ordenesTrabajo') }, d)), hoy);
+    afirmar(v.ordenesAbiertas === 1 && v.enProceso > 0 && Math.abs(v.total - (v.productos + v.metalesCosto + v.enProceso)) < 0.02, JSON.stringify(v));
+    afirmar(t.includes('En el taller') && t.includes('Reparación cadena') && t.includes('En el taller') && t.includes('Terminada') && t.includes('Fundición Nº 1'), t.slice(0, 600));
+    await p.click(`#contenido .fila[data-orden="${o2.id}"]`); await p.waitForTimeout(300);
+    await p.click(`${ULT} [data-accion="cancelar-orden"]`); await p.waitForSelector(`${ULT} #oc_motivoCancelacion`);
+    await guardar(); await p.waitForTimeout(200);
+    afirmar((await errorDe('oc_motivoCancelacion')).length > 0, 'sin error de motivo');
+    await llenar({ oc_motivoCancelacion: 'El cliente desistió' }); await guardar(); await p.waitForTimeout(600);
+    const o = (await col('ordenesTrabajo')).find((x) => x.id === o2.id);
+    afirmar(o.estado === 'cancelada' && o.cancelacion.motivo === 'El cliente desistió' && await disp(lote1) === antes, JSON.stringify(o));
+    await cerrar();
+    await p.evaluate(() => import('./src/core/sesion.js').then((m) => m.establecerSesion({ ...m.sesionActual(), rol: 'vendedor' })));
+    const msg = await p.evaluate(() => import('./src/operations/fabrication.js').then((f) => f.crearOrden({ descripcion: 'x' }).then(() => 'sin error', (e) => e.message)));
+    await p.evaluate(() => import('./src/core/sesion.js').then((m) => m.establecerSesion({ ...m.sesionActual(), rol: 'dueño' })));
+    afirmar(msg.includes('no tiene permiso'), msg);
+  });
+
   await caso('E13 · respaldo con lotes ida y vuelta; un respaldo anterior (sin colecciones nuevas) se restaura', async () => {
     const r = await p.evaluate(() => import('./src/operations/backup.js').then(async (b) => {
       const { texto } = await b.prepararRespaldo();
@@ -550,7 +656,7 @@ const DATOS = {
       const a = await b.analizarRespaldo(texto);
       return { ok: a.ok, esquema: obj.esquema ?? (obj.contenido && null), lotes: a.datos && a.datos.colecciones.lotes.length, movs: a.datos && a.datos.colecciones.movimientosMaterial.length, errores: a.errores };
     }));
-    afirmar(r.ok && r.lotes === 6 && r.movs === 9, JSON.stringify(r)); // bloque 1 + 2 pagos con oro (2b) + 1 compra a proveedor (3)
+    afirmar(r.ok && r.lotes === 7 && r.movs === 15, JSON.stringify(r)); // bloque 1 + 2 pagos con oro (2b) + 1 compra a proveedor (3) + taller (4: 1 lote, 6 movimientos)
     const r2 = await p.evaluate(() => import('./src/operations/backup.js').then(async (b) => {
       const viejo = { app: 'orisma', version: 3, esquema: 2, fecha: '2026-12-01', datos: { clientes: [{ id: 'cx', nombre: 'Otro', telefono: '', email: '', direccion: '' }], inventario: [], ventas: [], gastos: [], movimientos: [], pedidos: [], config: { nombre: 'Tienda', moneda: '$' } } };
       const a = await b.analizarRespaldo(JSON.stringify(viejo));

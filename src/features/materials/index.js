@@ -12,7 +12,7 @@ import { resumenMateriales, situacionLote } from '../../business/materials-rules
 import { inventarioValorizado, pesoEnOrden } from '../../business/fabrication-rules.js';
 import { abrirMaterial } from './material-form.js';
 import { abrirCompraMaterial, abrirLote, gramos } from './lot-forms.js';
-import { abrirTransformacion, abrirDetalleTransformacion, opcionesLotes } from './transform-form.js';
+import { abrirTransformacion, abrirDetalleTransformacion } from './transform-form.js';
 import { abrirNuevaOrden, abrirOrden, abrirTerminarOrden, ESTADO_ORDEN } from './work-orders.js';
 
 const coincide = (texto, t) => String(texto || '').toLowerCase().includes(t);
@@ -145,6 +145,6 @@ function dibujarTaller(contenedor, busqueda) {
   alTocarFila(contenedor, 'orden', (id) => abrirOrden({ id }));
   alTocarFila(contenedor, 'transformacion', (id) => abrirDetalleTransformacion({ id }));
   const nt = contenedor.querySelector('[data-accion="nueva-transformacion"]');
-  if (nt) nt.addEventListener('click', () => (opcionesLotes().length ? abrirTransformacion() : abrirCompraMaterial()));
+  if (nt) nt.addEventListener('click', () => abrirTransformacion());
   conectarMostrarMas(contenedor, () => dibujarTaller(contenedor, busqueda));
 }
