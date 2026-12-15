@@ -13,7 +13,7 @@ import { html, montar } from '../../ui/html.js';
 import { abrirHoja } from '../../ui/overlays/sheet.js';
 import { confirmar } from '../../ui/overlays/dialog.js';
 import { notificar } from '../../ui/notifications/toast.js';
-import { interruptor, campo, valor, acciones } from '../../ui/components/fields.js';
+import { interruptor, campo, valor, acciones, boton } from '../../ui/components/fields.js';
 import { operar } from '../../ui/operar.js';
 
 const NOMBRES = { clientes: 'Clientes', inventario: 'Productos', ventas: 'Ventas', gastos: 'Gastos', pedidos: 'Pendientes', movimientos: 'Movimientos de inventario' };
@@ -61,7 +61,7 @@ export async function abrirRespaldo() {
           ${campo({ id: 'rs_frase2', etiqueta: 'Repite la frase', tipo: 'password' })}
           <p class="nota">Guárdala en un lugar seguro: sin la frase el respaldo no se puede abrir, y nadie puede recuperarla. Un respaldo protegido solo lo abre Orisma.</p>
         </div>
-        <div class="acciones"><button type="button" class="btn btn-secundario" data-accion="compartir">Guardar en Drive o compartir</button><button type="button" class="btn btn-primario" data-accion="descargar">Descargar respaldo</button></div>
+        <div class="acciones">${boton({ texto: 'Guardar en Drive o compartir', accion: 'compartir', tipo: 'secundario' })}${boton({ texto: 'Descargar respaldo', accion: 'descargar', tipo: 'primario' })}</div>
       </section>
       <section class="seccion"><h3 class="seccion-titulo">Datos guardados</h3>
         <div class="tarjeta">${lineasConteo(r.conteos)}</div>
@@ -81,7 +81,7 @@ export async function abrirRespaldo() {
         <div class="tarjeta"><dl class="lineas">${r.respaldos.slice().reverse().map((b) => html`<div class="linea"><dt>${MOTIVOS[b.motivo] || b.motivo}</dt><dd>${fechaHora(b.fecha)}</dd></div>`)}</dl></div></section>` : ''}
       ${erroresRegistrados().length ? html`<section class="seccion"><h3 class="seccion-titulo">Diagnóstico</h3>
         <p class="nota">La app anotó ${erroresRegistrados().length} ${erroresRegistrados().length === 1 ? 'error' : 'errores'} en este dispositivo. Si algo falla, descarga el registro y compártelo con quien te ayude con la app. No se envía solo a ningún lado.</p>
-        <button type="button" class="btn btn-secundario btn-bloque" data-accion="diagnostico">Descargar registro de errores</button></section>` : ''}`,
+        ${boton({ texto: 'Descargar registro de errores', accion: 'diagnostico', tipo: 'secundario', bloque: true })}</section>` : ''}`,
   });
   const el = capa.elemento;
   const proteger = el.querySelector('#rs_proteger');
@@ -128,7 +128,7 @@ export async function abrirRespaldo() {
     const mostrar = async (frase) => {
       const analisis = await analizarRespaldo(texto, frase);
       if (!analisis.ok && analisis.necesitaFrase) {
-        montar(zona, html`<div class="tarjeta"><p class="nota">Este respaldo está protegido con una frase.</p>${campo({ id: 'rs_abrir', etiqueta: 'Frase del respaldo', tipo: 'password' })}<button type="button" class="btn btn-primario btn-bloque" data-accion="abrir-frase">Abrir respaldo</button></div>`);
+        montar(zona, html`<div class="tarjeta"><p class="nota">Este respaldo está protegido con una frase.</p>${campo({ id: 'rs_abrir', etiqueta: 'Frase del respaldo', tipo: 'password' })}${boton({ texto: 'Abrir respaldo', accion: 'abrir-frase', tipo: 'primario', bloque: true })}</div>`);
         zona.querySelector('[data-accion="abrir-frase"]').addEventListener('click', () => mostrar(valor(zona, 'rs_abrir')));
         return;
       }
@@ -139,7 +139,7 @@ export async function abrirRespaldo() {
         return;
       }
       montar(zona, html`<div class="tarjeta"><p class="nota">${analisis.formato}${analisis.fecha ? html` · ${analisis.fecha}` : ''}${analisis.cifrado ? ' · protegido con frase' : ''}</p>${lineasConteo(analisis.conteos)}</div>
-        <button type="button" class="btn btn-peligro btn-bloque" data-accion="restaurar">Reemplazar mis datos con este respaldo</button>`);
+        ${boton({ texto: 'Reemplazar mis datos con este respaldo', accion: 'restaurar', tipo: 'peligro', bloque: true })}`);
       zona.querySelector('[data-accion="restaurar"]').addEventListener('click', () => confirmarRestaurar(analisis, capa));
     };
     await mostrar('');
@@ -175,7 +175,7 @@ async function abrirCopia(id, capaRespaldo) {
         : html`<p class="nota">Todo lo que tenía esta copia sigue en tus datos.</p>`}
       <h3 class="seccion-titulo">Volver a como estaba todo</h3>
       <p class="nota">Reemplaza todos tus datos por los de esta copia. Antes se guarda otra copia de lo que tienes ahora.</p>
-      <button type="button" class="btn btn-peligro btn-bloque" data-accion="restaurar-todo">Restaurar todo desde esta copia</button>`,
+      ${boton({ texto: 'Restaurar todo desde esta copia', accion: 'restaurar-todo', tipo: 'peligro', bloque: true })}`,
     pie: acciones(hay ? [{ texto: 'Volver', accion: 'volver' }, { texto: 'Recuperar lo marcado', accion: 'recuperar', tipo: 'primario' }] : [{ texto: 'Volver', accion: 'volver' }]),
   });
   const el = capa.elemento;

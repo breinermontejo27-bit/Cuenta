@@ -23,6 +23,20 @@ export const PERMITIDO = {
 function recorrer(c) {
   return readdirSync(c).flatMap((n) => { const r = join(c, n); return statSync(r).isDirectory() ? recorrer(r) : [r]; });
 }
+/** Nombres declarados en el archivo: const/let/var y parámetros de funciones (sin valores por defecto ni renombres). */
+function nombresLocales(texto) {
+  const r = new Set();
+  for (const m of texto.matchAll(/\b(?:const|let|var)\s+([A-Za-z_$][\w$]*)/g)) r.add(m[1]);
+  const params = (lista) => lista.split(',').forEach((p) => {
+    const sinDefecto = p.split('=')[0];
+    const nombre = (sinDefecto.includes(':') ? sinDefecto.split(':').pop() : sinDefecto).replace(/[{}[\]\s.]/g, '');
+    if (/^[A-Za-z_$][\w$]*$/.test(nombre)) r.add(nombre);
+  });
+  for (const m of texto.matchAll(/\bfunction\b\s*[\w$]*\s*\(([^)]*)\)/g)) params(m[1]);
+  for (const m of texto.matchAll(/\(([^()]*)\)\s*=>/g)) params(m[1]);
+  for (const m of texto.matchAll(/(?:^|[^\w$.])([A-Za-z_$][\w$]*)\s*=>/g)) r.add(m[1]);
+  return r;
+}
 const capaDe = (rel) => (rel.includes('/') ? rel.split('/')[0] : 'app');
 
 // Modernización (docs/02 §1.1), errores desde la Etapa 4: (1) las pantallas no importan servicios (infraestructura):
@@ -43,6 +57,10 @@ export function revisar() {
     for (const m of texto.matchAll(/^\s*import\s+(?:(\w+)|\{([^}]*)\})\s+from/gm)) {
       const nombres = m[1] ? [m[1]] : m[2].split(',').map((x) => x.trim().split(/\s+as\s+/).pop()).filter(Boolean);
       for (const n of nombres) if (!new RegExp(`\\b${n}\\b`).test(sinImports)) problemas.push(`${rel}: importa "${n}" y no lo usa`);
+      // Etapa 5: una variable o un parámetro con el mismo nombre que una importación la tapa; si se usa antes de
+      // declararse falla al abrir la pantalla ("Cannot access … before initialization").
+      const locales = nombresLocales(sinImports);
+      for (const n of nombres) if (locales.has(n)) problemas.push(`${rel}: una variable o parámetro se llama igual que la importación "${n}"`);
     }
     if (/\bvoid\s+\w+;/.test(texto)) problemas.push(`${rel}: usa "void" para silenciar una importación sin uso`);
     for (const m of texto.matchAll(/^\s*(?:import\s[^'"]*?|export\s*\{[^}]*\}\s*from\s*)['"]([^'"]+)['"]/gm)) {

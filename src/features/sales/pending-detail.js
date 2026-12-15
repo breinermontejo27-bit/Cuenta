@@ -9,7 +9,7 @@ import { html, montar, imagenSegura } from '../../ui/html.js';
 import { dinero, fecha, etiquetaMedio } from '../../ui/format.js';
 import { abrirHoja } from '../../ui/overlays/sheet.js';
 import { notificar } from '../../ui/notifications/toast.js';
-import { campo, filaCampos, valor, acciones, botonTexto } from '../../ui/components/fields.js';
+import { campo, filaCampos, valor, acciones, botonTexto, boton } from '../../ui/components/fields.js';
 import { segmentos, conectarSegmentos } from '../../ui/components/segmented.js';
 import { insignia } from '../../ui/components/list.js';
 import { lineas, tarjetaLineas, nota } from '../../ui/components/cards.js';
@@ -70,10 +70,10 @@ export function abrirDetallePendiente(id) {
       ${pagos.length ? html`<h3 class="seccion-titulo">Pagos recibidos</h3>${tarjetaLineas(pagos.map((a) => [`${fecha(a.fecha)} · ${etiquetaMedio(a.metodo || 'efectivo') || 'Efectivo'}`, dinero(a.monto)]))}` : ''}
       ${p.notas ? nota(`Notas: ${p.notas}`) : ''}
       <div class="botones-detalle">
-        ${saldo > 0 ? html`<button type="button" class="btn btn-secundario" data-accion="abonar">Registrar abono</button>` : ''}
-        ${anticipo > 0 ? html`<button type="button" class="btn btn-secundario" data-accion="comprobante">Comprobante de abono</button>` : ''}
-        <button type="button" class="btn btn-secundario" data-accion="whatsapp">WhatsApp</button>
-        <button type="button" class="btn btn-secundario" data-accion="editar">Editar</button>
+        ${saldo > 0 ? html`${boton({ texto: 'Registrar abono', accion: 'abonar', tipo: 'secundario' })}` : ''}
+        ${anticipo > 0 ? html`${boton({ texto: 'Comprobante de abono', accion: 'comprobante', tipo: 'secundario' })}` : ''}
+        ${boton({ texto: 'WhatsApp', accion: 'whatsapp', tipo: 'secundario' })}
+        ${boton({ texto: 'Editar', accion: 'editar', tipo: 'secundario' })}
       </div>
       <div data-zona="entrega"></div>
       ${botonTexto(`Cancelar ${NOMBRE_TIPO[p.tipo] || 'pedido'}`, 'cancelar', true)}`,

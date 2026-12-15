@@ -8,7 +8,7 @@ import { html } from '../../ui/html.js';
 import { dinero, fecha, etiquetaMedio } from '../../ui/format.js';
 import { abrirHoja } from '../../ui/overlays/sheet.js';
 import { notificar } from '../../ui/notifications/toast.js';
-import { campo, filaCampos, valor, acciones, botonTexto } from '../../ui/components/fields.js';
+import { campo, filaCampos, valor, acciones, botonTexto, boton } from '../../ui/components/fields.js';
 import { segmentos, conectarSegmentos } from '../../ui/components/segmented.js';
 import { lineas, tarjetaLineas, seccion, nota } from '../../ui/components/cards.js';
 import { operar } from '../../ui/operar.js';
@@ -33,11 +33,11 @@ export function abrirDetalleApartado(id) {
       ${saldo > 0 ? html`<div class="tarjeta">
         ${filaCampos(campo({ id: 'ab_monto', etiqueta: 'Monto', tipo: 'number', dinero: true, placeholder: '0' }), campo({ id: 'ab_fecha', etiqueta: 'Fecha del abono', tipo: 'date', valor: hoy() }))}
         ${segmentos('medio', [['efectivo', 'Efectivo'], ['tarjeta', 'Tarjeta']], 'efectivo')}
-        <button type="button" class="btn btn-primario btn-bloque" data-accion="abonar">Registrar abono</button></div>` : ''}
+        ${boton({ texto: 'Registrar abono', accion: 'abonar', tipo: 'primario', bloque: true })}</div>` : ''}
       <div class="botones-detalle">
-        ${abonado > 0 ? html`<button type="button" class="btn btn-secundario" data-accion="comprobante">Comprobante de abono</button>` : ''}
-        <button type="button" class="btn btn-secundario" data-accion="whatsapp">WhatsApp</button>
-        <button type="button" class="btn btn-secundario" data-accion="editar">Editar</button>
+        ${abonado > 0 ? html`${boton({ texto: 'Comprobante de abono', accion: 'comprobante', tipo: 'secundario' })}` : ''}
+        ${boton({ texto: 'WhatsApp', accion: 'whatsapp', tipo: 'secundario' })}
+        ${boton({ texto: 'Editar', accion: 'editar', tipo: 'secundario' })}
       </div>
       ${botonTexto('Cancelar apartado', 'cancelar', true)}`,
     pie: acciones([{ texto: saldo > 0 ? 'Falta pagar para entregar' : 'Entregar productos', accion: 'entregar', tipo: 'primario', deshabilitado: saldo > 0 }]),

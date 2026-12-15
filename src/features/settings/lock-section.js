@@ -4,7 +4,7 @@ import { informarError } from '../../core/errors.js';
 import { html } from '../../ui/html.js';
 import { abrirHoja } from '../../ui/overlays/sheet.js';
 import { notificar } from '../../ui/notifications/toast.js';
-import { campo, valor, acciones, mostrarError, limpiarErrores } from '../../ui/components/fields.js';
+import { campo, valor, acciones, mostrarError, limpiarErrores, boton } from '../../ui/components/fields.js';
 import { nota } from '../../ui/components/cards.js';
 import { pinValido, crearHuellaPin, comprobarPin, leerBloqueo, guardarBloqueo, quitarBloqueo } from '../../operations/lock.js';
 
@@ -29,7 +29,7 @@ export async function abrirBloqueo(alCambiar = () => {}) {
       ${activo ? pinCampo('b_actual', 'PIN actual') : ''}
       ${pinCampo('b_nuevo', activo ? 'PIN nuevo' : 'PIN')}
       ${pinCampo('b_repite', 'Repite el PIN')}
-      ${activo ? html`<button type="button" class="btn btn-texto peligro" data-accion="quitar">Quitar el PIN</button>` : ''}`,
+      ${activo ? html`${boton({ texto: 'Quitar el PIN', accion: 'quitar', tipo: 'texto-peligro' })}` : ''}`,
     pie: acciones([{ texto: 'Volver', accion: 'volver' }, { texto: activo ? 'Cambiar PIN' : 'Activar PIN', accion: 'guardar', tipo: 'primario' }]),
   });
   const el = capa.elemento;
@@ -42,19 +42,19 @@ export async function abrirBloqueo(alCambiar = () => {}) {
   };
 
   el.querySelector('[data-accion="guardar"]').addEventListener('click', async (e) => {
-    const boton = e.currentTarget;
+    const btnGuardar = e.currentTarget;
     limpiarErrores(el);
     const nuevo = valor(el, 'b_nuevo');
     if (!pinValido(nuevo)) { mostrarError(el, 'b_nuevo', 'El PIN debe tener de 4 a 8 números.'); return; }
     if (valor(el, 'b_repite') !== nuevo) { mostrarError(el, 'b_repite', 'Los dos PIN no son iguales.'); return; }
-    boton.disabled = true;
+    btnGuardar.disabled = true;
     try {
       if (activo && !(await actualCorrecto())) return;
       await guardarBloqueo(await crearHuellaPin(nuevo));
       await capa.cerrar();
       alCambiar();
       notificar(activo ? 'PIN cambiado.' : 'PIN activado. Se pedirá al abrir la app.', { tipo: 'exito' });
-    } catch (err) { informarError(err, 'guardar PIN'); } finally { boton.disabled = false; }
+    } catch (err) { informarError(err, 'guardar PIN'); } finally { btnGuardar.disabled = false; }
   });
 
   const quitar = el.querySelector('[data-accion="quitar"]');

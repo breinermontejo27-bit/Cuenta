@@ -7,7 +7,7 @@ import { html } from '../../ui/html.js';
 import { dinero, fecha, folio } from '../../ui/format.js';
 import { abrirHoja } from '../../ui/overlays/sheet.js';
 import { notificar } from '../../ui/notifications/toast.js';
-import { acciones, botonTexto, campo, valor } from '../../ui/components/fields.js';
+import { acciones, botonTexto, campo, valor, boton } from '../../ui/components/fields.js';
 import { tarjetaLineas, seccion, avisoAnulada, listaDevoluciones } from '../../ui/components/cards.js';
 import { pendientesDeDevolver } from '../../business/returns-rules.js';
 import { operar } from '../../ui/operar.js';
@@ -44,8 +44,8 @@ export function abrirDetalleVenta(id) {
     cuerpo: html`
       ${avisoAnulada(v)}
       ${cabeceraVenta(v)}
-      ${esAnulada(v) ? '' : saldoVenta(v) > 0 ? html`<button type="button" class="btn btn-primario btn-bloque" data-accion="abonar">Registrar abono</button>`
-        : v.fiado && (v.abonos || []).length ? html`<button type="button" class="btn btn-secundario btn-bloque" data-accion="abonar">Ver o corregir abonos</button>` : ''}
+      ${esAnulada(v) ? '' : saldoVenta(v) > 0 ? html`${boton({ texto: 'Registrar abono', accion: 'abonar', tipo: 'primario', bloque: true })}`
+        : v.fiado && (v.abonos || []).length ? html`${boton({ texto: 'Ver o corregir abonos', accion: 'abonar', tipo: 'secundario', bloque: true })}` : ''}
       ${tarjetaLineas((v.items || []).map((it) => [html`<span class="linea-titulo">${it.cantidad} × ${it.nombre}</span><span class="linea-sub">${dinero(it.precio)} c/u</span>`, dinero(it.precio * it.cantidad)]))}
       ${v.notas ? html`<p class="nota"><strong>Notas:</strong> ${v.notas}</p>` : ''}
       ${tarjetaLineas([

@@ -7,7 +7,7 @@ import { dinero, fecha, folio, etiquetaMedio } from '../../ui/format.js';
 import { abrirHoja } from '../../ui/overlays/sheet.js';
 import { confirmar } from '../../ui/overlays/dialog.js';
 import { notificar } from '../../ui/notifications/toast.js';
-import { campo, filaCampos, valor, acciones, botonTexto } from '../../ui/components/fields.js';
+import { campo, filaCampos, valor, acciones, botonTexto, boton } from '../../ui/components/fields.js';
 import { fila, lista, alTocarFila, insignia } from '../../ui/components/list.js';
 import { lineas, seccion, nota } from '../../ui/components/cards.js';
 import { operar } from '../../ui/operar.js';
@@ -62,9 +62,9 @@ export function abrirFormularioCliente(id) {
   const tel = c ? numeroWhatsApp(c.telefono) : '';
   const cabecera = c ? html`
     ${deuda > 0 ? html`<section class="tarjeta cabecera-detalle"><div class="arriba"><div><div class="etq">Debe</div><div class="val neg">${dinero(deuda)}</div></div>${insignia('deuda', `${fiadas.filter((v) => saldoVenta(v) > 0).length} a crédito`)}</div>
-      <button type="button" class="btn btn-primario btn-bloque" data-accion="ver-creditos">Ver créditos y abonar</button></section>` : ''}
+      ${boton({ texto: 'Ver créditos y abonar', accion: 'ver-creditos', tipo: 'primario', bloque: true })}</section>` : ''}
     ${tel ? html`<div class="acciones-contacto"><button type="button" class="btn btn-secundario" data-accion="whatsapp-cliente">${icono('mensaje', 'sm')}WhatsApp</button><a class="btn btn-secundario" href="tel:${tel}">${icono('telefono', 'sm')}Llamar</a></div>` : ''}` : '';
-  const capa = abrirHoja({
+  const capa = abrirHoja({ enviarConEnter: true,
     titulo: c ? c.nombre : 'Nuevo cliente',
     paso: c ? 'Datos del cliente, sus créditos y su historial' : '',
     cuerpo: html`

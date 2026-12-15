@@ -2,6 +2,7 @@
 // Eliminados: clientes, productos y gastos borrados (borrado lógico); se pueden recuperar con un toque.
 // Historial: lo que cambió, cuándo y por quién; "Verificar" comprueba que nadie alteró el historial por fuera.
 
+import { boton } from '../../ui/components/fields.js';
 import { listarEliminados, recuperarEliminado } from '../../operations/eliminados.js';
 import { historialDeCambios, verificarHistorial } from '../../operations/historial.js';
 import { informarError } from '../../core/errors.js';
@@ -79,7 +80,7 @@ export async function abrirHistorial() {
     titulo: 'Historial de cambios',
     cuerpo: html`
       <div data-zona="verificacion"></div>
-      <button type="button" class="btn btn-secundario btn-bloque" data-accion="verificar">Verificar que el historial está intacto</button>
+      ${boton({ texto: 'Verificar que el historial está intacto', accion: 'verificar', tipo: 'secundario', bloque: true })}
       ${entradas.length ? html`<p class="nota">Últimos ${entradas.length} cambios, el más reciente primero.</p>
         <ul class="lista">${entradas.map((e, i) => html`<li><button type="button" class="fila" data-entrada="${i}">
           <span class="fila-principal"><span class="fila-titulo">${titulo(e)}${nombreDe(e.coleccion, e.registro) ? `: ${nombreDe(e.coleccion, e.registro)}` : ''}</span>

@@ -81,7 +81,7 @@ export function abrirFormularioProducto(id) {
     { etiqueta: 'Ganancia por unidad', valor: g ? `${dinero(g.ganancia)} (${g.porcentaje >= 0 ? '+' : ''}${g.porcentaje}%)` : '—', clase: g && g.ganancia < 0 ? 'neg' : 'pos' },
     { etiqueta: tieneControlStock(p) ? (umbralStock(p, aj) === null ? 'En stock · sin aviso' : `En stock · aviso desde ${umbralStock(p, aj)}`) : 'Stock', valor: tieneControlStock(p) ? String(p.stock) : 'Sin control', clase: esPocoStock(p, aj) ? 'aviso' : '' },
   ]) : '';
-  const capa = abrirHoja({
+  const capa = abrirHoja({ enviarConEnter: true,
     titulo: p ? p.nombre : 'Nuevo producto',
     paso: p ? `${p.categoria || 'Sin categoría'} · toca un campo para editarlo` : '',
     cuerpo: html`

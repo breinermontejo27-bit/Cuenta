@@ -75,6 +75,15 @@ export function acciones(botones) {
   return html`<div class="acciones">${botones.map((b) => html`<button type="button" class="btn btn-${b.tipo || 'secundario'}" data-accion="${b.accion}"${b.deshabilitado ? html` disabled` : ''}>${b.icono ? icono(b.icono, 'sm') : ''}${b.texto}</button>`)}</div>`;
 }
 
+/**
+ * Botón (Etapa 5: un solo componente para los botones de las pantallas).
+ * @param {{ texto, accion, tipo?: 'primario'|'secundario'|'peligro'|'texto'|'texto-peligro', bloque?: boolean, icono?: string }} b
+ */
+export function boton({ texto, accion, tipo = 'secundario', bloque = false, icono: ico = '' }) {
+  const clase = tipo === 'texto-peligro' ? 'btn-texto peligro' : 'btn-' + tipo;
+  return html`<button type="button" class="btn ${clase}${bloque ? ' btn-bloque' : ''}" data-accion="${accion}">${ico ? icono(ico, 'sm') : ''}${texto}</button>`;
+}
+
 /** Botón de texto (enlace de acción). */
 export function botonTexto(texto, accion, peligro = false) {
   return html`<button type="button" class="btn btn-texto${peligro ? ' peligro' : ''}" data-accion="${accion}">${texto}</button>`;

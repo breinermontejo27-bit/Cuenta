@@ -13,7 +13,7 @@ export function abrirEdicionFactura(ventaId, alVolver) {
   const v = listar('ventas').find((x) => x.id === ventaId);
   if (!v) return;
   const volver = async () => { await capa.cerrar(); alVolver(); };
-  const capa = abrirHoja({
+  const capa = abrirHoja({ enviarConEnter: true,
     titulo: `Editar factura ${numeroDocumento(v.folio)}`,
     paso: 'Datos del cliente, fecha y notas. Los productos y precios no se editan para no descuadrar el inventario ni los reportes.',
     cuerpo: html`

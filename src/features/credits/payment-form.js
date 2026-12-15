@@ -28,7 +28,7 @@ export function abrirAbono(ventaId, alVolver) {
   const abonos = (v.abonos || []).slice().sort((a, b) => compararTexto(b.fecha, a.fecha));
   const corregibles = puedeCorregirAbonos(v);
   const volver = async () => { await capa.cerrar(); if (alVolver) alVolver(); };
-  const capa = abrirHoja({
+  const capa = abrirHoja({ enviarConEnter: true,
     titulo: 'Registrar abono',
     paso: `${v.clienteNombre} · ${v.folio ? folio(v.folio) + ' · ' : ''}${fecha(v.fecha)}`,
     cuerpo: html`
@@ -72,7 +72,7 @@ export function abrirCorreccion(ventaId, abonoId, alVolver) {
   if (!a) { if (alVolver) alVolver(); return; }
   const maximo = saldoVenta(v) + Number(a.monto || 0);
   const volver = async () => { await capa.cerrar(); if (alVolver) alVolver(); };
-  const capa = abrirHoja({
+  const capa = abrirHoja({ enviarConEnter: true,
     titulo: 'Corregir abono',
     paso: `${v.clienteNombre} · ${v.folio ? folio(v.folio) + ' · ' : ''}${fecha(v.fecha)}`,
     cuerpo: html`

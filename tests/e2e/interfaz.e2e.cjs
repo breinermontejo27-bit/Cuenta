@@ -14,6 +14,7 @@ const servidor = http.createServer((q, r) => {
   fs.readFile(path.join(RAIZ, rel), (e, d) => { if (e) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'Content-Type': TIPOS[path.extname(rel)] || 'application/octet-stream' }); r.end(d); });
 }).listen(PUERTO);
 
+const afirmarE = (c, m) => { if (!c) throw new Error(m); };
 const linea = (id, nombre, precio, cantidad, costo) => ({ productoId: id, nombre, precio, cantidad, costo, caracteristicas: '', foto: '', materiales: [] });
 const DATOS = {
   cuentas_config: { nombre: 'Joyería Prueba', moneda: '$', impuesto: 0, siguienteFolio: 8, stockMinimo: 3 },
@@ -95,8 +96,43 @@ async function medir(p, nombre) {
     informe[disp] = { pantallas: res, errores };
     await ctx.close();
   }
+  // ---- Formularios: Enter guarda (Etapa 5) ----
+  const extra = [];
+  {
+    const ctx = await nav.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
+    const p = await ctx.newPage(); p.setDefaultTimeout(6000);
+    const errores = []; p.on('pageerror', (e) => errores.push(e.message));
+    await p.goto(BASE + '/index.html');
+    await p.evaluate((s) => { localStorage.clear(); for (const [k, x] of Object.entries(s)) localStorage.setItem(k, JSON.stringify(x)); }, DATOS);
+    await p.evaluate(() => Promise.all(['orisma', 'orisma-respaldos'].map((n) => new Promise((r) => { const q = indexedDB.deleteDatabase(n); q.onsuccess = q.onerror = q.onblocked = () => r(); }))));
+    await p.reload(); await p.waitForSelector('.pestanas', { state: 'attached' }); await p.waitForTimeout(600);
+    const ULT = '#capas .velo:last-child';
+    const clientes = () => p.evaluate(() => import('./src/core/state.js').then((m) => m.coleccion('clientes').map((c) => c.nombre)));
+    const prueba = async (nombre, fn) => { try { await fn(); extra.push(['OK', nombre, '']); } catch (e) { extra.push(['FALLA', nombre, e.message.split('\n')[0]]); } };
+    await prueba('formularios · Enter en un campo vacío obligatorio muestra el error y no guarda', async () => {
+      await p.evaluate(() => { location.hash = '#/clientes'; }); await p.waitForTimeout(300);
+      await p.click('#accionMovil'); await p.waitForSelector(`${ULT} #f_nombre`);
+      afirmarE((await p.getAttribute(`${ULT} #f_nombre`, 'enterkeyhint')) === 'done', 'sin enterkeyhint');
+      await p.focus(`${ULT} #f_nombre`); await p.keyboard.press('Enter'); await p.waitForTimeout(300);
+      afirmarE(!(await p.$eval(`${ULT} #f_nombre-error`, (e) => e.hidden)) && (await clientes()).length === 2, 'guardó o no avisó');
+    });
+    await prueba('formularios · Enter en la dirección (varias líneas) no guarda; Enter en el teléfono sí guarda', async () => {
+      await p.fill(`${ULT} #f_nombre`, 'Marta Ríos'); await p.focus(`${ULT} #f_direccion`); await p.keyboard.press('Enter'); await p.waitForTimeout(300);
+      afirmarE((await clientes()).length === 2 && (await p.$(`${ULT} #f_nombre`)), 'guardó desde el área de texto');
+      await p.focus(`${ULT} #f_telefono`); await p.keyboard.press('Enter'); await p.waitForTimeout(500);
+      afirmarE((await clientes()).includes('Marta Ríos') && !(await p.$('#capas .velo')), 'no guardó con Enter');
+    });
+    await prueba('formularios · el asistente de venta no guarda con Enter (busca productos)', async () => {
+      await p.evaluate(() => import('./src/core/navigation.js').then((m) => m.pedirHoja('venta:nueva', {})));
+      await p.click(`${ULT} .fila[data-cliente="c1"]`); await p.fill(`${ULT} #w_producto`, 'Coll'); await p.keyboard.press('Enter'); await p.waitForTimeout(300);
+      afirmarE(await p.$(`${ULT} #w_producto`), 'se cerró el asistente');
+      await p.evaluate(() => import('./src/core/navigation.js').then((m) => m.cerrarTodasLasHojas()));
+    });
+    extra.push([errores.length ? 'FALLA' : 'OK', 'formularios · sin errores de JavaScript', errores.join(' | ')]);
+    await ctx.close();
+  }
   await nav.close(); servidor.close();
-  const resultados = [];
+  const resultados = [...extra];
   const CRITERIOS = [['pequenos', 'área de toque menor de 44 px'], ['sinNombre', 'controles sin nombre'], ['sinEtiqueta', 'campos sin etiqueta'], ['desborde', 'se sale de la pantalla'], ['bajos', 'contraste bajo'], ['letraChica', 'letra menor de 12 px']];
   for (const [d, { pantallas, errores }] of Object.entries(informe)) {
     for (const [k, texto] of CRITERIOS) {

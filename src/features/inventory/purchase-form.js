@@ -20,7 +20,7 @@ export function abrirCompra(productoId) {
   const aj = obtenerAjustes();
   const stockActual = tieneControlStock(p) ? Number(p.stock) : 0;
   const costoActual = Number(p.costo) || 0;
-  const capa = abrirHoja({
+  const capa = abrirHoja({ enviarConEnter: true,
     titulo: 'Registrar compra',
     paso: `${p.nombre} · Stock actual: ${tieneControlStock(p) ? stockActual + ' unid.' : 'sin control'}${costoActual > 0 ? ' · Costo actual: ' + dinero(costoActual) : ''}`,
     cuerpo: html`

@@ -8,7 +8,7 @@ import { html } from '../../ui/html.js';
 import { dinero, numeroDocumento } from '../../ui/format.js';
 import { abrirHoja } from '../../ui/overlays/sheet.js';
 import { notificar } from '../../ui/notifications/toast.js';
-import { acciones, botonTexto } from '../../ui/components/fields.js';
+import { acciones, botonTexto, boton } from '../../ui/components/fields.js';
 import { textoCompartirFactura, piezasConFicha } from '../../business/invoicing.js';
 import { saldoVenta } from '../../business/payments.js';
 import { crearPdf, compartirArchivo, descargar } from '../../operations/documentos.js';
@@ -35,7 +35,7 @@ function abrirDocumento(v, { esFactura }) {
     cuerpo: html`
       ${esFactura ? avisoAnulada(v) : ''}
       ${esFactura && esAnulada(v) ? '' : esFactura && saldoVenta(v) > 0 ? html`<button type="button" class="btn btn-primario btn-bloque" data-accion="abonar">Registrar abono · debe ${dinero(saldoVenta(v))}</button>`
-        : esFactura && v.fiado && (v.abonos || []).length ? html`<button type="button" class="btn btn-secundario btn-bloque" data-accion="abonar">Ver o corregir abonos</button>` : ''}
+        : esFactura && v.fiado && (v.abonos || []).length ? html`${boton({ texto: 'Ver o corregir abonos', accion: 'abonar', tipo: 'secundario', bloque: true })}` : ''}
       <div id="zonaImpresion" class="visor-doc"><div class="escala-doc">${documento(v)}</div></div>
       <div class="acciones-doc">${botonTexto('Ver a tamaño real', 'ampliar')}</div>
       ${esFactura ? html`<div class="acciones-texto">${piezasConFicha(v).length ? botonTexto('Ficha técnica y garantía', 'ficha') : ''}${esAnulada(v) ? '' : html`${botonTexto('Editar datos de la factura', 'editar')}${pendientesDeDevolver(v).some((n) => n > 0) ? botonTexto('Devolver productos', 'devolver') : ''}${(v.devoluciones || []).length ? '' : botonTexto('Anular factura', 'anular', true)}`}</div>${listaDevoluciones(v)}` : ''}`,
@@ -59,10 +59,10 @@ function abrirDocumento(v, { esFactura }) {
 }
 
 /** Genera el PDF y lo comparte; si el teléfono no permite compartir archivos, lo descarga y abre el chat (L3467–3514). */
-async function compartirPdf(v, boton) {
-  const textoBoton = boton.textContent;
-  boton.disabled = true;
-  boton.textContent = 'Preparando PDF…';
+async function compartirPdf(v, btnPdf) {
+  const textoBoton = btnPdf.textContent;
+  btnPdf.disabled = true;
+  btnPdf.textContent = 'Preparando PDF…';
   const nombre = `${v.tipoDoc || 'Factura'}-${numeroDocumento(v.folio)}.pdf`;
   const texto = textoCompartirFactura(v, obtenerAjustes().nombre, numeroDocumento(v.folio), dinero);
   const nodo = document.createElement('div');
@@ -83,7 +83,7 @@ async function compartirPdf(v, boton) {
     if (e && e.name === 'AbortError') return;
     informarError(new Error('No pude preparar el PDF. ' + ((e && e.message) || 'Intenta de nuevo.')), 'pdf');
   } finally {
-    boton.disabled = false;
-    boton.textContent = textoBoton;
+    btnPdf.disabled = false;
+    btnPdf.textContent = textoBoton;
   }
 }

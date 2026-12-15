@@ -1,5 +1,6 @@
 // Módulo Clientes: lista con deuda por cliente (L624–643).
 
+import { boton } from '../../ui/components/fields.js';
 import { listar } from '../../operations/consultas.js';
 import { html, montar } from '../../ui/html.js';
 import { dinero } from '../../ui/format.js';
@@ -37,7 +38,7 @@ export default {
     }
     const deudas = deudasPorCliente(ventas);
     const porCobrar = totalPorCobrar(ventas);
-    const resumen = !busqueda && porCobrar > 0 ? html`<div class="tarjeta resumen-lista"><div><div class="etq">Total por cobrar</div><div class="val neg">${dinero(porCobrar)}</div></div><button type="button" class="btn btn-secundario" data-accion="creditos">Ver créditos</button></div>` : '';
+    const resumen = !busqueda && porCobrar > 0 ? html`<div class="tarjeta resumen-lista"><div><div class="etq">Total por cobrar</div><div class="val neg">${dinero(porCobrar)}</div></div>${boton({ texto: 'Ver créditos', accion: 'creditos', tipo: 'secundario' })}</div>` : '';
     const pag = paginar(items, `clientes|${busqueda || ''}`);
     montar(contenedor, html`${resumen}${lista(pag.visibles.map((c) => {
       const deuda = deudas.get(c.id) || 0;
