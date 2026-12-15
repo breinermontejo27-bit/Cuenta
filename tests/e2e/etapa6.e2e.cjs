@@ -125,7 +125,7 @@ const DATOS = {
   await caso('E5 · la lista muestra el material (peso, fino, costo, referencia) y el lote', async () => {
     await p.goto(BASE + '/index.html#/materiales'); await p.waitForTimeout(400);
     const t = await p.textContent('#contenido');
-    for (const s of ['Oro 18k', '10 g', 'fino 7,5 g', '1 lote', 'ORO-0001', 'Cadena rota', 'Don Luis', 'Queda 10 g de 10 g', '2.000.000,00', '2.250.000,00']) afirmar(t.includes(s), `falta "${s}": ${t.slice(0, 400)}`);
+    for (const s of ['Oro 18k', '10 g', 'Fino 7,5 g', 'Costo $ 2.000.000,00', 'ORO-0001', 'Cadena rota', '2.000.000,00', '2.250.000,00']) afirmar(t.includes(s), `falta "${s}": ${t.slice(0, 400)}`);
     // El historial de productos no muestra la compra de material.
     const hist = await p.evaluate(() => Promise.all([import('./src/core/state.js'), import('./src/business/inventory-rules.js')]).then(([s, r]) => r.historialInventario([], s.coleccion('gastos'), [], s.coleccion('inventario')).length));
     afirmar(hist === 0, 'apareció en el historial de productos');

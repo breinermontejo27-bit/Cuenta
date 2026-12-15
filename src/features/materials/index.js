@@ -63,17 +63,18 @@ export default {
       ${etiquetaGrupo('Materiales', String(visiblesMat.length))}
       ${lista(visiblesMat.map((r) => fila({
         datos: { material: r.material.id }, icono: 'inventario', titulo: r.material.nombre,
-        sub: `${gramos(r.peso)} · fino ${gramos(r.fino)} · ${r.lotes} lote${r.lotes === 1 ? '' : 's'}`,
-        sub2: r.precio ? `Referencia ${dinero(r.precio.precio)}/g fino (${fecha(r.precio.fecha)})` : 'Sin precio de referencia',
-        valor: dinero(r.costo),
+        sub: `Fino ${gramos(r.fino)}${r.precio ? ` · ref. ${dinero(r.precio.precio)}/g` : ''}`,
+        sub2: `Costo ${dinero(r.costo)}`,
+        valor: gramos(r.peso),
+        insignias: r.precio ? [] : [insignia('aviso', 'Sin precio')],
       })))}
       ${t ? '' : boton({ texto: 'Nuevo material', accion: 'nuevo-material', bloque: true })}
       ${etiquetaGrupo('Lotes', String(lotesFiltrados.length))}
       ${lotesFiltrados.length ? lista(pag.visibles.map(({ l, s }) => fila({
-        datos: { lote: l.id }, icono: 'inventario', titulo: `${l.codigo} · ${(porId.get(l.materialId) || {}).nombre || 'Material'}`,
-        sub: `${fecha(l.fecha)}${l.descripcion ? ' · ' + l.descripcion : ''}${l.vendedor ? ' · ' + l.vendedor : ''}`,
-        sub2: `Queda ${gramos(s.disponible)} de ${gramos(l.pesoNeto)} · ley ${s.ley || '—'}`,
-        valor: dinero(s.costo),
+        datos: { lote: l.id }, icono: 'inventario', titulo: l.codigo,
+        sub: `${(porId.get(l.materialId) || {}).nombre || 'Material'} · ${fecha(l.fecha)}`,
+        sub2: `${dinero(s.costo)}${l.descripcion ? ' · ' + l.descripcion : ''}`,
+        valor: gramos(s.disponible),
         insignias: s.disponible > 0 ? [] : [insignia('neutra', 'Agotado')],
       }))) : html`<p class="nota">${t ? 'Ningún lote coincide.' : 'Aún no hay lotes. Toca "Comprar material".'}</p>`}
       ${botonMostrarMas(pag)}`);

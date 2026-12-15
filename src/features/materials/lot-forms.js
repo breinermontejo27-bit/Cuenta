@@ -33,9 +33,9 @@ export function abrirCompraMaterial({ materialId } = {}) {
       ${campo({ id: 'l_material', etiqueta: 'Material', tipo: 'select', opciones: materiales.map((m) => [m.id, m.nombre]), valor: materialId || materiales[0].id })}
       ${campo({ id: 'l_descripcion', etiqueta: 'Descripción', placeholder: 'Ej. Cadena rota, chatarra, lingote' })}
       ${campo({ id: 'l_vendedor', etiqueta: 'A quién se le compró', placeholder: 'Nombre (opcional)' })}
-      ${filaCampos(campo({ id: 'l_pesoBruto', etiqueta: 'Peso bruto (g)', tipo: 'number', dinero: true, placeholder: '0' }), campo({ id: 'l_pesoNeto', etiqueta: 'Peso neto (g)', tipo: 'number', dinero: true, placeholder: '0' }))}
-      ${filaCampos(campo({ id: 'l_quilates', etiqueta: 'Quilates', tipo: 'number', dinero: true, placeholder: 'Ej. 18' }), campo({ id: 'l_ley', etiqueta: 'Ley declarada (milésimas)', tipo: 'number', dinero: true, placeholder: 'Ej. 750' }))}
-      ${campo({ id: 'l_leyVerificada', etiqueta: 'Ley verificada (milésimas)', tipo: 'number', dinero: true, placeholder: 'Si se midió', ayuda: 'Si se midió, es la que vale para calcular el fino.' })}
+      ${filaCampos(campo({ id: 'l_pesoBruto', etiqueta: 'Peso bruto (g)', tipo: 'number', modo: 'decimal', placeholder: '0' }), campo({ id: 'l_pesoNeto', etiqueta: 'Peso neto (g)', tipo: 'number', modo: 'decimal', placeholder: '0' }))}
+      ${filaCampos(campo({ id: 'l_quilates', etiqueta: 'Quilates', tipo: 'number', modo: 'decimal', placeholder: 'Ej. 18' }), campo({ id: 'l_ley', etiqueta: 'Ley declarada (milésimas)', tipo: 'number', modo: 'decimal', placeholder: 'Ej. 750' }))}
+      ${campo({ id: 'l_leyVerificada', etiqueta: 'Ley verificada (milésimas)', tipo: 'number', modo: 'decimal', placeholder: 'Si se midió', ayuda: 'Si se midió, es la que vale para calcular el fino.' })}
       ${filaCampos(campo({ id: 'l_costo', etiqueta: 'Costo total', tipo: 'number', dinero: true, placeholder: '0' }), campo({ id: 'l_fecha', etiqueta: 'Fecha', tipo: 'date', valor: hoy() }))}
       <div class="campo"><span class="etiqueta-campo">Forma de pago</span>${segmentos('medio-material', [['efectivo', 'Efectivo'], ['tarjeta', 'Tarjeta']], 'efectivo')}</div>
       <p class="nota" data-fino></p>
@@ -120,7 +120,7 @@ function abrirMovimiento(lote, disponible) {
     paso: `${lote.codigo} · Queda ${gramos(disponible)}`,
     cuerpo: html`
       ${chips('tipo-mov', tipos, tipos[0][0])}
-      ${campo({ id: 'v_pesoMovimiento', etiqueta: 'Gramos', tipo: 'number', dinero: true, placeholder: '0', ayuda: 'En un ajuste: positivo suma, con − resta.' })}
+      ${campo({ id: 'v_pesoMovimiento', etiqueta: 'Gramos', tipo: 'number', modo: 'decimal', placeholder: '0', ayuda: 'En un ajuste: positivo suma, con − resta.' })}
       ${campo({ id: 'v_motivoMaterial', etiqueta: 'Motivo', placeholder: 'Ej. Entregado al taller, repesado' })}
       ${campo({ id: 'v_fecha', etiqueta: 'Fecha', tipo: 'date', valor: hoy() })}`,
     pie: acciones([{ texto: 'Cancelar', accion: 'cancelar' }, { texto: 'Registrar', accion: 'guardar', tipo: 'primario' }]),
@@ -139,7 +139,7 @@ function abrirLeyVerificada(lote) {
   const capa = abrirHoja({ enviarConEnter: true,
     titulo: 'Ley verificada',
     paso: `${lote.codigo} · Declarada ${lote.leyDeclarada === '' ? '—' : lote.leyDeclarada}`,
-    cuerpo: html`${campo({ id: 'v_ley', etiqueta: 'Ley verificada (milésimas)', tipo: 'number', dinero: true, valor: lote.leyVerificada === '' ? '' : lote.leyVerificada, placeholder: 'Ej. 740' })}
+    cuerpo: html`${campo({ id: 'v_ley', etiqueta: 'Ley verificada (milésimas)', tipo: 'number', modo: 'decimal', valor: lote.leyVerificada === '' ? '' : lote.leyVerificada, placeholder: 'Ej. 740' })}
       ${nota('La ley verificada reemplaza a la declarada para calcular el fino y el valor. Déjala vacía si no se midió.')}`,
     pie: acciones([{ texto: 'Cancelar', accion: 'cancelar' }, { texto: 'Guardar', accion: 'guardar', tipo: 'primario' }]),
   });

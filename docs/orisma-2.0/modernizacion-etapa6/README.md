@@ -51,6 +51,13 @@ vacías y vuelve a 17/17.
 - pruebas que cambiaron por el esquema 3 y la base versión 4 (cambio esperado y documentado): `data.test.js`
   (conteos), `modelo-v2.test.js`, `datos` B1 y `modelo-v2` M2 y M12.
 
+**Capturas:** `1-materiales.png`, `2-lote.png` y `3-compra.png` en esta carpeta (datos ficticios).
+
+**Batería completa:** las 19 suites de navegador en verde (contable 16, creditos 16, datos 17, etapa3 19, etapa4 17,
+etapa6 14, ficha 18, funciones 24, instalacion 9, integral 19, interfaz 44, inventario 8, migracion 17, modelo-v2 15,
+modulos 9/9, nucleo 28, pedidos 9, reglas 46, seguridad 31). `nucleo` cambió una línea esperada: la barra lateral
+del computador ahora muestra Materiales.
+
 **Pendiente en este bloque:** nada. El consumo de material por órdenes de trabajo y las transformaciones son del
 bloque 4.
 
