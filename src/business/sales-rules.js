@@ -108,14 +108,23 @@ export function pagosVenta(medio, total, montos, { hoy, nuevoId }) {
     const ini = Math.min(num(montos.abonoInicial), t);
     return { fiado: true, pagos: ini > 0 ? [{ id: nuevoId(), fecha: hoy, monto: ini, metodo: montos.medioAbono || 'efectivo', nota: 'Abono inicial' }] : [] };
   }
-  const ef = Math.min(num(montos.efectivo), t);
-  const tj = Math.min(num(montos.tarjeta), t - ef);
-  const tr = Math.min(num(montos.transferencia), t - ef - tj);
+  // Bloque 2b: el oro o plata que entrega el cliente se cuenta primero (por su valor acordado); el dinero, sobre el resto.
+  // Aquí el abono en metal va sin sus datos (peso, ley, lote): los completa operations/sales.js con pagoConMetal.
+  const me = valorMetalEscrito(montos, t);
+  const ef = Math.min(num(montos.efectivo), t - me);
+  const tj = Math.min(num(montos.tarjeta), t - me - ef);
+  const tr = Math.min(num(montos.transferencia), t - me - ef - tj);
   const pagos = [];
+  if (me > 0) pagos.push({ id: nuevoId(), fecha: hoy, monto: me, metodo: 'metal', nota: 'Mixto' });
   if (ef > 0) pagos.push({ id: nuevoId(), fecha: hoy, monto: ef, metodo: 'efectivo', nota: 'Mixto' });
   if (tj > 0) pagos.push({ id: nuevoId(), fecha: hoy, monto: tj, metodo: 'tarjeta', nota: 'Mixto' });
   if (tr > 0) pagos.push({ id: nuevoId(), fecha: hoy, monto: tr, metodo: 'transferencia', nota: 'Mixto' });
-  return { fiado: (t - ef - tj - tr) > 0, pagos };
+  return { fiado: (t - me - ef - tj - tr) > 0, pagos };
+}
+
+/** Valor acordado del metal escrito en el pago mixto (0 si no hay), sin pasar del total. */
+export function valorMetalEscrito(montos, total) {
+  return Math.max(0, Math.min(num(montos && montos.metal && montos.metal.valor), total));
 }
 
 /** Saldo que queda a crédito según lo escrito (updateRest, L2782–2789). */
@@ -123,9 +132,10 @@ export function saldoACredito(medio, total, montos) {
   let rest;
   if (medio === 'credito') rest = total - Math.min(num(montos.abonoInicial), total);
   else {
-    const ef = Math.min(num(montos.efectivo), total);
-    const tj = Math.min(num(montos.tarjeta), total - ef);
-    rest = total - ef - tj - Math.min(num(montos.transferencia), total - ef - tj);
+    const me = valorMetalEscrito(montos, total);
+    const ef = Math.min(num(montos.efectivo), total - me);
+    const tj = Math.min(num(montos.tarjeta), total - me - ef);
+    rest = total - me - ef - tj - Math.min(num(montos.transferencia), total - me - ef - tj);
   }
   return Math.max(0, rest);
 }

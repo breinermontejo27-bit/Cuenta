@@ -7,7 +7,7 @@ import { saldoVenta, totalPorCobrar } from './payments.js';
 import { abonosConAnticipo, totalPendiente } from './orders-rules.js';
 import { esPocoStock, stockDe } from './inventory-rules.js';
 import { ventasContables } from './sales-rules.js';
-import { medioDeDinero } from './medios.js';
+import { medioDeDinero, esPagoEnMetal } from './medios.js';
 
 const cuentaEnCaja = (p) => p.estado === 'pendiente' || p.estado === 'cancelado';
 
@@ -24,10 +24,12 @@ export function resumenCaja({ ventas: lista, pedidos, gastos }, enRango, hoy) {
   // Etapa 6 (D-61): la transferencia tiene su propia línea; solo el efectivo es dinero del cajón.
   const entra = { efectivo: 0, tarjeta: 0, transferencia: 0 };
   let abonosCred = 0;
+  let metal = 0; // bloque 2b: valor de lo recibido en oro o plata; no es dinero y no entra a la caja
   ventas.forEach((x) => {
     (x.abonos || []).forEach((a) => {
       if (!enRango(a.fecha)) return;
       const monto = num(a.monto);
+      if (esPagoEnMetal(a)) { metal += monto; return; }
       entra[medioDeDinero(a.metodo)] += monto;
       if (x.fiado) abonosCred += monto;
     });
@@ -53,7 +55,7 @@ export function resumenCaja({ ventas: lista, pedidos, gastos }, enRango, hoy) {
   const devoluciones = gs.filter((g) => g.tipo === 'devolucion').reduce((s, g) => s + num(g.monto), 0);
   const ingresos = efectivo + tarjeta + transferencia;
   return {
-    efectivo, tarjeta, transferencia, ingresos, abonosCred, ventasTot, creditoNuevo,
+    efectivo, tarjeta, transferencia, ingresos, abonosCred, ventasTot, creditoNuevo, metal,
     gastosTot, compras, devoluciones, otros: gastosTot - compras - devoluciones,
     neto: ingresos - gastosTot, efectivoCaja: efectivo - gastosEf, tarjetaCaja: tarjeta - gastosTj,
     transferenciaCaja: transferencia - gastosTr,
@@ -67,7 +69,7 @@ export const rangoMes = (mes) => (f) => mesDe(f) === mes;
 
 /**
  * Movimientos de caja de un día, en el orden de la versión original (L1655–1671). Datos sin formato:
- * tipo 'venta' | 'abono-credito' | 'venta-anterior' | 'abono-pendiente' | 'gasto'.
+ * tipo 'venta' | 'abono-credito' | 'venta-anterior' | 'abono-pendiente' | 'gasto'. Un pago en oro o plata lleva enMetal.
  */
 export function movimientosDelDia({ ventas: lista, pedidos, gastos }, dia, hoy) {
   const ventas = lista.filter((x) => !x.reverso);
@@ -75,7 +77,9 @@ export function movimientosDelDia({ ventas: lista, pedidos, gastos }, dia, hoy) 
   ventas.forEach((x) => {
     (x.abonos || []).forEach((a) => {
       if (a.fecha !== dia) return;
-      movs.push({ ingreso: true, tipo: x.fiado ? 'abono-credito' : 'venta', cliente: x.clienteNombre || '', folio: x.folio || null, metodo: a.metodo, monto: num(a.monto) });
+      const mov = { ingreso: true, tipo: x.fiado ? 'abono-credito' : 'venta', cliente: x.clienteNombre || '', folio: x.folio || null, metodo: a.metodo, monto: num(a.monto) };
+      if (esPagoEnMetal(a)) mov.enMetal = true; // se muestra, pero no es dinero de la caja
+      movs.push(mov);
     });
     if (x.fecha === dia && !x.fiado && !(x.abonos && x.abonos.length)) movs.push({ ingreso: true, tipo: 'venta-anterior', cliente: x.clienteNombre || '', folio: x.folio || null, metodo: 'efectivo', monto: num(x.total) });
   });

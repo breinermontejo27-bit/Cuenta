@@ -3,13 +3,15 @@
 import { coleccion, obtenerAjustes } from '../core/state.js';
 import { ErrorDeNegocio } from '../core/errors.js';
 import { guardarCambios } from '../data/database.js';
-import { construirVenta, unidadesDeVenta, anularVenta as reglaAnular } from '../business/sales-rules.js';
+import { construirVenta, unidadesDeVenta, anularVenta as reglaAnular, totalesVenta } from '../business/sales-rules.js';
 import { descontarStock, disponible, mensajeSinStock, validarMateriales, fichaDeProducto } from '../business/inventory-rules.js';
 import { contexto } from './contexto.js';
 import { buscar, exigir, exigirPermiso } from './comun.js';
 import { sesionActual } from '../core/sesion.js';
 import { devolverVenta as reglaDevolver } from '../business/returns-rules.js';
 import { saldoVenta } from '../business/payments.js';
+import { pagoConMetal } from '../business/materials-rules.js';
+import { esPagoEnMetal } from '../business/medios.js';
 
 /** Comprueba que el carrito quepa en el disponible (RI-16). Lanza ErrorDeNegocio con el mensaje de la original. */
 export function verificarDisponible(carrito) {
@@ -18,6 +20,16 @@ export function verificarDisponible(carrito) {
   if (excedido) throw new ErrorDeNegocio(mensajeSinStock(excedido.nombre, disponible(pedidos, inventario, excedido.productoId)));
   const msg = validarMateriales(carrito, pedidos, inventario);
   if (msg) throw new ErrorDeNegocio(msg);
+}
+
+/**
+ * Revisa el pago con oro o plata de una venta antes de confirmarla (bloque 2b). Lanza ErrorDeValidacion con el campo
+ * (material, pesoNeto, ley, valorMetal) para mostrar el error junto a él. No guarda nada.
+ */
+export function verificarPagoEnMetal({ carrito, descuento, montos }) {
+  const m = (montos && montos.metal) || {};
+  const total = totalesVenta(carrito, descuento, obtenerAjustes().impuesto).total;
+  exigir(pagoConMetal(coleccion('materiales').find((x) => x.id === m.materialId), m, contexto(), coleccion('lotes'), { maximo: total }));
 }
 
 /**
@@ -32,11 +44,23 @@ export async function registrarVenta({ clienteId, carrito, descuento, notas, med
   // Ficha técnica: las joyas guardan en la venta una copia de sus características tal como están al vender.
   const inv = coleccion('inventario');
   const conFicha = carrito.map((it) => { const ficha = fichaDeProducto(inv.find((x) => x.id === it.productoId)); return ficha ? { ...it, joya: ficha } : it; });
-  const venta = construirVenta({ cliente, carrito: conFicha, descuento, impuestoPct: obtenerAjustes().impuesto, notas, medio, montos }, contexto());
-  await guardarCambios({ colecciones: {
-    ventas: [...coleccion('ventas'), venta],
+  let venta = construirVenta({ cliente, carrito: conFicha, descuento, impuestoPct: obtenerAjustes().impuesto, notas, medio, montos }, contexto());
+  const cambios = {
+    ventas: null,
     inventario: descontarStock(coleccion('inventario'), unidadesDeVenta(venta.items)),
-  } });
+  };
+  // Bloque 2b: parte pagada con oro o plata → lote nuevo (origen: esta venta) y el abono con sus datos, juntos.
+  const enMetal = (venta.abonos || []).find(esPagoEnMetal);
+  if (enMetal) {
+    const m = montos.metal || {};
+    const r = exigir(pagoConMetal(coleccion('materiales').find((x) => x.id === m.materialId), m, contexto(), coleccion('lotes'),
+      { maximo: venta.total, origenId: venta.id, cliente: cliente.nombre, nota: enMetal.nota }));
+    venta = { ...venta, abonos: venta.abonos.map((a) => (a === enMetal ? { ...r.abono, id: a.id, fecha: a.fecha } : a)) };
+    cambios.lotes = [...coleccion('lotes'), r.lote];
+    cambios.movimientosMaterial = [...coleccion('movimientosMaterial'), r.movimiento];
+  }
+  cambios.ventas = [...coleccion('ventas'), venta];
+  await guardarCambios({ colecciones: cambios });
   return venta;
 }
 

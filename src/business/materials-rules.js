@@ -158,6 +158,58 @@ export function compraDeMaterial(material, f, { hoy, ahora, nuevoId }, lotes = [
   return { ok: true, lote, movimiento, gasto };
 }
 
+// ---------------- Pago con oro o plata (bloque 2b) ----------------
+
+/**
+ * Valor de referencia de un metal que entrega el cliente: fino × precio por gramo fino vigente en la fecha.
+ * Sin precio de referencia el valor calculado es 0 (el dueño escribe el valor acordado).
+ */
+export function valorDeMetal(material, { peso, ley }, fecha) {
+  const fino = finoDe(peso, ley);
+  const precio = material ? precioVigente(material, fecha) : null;
+  const precioPorGramoFino = precio ? num(precio.precio) : 0;
+  return { fino, precioPorGramoFino, valorCalculado: redondearDinero(fino * precioPorGramoFino) };
+}
+
+/**
+ * Pago con oro o plata (decisión del dueño: solo en ventas, dentro del pago mixto, y en abonos a créditos).
+ * El metal recibido entra como un lote nuevo con origen «pago de cliente», cuyo costo es el valor acordado, y el pago
+ * es un abono con medio 'metal' por ese valor. No es dinero: la caja no lo suma (ver accounting.js).
+ * @param {Object} f  { pesoNeto, pesoBruto?, quilates?, leyDeclarada?, valor (acordado; vacío = el calculado), descripcion?, fecha? }
+ * @param {{ maximo: number, origenId: string|null, cliente?: string, nota?: string }} pago
+ *   maximo: lo que falta por pagar (el metal no puede pasar de ahí)
+ * @returns {{ ok: false, campo: string } | { ok: true, lote, movimiento, abono }}
+ */
+export function pagoConMetal(material, f, { hoy, ahora, nuevoId }, lotes, { maximo, origenId = null, cliente = '', nota = '' }) {
+  if (!material) return { ok: false, campo: 'material' };
+  const pesoNeto = redondearPeso(f.pesoNeto);
+  if (pesoNeto <= 0) return { ok: false, campo: 'pesoNeto' };
+  const pesoBruto = esNumero(f.pesoBruto) && num(f.pesoBruto) > 0 ? redondearPeso(f.pesoBruto) : pesoNeto;
+  if (pesoBruto < pesoNeto) return { ok: false, campo: 'pesoBruto' };
+  const ley = esNumero(f.leyDeclarada) ? Number(f.leyDeclarada) : (esNumero(f.quilates) ? leyDeQuilates(f.quilates) : 0);
+  if (!(ley > 0 && ley <= 1000)) return { ok: false, campo: 'ley' };
+  const fecha = f.fecha || hoy;
+  const calc = valorDeMetal(material, { peso: pesoNeto, ley }, fecha);
+  const valor = esNumero(f.valor) && String(f.valor).trim() !== '' ? redondearDinero(f.valor) : calc.valorCalculado;
+  if (!(valor > 0)) return { ok: false, campo: 'valorMetal' };
+  if (valor > redondearDinero(maximo) + 1e-9) return { ok: false, campo: 'valorMetal', mensaje: 'valorMetalMayor' };
+  const lote = {
+    id: nuevoId(), materialId: material.id, codigo: codigoLote(material, lotes), fecha,
+    origen: { tipo: 'pagoCliente', id: origenId }, descripcion: String(f.descripcion || '').trim() || 'Recibido como pago',
+    vendedor: String(cliente || '').trim(), pesoBruto, pesoNeto, leyDeclarada: ley, leyVerificada: '', costo: valor,
+    estado: 'disponible', notas: '',
+  };
+  const movimiento = {
+    id: nuevoId(), loteId: lote.id, materialId: material.id, fecha, ts: ahora, tipo: 'entrada', peso: pesoNeto,
+    motivo: 'Pago de cliente', destino: { tipo: '', id: null },
+  };
+  const abono = {
+    id: nuevoId(), fecha, monto: valor, metodo: 'metal', nota: String(nota || '').trim(),
+    metal: { materialId: material.id, loteId: lote.id, peso: pesoNeto, ley, fino: calc.fino, precioPorGramoFino: calc.precioPorGramoFino, valorCalculado: calc.valorCalculado },
+  };
+  return { ok: true, lote, movimiento, abono };
+}
+
 /**
  * Movimiento manual de un lote: salida, merma o ajuste. El motivo es obligatorio y queda en el historial.
  * Una salida o merma no puede llevarse más de lo que hay; un ajuste lleva signo (+ suma, − resta) y tampoco puede

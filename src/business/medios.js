@@ -10,7 +10,14 @@ import { num, redondearDinero } from './numbers.js';
 /** Medios de dinero, en el orden en que se muestran. */
 export const MEDIOS_DINERO = Object.freeze(['efectivo', 'tarjeta', 'transferencia']);
 
-/** Medio de dinero de un pago o gasto ('efectivo' si no se reconoce). */
+/**
+ * Pago con oro o plata (bloque 2b). No es dinero: la caja no lo suma. Para devolver (devoluciones y anulaciones) cuenta
+ * como efectivo, por decisión del dueño: esa parte se le devuelve al cliente en efectivo por el valor acordado.
+ */
+export const MEDIO_METAL = 'metal';
+export const esPagoEnMetal = (a) => !!a && a.metodo === MEDIO_METAL;
+
+/** Medio de dinero de un pago o gasto ('efectivo' si no se reconoce; el metal también, ver arriba). */
 export function medioDeDinero(metodo) {
   return metodo === 'tarjeta' || metodo === 'transferencia' ? metodo : 'efectivo';
 }

@@ -37,6 +37,8 @@ export const MENSAJES = Object.freeze({
   motivoMaterial: 'Escribe el motivo (queda en el historial del lote).',
   pesoMovimiento: 'Escribe los gramos (en un ajuste, con − si se resta).',
   pesoDisponible: 'El lote no tiene tantos gramos.',
+  valorMetal: 'Escribe el valor acordado del metal (o registra antes el precio de referencia del material).',
+  valorMetalMayor: 'El valor del metal no puede pasar de lo que falta por pagar.',
 });
 
 /** Mensaje para un error de abono de pendiente (L1339, L1514). `dinero` formatea el saldo. */

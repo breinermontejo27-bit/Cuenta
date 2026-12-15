@@ -44,9 +44,9 @@ const foto = (p) => p.evaluate(async ({ SOBRE, COLS }) => {
     cifras: JSON.stringify({
       mes: ac.resumenReportes(datos, 'mes', aj, hoy), anterior: ac.resumenReportes(datos, 'anterior', aj, hoy), todo: ac.resumenReportes(datos, 'todo', aj, hoy),
       caja: ac.resumenCaja({ ...datos }, ac.rangoMes(hoy.slice(0, 7)), hoy), flujo: ac.flujo(datos, hoy),
-    // Etapa 6 (D-61): la versión nueva agrega `transferencia` y `transferenciaCaja`; con datos sin transferencias valen
+    // Etapa 6 (D-61 y bloque 2b): la versión nueva agrega `transferencia`, `transferenciaCaja` y `metal`; con datos sin transferencias valen
     // 0 y se omiten para comparar con la versión anterior. Un valor distinto de 0 sí cuenta como diferencia.
-    }, (k, v) => ((k === 'transferencia' || k === 'transferenciaCaja') && v === 0 ? undefined : v)),
+    }, (k, v) => ((k === 'transferencia' || k === 'transferenciaCaja' || k === 'metal') && v === 0 ? undefined : v)),
     conteos: COLS.map((c) => st.coleccion(c).length),
   };
 }, { SOBRE, COLS });

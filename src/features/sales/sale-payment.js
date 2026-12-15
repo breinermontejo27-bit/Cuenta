@@ -7,14 +7,17 @@ import { html, montar } from '../../ui/html.js';
 import { dinero, fecha, MEDIOS, OPCIONES_MEDIO } from '../../ui/format.js';
 import { abrirHoja } from '../../ui/overlays/sheet.js';
 import { notificar } from '../../ui/notifications/toast.js';
-import { campo, filaCampos, acciones } from '../../ui/components/fields.js';
+import { campo, filaCampos, acciones, interruptor } from '../../ui/components/fields.js';
+import { camposMetal, conectarMetal } from '../../ui/components/metal-payment.js';
+import { listar } from '../../operations/consultas.js';
 import { segmentos, conectarSegmentos } from '../../ui/components/segmented.js';
 import { lineas, seccion, nota } from '../../ui/components/cards.js';
 import { operar } from '../../ui/operar.js';
 import { generarFactura } from '../../operations/invoices.js';
 import { pagosVenta, saldoACredito, totalesVenta } from '../../business/sales-rules.js';
+import { valorDeMetal, leyDeQuilates } from '../../business/materials-rules.js';
 
-/** Pinta los campos según el medio (crédito: abono inicial; mixto: efectivo + tarjeta + transferencia). */
+/** Pinta los campos según el medio (crédito: abono inicial; mixto: oro o plata + efectivo + tarjeta + transferencia). */
 export function pintarPago(zona, est) {
   const aj = obtenerAjustes();
   const m = est.montos;
@@ -25,13 +28,27 @@ export function pintarPago(zona, est) {
       <div class="campo"><span class="etiqueta-campo">Medio del abono inicial</span>${segmentos('medio-abono', OPCIONES_MEDIO, m.medioAbono)}</div>
       <p class="nota">Saldo a crédito: <strong data-resto></strong></p>`;
   } else if (est.medio === 'mixto') {
+    // Bloque 2b: parte del pago con oro o plata (si hay materiales creados). Se cuenta primero, por su valor acordado.
+    const materiales = listar('materiales').filter((x) => x.activo !== false);
     contenido = html`
+      ${materiales.length ? html`${interruptor('f_conMetal', 'El cliente entrega oro o plata', !!m.metal)}
+        ${m.metal ? html`${camposMetal('vm', materiales, m.metal)}${nota('El metal entra como un lote nuevo de materiales; no entra a la caja. Si la venta se anula o se devuelve, esa parte se le devuelve en efectivo.')}` : ''}` : ''}
       ${filaCampos(campo({ id: 'f_efectivo', etiqueta: `Efectivo (${aj.moneda})`, tipo: 'number', dinero: true, valor: m.efectivo || '', placeholder: '0' }), campo({ id: 'f_tarjeta', etiqueta: `Tarjeta (${aj.moneda})`, tipo: 'number', dinero: true, valor: m.tarjeta || '', placeholder: '0' }))}
       ${campo({ id: 'f_transferencia', etiqueta: `Transferencia (${aj.moneda})`, tipo: 'number', dinero: true, valor: m.transferencia || '', placeholder: '0' })}
       <p class="nota">Lo que quede se registra como saldo a crédito: <strong data-resto></strong></p>`;
   }
   montar(zona, html`${contenido}`);
   conectarSegmentos(zona, 'medio-abono', (v) => { m.medioAbono = v; });
+  const con = zona.querySelector('#f_conMetal');
+  if (con) {
+    con.addEventListener('change', () => { m.metal = con.checked ? { valor: '' } : null; pintarPago(zona, est); });
+    const materiales = listar('materiales');
+    conectarMetal(zona, 'vm', {
+      leyDeQuilates,
+      calcular: (id, peso, ley) => valorDeMetal(materiales.find((x) => x.id === id), { peso, ley }, hoy()),
+      alCambiar: (datos) => { m.metal = datos; actualizarResto(zona, est); },
+    });
+  }
   actualizarResto(zona, est);
 }
 

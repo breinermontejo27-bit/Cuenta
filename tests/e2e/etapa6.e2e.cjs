@@ -1,4 +1,5 @@
-// Etapa 6 (nuevas funcionalidades), bloque 1 · materiales y lotes, de extremo a extremo en Chromium:
+// Etapa 6 (nuevas funcionalidades), bloques 1, 2a y 2b · materiales y lotes, transferencia y pago con oro o plata,
+// de extremo a extremo en Chromium:
 // Más › Materiales, material con precio de referencia por gramo fino (con fecha e historial), compra de material
 // (lote con código, entrada, gasto de compra por su medio), validaciones junto al campo, salida / merma / ajuste con
 // motivo y sin dejar el lote en negativo, ley verificada, valoración, caja y ganancia, permisos, persistencia tras
@@ -309,6 +310,102 @@ const DATOS = {
     afirmar((await p.textContent('#contenido')).includes('por transferencia'), 'flujo sin transferencia');
   });
 
+  // ---------------- Bloque 2b · Pago con oro o plata (ventas y abonos a créditos) ----------------
+  const errorEn = (id) => p.evaluate((i) => { const c = [...document.querySelectorAll(`[data-campo="${i}"]`)].pop(); return c && c.classList.contains('error') ? c.querySelector('.mensaje').textContent.trim() : ''; }, id);
+  const cajaMetal = () => p.evaluate((d) => Promise.all([import('./src/core/state.js'), import('./src/business/accounting.js')]).then(([s, a]) => {
+    const C = a.resumenCaja({ ventas: s.coleccion('ventas'), pedidos: s.coleccion('pedidos'), gastos: s.coleccion('gastos') }, a.rangoDia(d), d);
+    return { efectivo: C.efectivo, ingresos: C.ingresos, metal: C.metal };
+  }), hoy);
+  let ventaOro, creditoOro;
+  await caso('M1 · venta mixta con oro: errores junto al campo, quilates → ley y valor calculado; el oro se cuenta primero', async () => {
+    const antes = await cajaMetal();
+    await cerrar(); await hoja('venta:nueva', {});
+    await p.click(`${ULT} .fila[data-cliente="c1"]`);
+    await p.type(`${ULT} #w_producto`, 'Coll'); await p.click(`${ULT} [data-producto="p1"]`);
+    await p.click(`${ULT} [data-grupo="medio"] [data-valor="mixto"]`);
+    await p.check(`${ULT} #f_conMetal`); await p.waitForSelector(`${ULT} #vm_pesoNeto`);
+    await p.click(`${ULT} [data-accion="guardar"]`); await p.waitForTimeout(200);
+    afirmar((await errorEn('vm_pesoNeto')).includes('peso neto'), 'sin error de peso: ' + await errorEn('vm_pesoNeto'));
+    await p.fill(`${ULT} #vm_pesoNeto`, '0.25'); await p.fill(`${ULT} #vm_quilates`, '18');
+    afirmar(await p.inputValue(`${ULT} #vm_ley`) === '750', 'ley ' + await p.inputValue(`${ULT} #vm_ley`));
+    // Fino redondeado a miligramos (0,188 g) × 320.000 = 60.160 (valor calculado); el acordado se escribe a mano: 60.000.
+    afirmar(await p.inputValue(`${ULT} #vm_valorMetal`) === '60160', 'valor ' + await p.inputValue(`${ULT} #vm_valorMetal`));
+    const calc = await p.textContent(`${ULT} [data-metal-calculo]`);
+    afirmar(calc.includes('0,188 g') && calc.includes('320.000,00') && calc.includes('60.160,00'), calc);
+    await p.fill(`${ULT} #vm_valorMetal`, '100000');
+    await p.click(`${ULT} [data-accion="guardar"]`); await p.waitForTimeout(200);
+    afirmar((await errorEn('vm_valorMetal')).includes('no puede pasar'), 'sin error de valor: ' + await errorEn('vm_valorMetal'));
+    await p.fill(`${ULT} #vm_valorMetal`, '60000'); await p.fill(`${ULT} #vm_descripcion`, 'Anillo roto');
+    await p.fill(`${ULT} #f_efectivo`, '50000');
+    afirmar((await p.textContent(`${ULT} [data-resto]`)).includes('0,00'), 'saldo ' + await p.textContent(`${ULT} [data-resto]`));
+    await p.click(`${ULT} [data-accion="guardar"]`); await p.waitForSelector(`${ULT} [data-accion="confirmar"]`);
+    const resumen = await p.textContent(`${ULT} .hoja`);
+    afirmar(resumen.includes('Oro o plata $ 60.000,00 · Efectivo $ 30.000,00'), resumen.slice(0, 400));
+    await p.click(`${ULT} [data-accion="confirmar"]`); await p.waitForSelector(`${ULT} [data-accion="listo"]`);
+    await p.click(`${ULT} [data-accion="listo"]`); await p.waitForTimeout(300);
+    const v = (await col('ventas')).slice(-1)[0];
+    afirmar(!v.fiado && v.abonos.map((a) => `${a.metodo}:${a.monto}`).join() === 'metal:60000,efectivo:30000', JSON.stringify(v.abonos));
+    const lote = (await col('lotes')).slice(-1)[0];
+    const m = v.abonos[0].metal;
+    afirmar(m.loteId === lote.id && m.peso === 0.25 && m.ley === 750 && m.fino === 0.188 && m.precioPorGramoFino === 320000 && m.valorCalculado === 60160, JSON.stringify(m));
+    afirmar(/^ORO-\d{4}$/.test(lote.codigo) && lote.origen.tipo === 'pagoCliente' && lote.origen.id === v.id && lote.costo === 60000 && lote.vendedor === 'Laura Gómez' && lote.descripcion === 'Anillo roto', JSON.stringify(lote));
+    const mov = (await col('movimientosMaterial')).slice(-1)[0];
+    afirmar(mov.loteId === lote.id && mov.tipo === 'entrada' && mov.peso === 0.25 && mov.motivo === 'Pago de cliente', JSON.stringify(mov));
+    const c = await cajaMetal();
+    afirmar(c.efectivo - antes.efectivo === 30000 && c.ingresos - antes.ingresos === 30000 && c.metal - antes.metal === 60000, JSON.stringify([antes, c]));
+    ventaOro = v.id;
+  });
+
+  await caso('M2 · abono a crédito con oro: valor hasta el saldo, lote nuevo; ese abono solo se consulta', async () => {
+    const { v } = await venderCon('credito');
+    creditoOro = v.id;
+    await cerrar(); await hoja('credito:abono', { ventaId: v.id });
+    await p.click(`${ULT} [data-grupo="medio"] [data-valor="metal"]`);
+    afirmar(await p.isHidden(`${ULT} #ab_monto`) && await p.isVisible(`${ULT} #abm_pesoNeto`), 'no cambió a los campos del metal');
+    await p.fill(`${ULT} #abm_pesoNeto`, '0.5'); await p.fill(`${ULT} #abm_quilates`, '18');
+    await p.fill(`${ULT} #abm_valorMetal`, '95000');
+    await p.click(`${ULT} [data-accion="guardar"]`); await p.waitForTimeout(250);
+    afirmar((await errorEn('abm_valorMetal')).includes('no puede pasar'), 'sin error de saldo: ' + await errorEn('abm_valorMetal'));
+    await p.fill(`${ULT} #abm_valorMetal`, '');
+    await p.fill(`${ULT} #abm_pesoNeto`, '0.1');
+    afirmar(await p.inputValue(`${ULT} #abm_valorMetal`) === '24000', 'valor ' + await p.inputValue(`${ULT} #abm_valorMetal`));
+    await p.fill(`${ULT} #ab_nota`, 'Cadena');
+    await p.click(`${ULT} [data-accion="guardar"]`); await p.waitForTimeout(400);
+    const v2 = (await col('ventas')).find((x) => x.id === v.id);
+    const a = v2.abonos.slice(-1)[0];
+    afirmar(a.metodo === 'metal' && a.monto === 24000 && a.nota === 'Cadena' && a.metal.peso === 0.1, JSON.stringify(a));
+    const lote = (await col('lotes')).slice(-1)[0];
+    afirmar(lote.id === a.metal.loteId && lote.origen.id === v.id && lote.costo === 24000 && /^ORO-\d{4}$/.test(lote.codigo), JSON.stringify(lote));
+    afirmar((await ultimoToast()).includes('Saldo: $ 66.000,00'), await ultimoToast());
+    // Tocar el abono abre el detalle, sin corregir ni eliminar.
+    await cerrar(); await hoja('credito:abono', { ventaId: v.id });
+    await p.click(`${ULT} .fila[data-abono="${a.id}"]`); await p.waitForTimeout(300);
+    const t = await p.textContent(`${ULT} .hoja`);
+    afirmar(t.includes('Abono en oro o plata') && t.includes(lote.codigo) && t.includes('no se puede corregir'), t.slice(0, 300));
+    afirmar(!(await p.$(`${ULT} [data-accion="eliminar"]`)), 'ofrece eliminar');
+    const msg = await p.evaluate(([vid, aid]) => import('./src/operations/credits.js').then((o) => o.eliminarAbono(vid, aid).then(() => 'sin error', (e) => e.message)), [v.id, a.id]);
+    afirmar(msg.includes('no se puede corregir ni borrar'), msg);
+    // El lote muestra su origen.
+    await cerrar(); await hoja('lote:detalle', { id: lote.id }); await p.waitForTimeout(200);
+    const tl = await p.textContent(`${ULT} .hoja`);
+    afirmar(tl.includes('Recibido como pago') && tl.includes('Pago de cliente') && tl.includes('Laura Gómez'), tl.slice(0, 400));
+    await cerrar();
+  });
+
+  await caso('M3 · Caja: lo recibido en oro o plata va aparte y no suma a los ingresos', async () => {
+    await p.goto(BASE + '/index.html#/reportes/caja'); await p.waitForTimeout(400);
+    const t = await p.textContent('#contenido');
+    afirmar(/Recibido en oro o plata \(no entra a la caja\)\s*\$ 84\.000,00/.test(t), t.slice(0, 900));
+    afirmar(t.includes('Oro o plata · no entra a la caja'), 'sin movimiento marcado');
+  });
+
+  await caso('M4 · anular la venta pagada con oro: se devuelve todo en efectivo y el lote se queda', async () => {
+    const r = await p.evaluate((id) => import('./src/operations/sales.js').then((o) => o.anularVenta(id, 'Error de registro').then((x) => x.devoluciones.map((g) => `${g.metodo}:${g.monto}`).join(), (e) => 'error ' + e.message)), ventaOro);
+    afirmar(r === 'efectivo:90000', r);
+    const lote = (await col('lotes')).find((l) => l.origen && l.origen.id === ventaOro);
+    afirmar(lote && lote.costo === 60000, 'el lote cambió');
+  });
+
   await caso('E13 · respaldo con lotes ida y vuelta; un respaldo anterior (sin colecciones nuevas) se restaura', async () => {
     const r = await p.evaluate(() => import('./src/operations/backup.js').then(async (b) => {
       const { texto } = await b.prepararRespaldo();
@@ -316,7 +413,7 @@ const DATOS = {
       const a = await b.analizarRespaldo(texto);
       return { ok: a.ok, esquema: obj.esquema ?? (obj.contenido && null), lotes: a.datos && a.datos.colecciones.lotes.length, movs: a.datos && a.datos.colecciones.movimientosMaterial.length, errores: a.errores };
     }));
-    afirmar(r.ok && r.lotes === 3 && r.movs === 6, JSON.stringify(r));
+    afirmar(r.ok && r.lotes === 5 && r.movs === 8, JSON.stringify(r)); // los lotes del bloque 1 + 2 pagos con oro (bloque 2b)
     const r2 = await p.evaluate(() => import('./src/operations/backup.js').then(async (b) => {
       const viejo = { app: 'orisma', version: 3, esquema: 2, fecha: '2026-12-01', datos: { clientes: [{ id: 'cx', nombre: 'Otro', telefono: '', email: '', direccion: '' }], inventario: [], ventas: [], gastos: [], movimientos: [], pedidos: [], config: { nombre: 'Tienda', moneda: '$' } } };
       const a = await b.analizarRespaldo(JSON.stringify(viejo));

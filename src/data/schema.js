@@ -44,7 +44,11 @@ export function esImagen(v) {
   return typeof v === 'string' && (IMAGEN_DATOS.test(v) || /^archivo:img-[0-9a-f]{16,64}$/.test(v));
 }
 
-const ABONO = { id: 'texto', fecha: 'fecha', monto: 'numero', metodo: 'textoONulo', nota: 'texto', corregido: 'fecha', comprobante: 'numero' };
+const ABONO = {
+  id: 'texto', fecha: 'fecha', monto: 'numero', metodo: 'textoONulo', nota: 'texto', corregido: 'fecha', comprobante: 'numero',
+  // Etapa 6 (bloque 2b): pago con oro o plata (metodo 'metal'); el monto es el valor acordado.
+  metal: { objeto: { materialId: 'texto', loteId: 'texto', peso: 'numero', ley: 'numero', fino: 'numero', precioPorGramoFino: 'numero', valorCalculado: 'numero' } },
+};
 // Devolución de venta (Etapa 4): ver business/returns-rules.js.
 const DEVOLUCION = {
   id: 'texto', fecha: 'fecha', lineas: { lista: { indice: 'numero', productoId: 'textoONulo', nombre: 'texto', cantidad: 'numero' } },

@@ -4,7 +4,7 @@
 import { listar } from '../../operations/consultas.js';
 import { hoy } from '../../core/clock.js';
 import { html } from '../../ui/html.js';
-import { dinero, fecha, etiquetaMedio, OPCIONES_MEDIO } from '../../ui/format.js';
+import { dinero, fecha, folio, etiquetaMedio, OPCIONES_MEDIO } from '../../ui/format.js';
 import { abrirHoja } from '../../ui/overlays/sheet.js';
 import { notificar } from '../../ui/notifications/toast.js';
 import { campo, filaCampos, valor, acciones, boton } from '../../ui/components/fields.js';
@@ -74,7 +74,10 @@ export function abrirLote({ id }) {
   const movs = listar('movimientosMaterial');
   const s = situacionLote(lote, movs, material, hoy());
   const historial = movimientosDeLote(lote.id, movs).reverse();
-  const gasto = lote.origen && lote.origen.id ? listar('gastos').find((g) => g.id === lote.origen.id) : null;
+  // Origen: compra (con su gasto) o pago de un cliente con oro o plata (bloque 2b, con su venta).
+  const deCliente = !!lote.origen && lote.origen.tipo === 'pagoCliente';
+  const gasto = !deCliente && lote.origen && lote.origen.id ? listar('gastos').find((g) => g.id === lote.origen.id) : null;
+  const venta = deCliente && lote.origen.id ? listar('ventas').find((v) => v.id === lote.origen.id) : null;
   const capa = abrirHoja({
     titulo: `Lote ${lote.codigo}`,
     paso: `${material ? material.nombre : 'Material'} · ${s.estado === 'agotado' ? 'Agotado' : 'Disponible'}`,
@@ -86,14 +89,15 @@ export function abrirLote({ id }) {
         ['Costo de lo que queda', dinero(s.costo)],
         s.valorReferencia !== null ? ['Valor a precio de referencia', dinero(s.valorReferencia)] : null,
       ])}
-      ${seccion('Datos de la compra', lineas([
+      ${seccion(deCliente ? 'Recibido como pago' : 'Datos de la compra', lineas([
         ['Fecha', fecha(lote.fecha)],
+        deCliente ? ['Origen', `Pago de cliente${venta ? ` · venta${venta.folio ? ' ' + folio(venta.folio) : ''} del ${fecha(venta.fecha)}` : ''}`] : null,
         lote.descripcion ? ['Descripción', lote.descripcion] : null,
-        lote.vendedor ? ['Vendedor', lote.vendedor] : null,
+        lote.vendedor ? [deCliente ? 'Cliente' : 'Vendedor', lote.vendedor] : null,
         ['Peso bruto / neto', `${gramos(lote.pesoBruto)} / ${gramos(lote.pesoNeto)}`],
         ['Ley declarada', lote.leyDeclarada === '' ? '—' : String(lote.leyDeclarada)],
         ['Ley verificada', lote.leyVerificada === '' ? 'Sin verificar' : String(lote.leyVerificada)],
-        ['Costo total', dinero(lote.costo)],
+        [deCliente ? 'Valor acordado (costo)' : 'Costo total', dinero(lote.costo)],
         gasto ? ['Pagado con', etiquetaMedio(gasto.metodo || 'efectivo')] : null,
         lote.notas ? ['Notas', lote.notas] : null,
       ]))}

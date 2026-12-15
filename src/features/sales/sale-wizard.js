@@ -15,7 +15,7 @@ import { segmentos, conectarSegmentos } from '../../ui/components/segmented.js';
 import { fila, lista, alTocarFila, estadoVacio } from '../../ui/components/list.js';
 import { lineas } from '../../ui/components/cards.js';
 import { operar } from '../../ui/operar.js';
-import { registrarVenta, verificarDisponible } from '../../operations/sales.js';
+import { registrarVenta, verificarDisponible, verificarPagoEnMetal } from '../../operations/sales.js';
 import { crearPendienteDesdeAsistente } from '../../operations/orders.js';
 import { totalesVenta, descuentoPorcentaje, descuentoDesdeTotal, costoCarrito, gananciaVenta, margenSobreCosto } from '../../business/sales-rules.js';
 import { disponible, mensajeSinStock, buscarProductos } from '../../business/inventory-rules.js';
@@ -202,6 +202,11 @@ export function abrirAsistente() {
     }
     if (!est.carrito.length) return;
     try { verificarDisponible(est.carrito); } catch (e) { informarError(e, 'venta'); return; }
+    // Bloque 2b: el oro o plata se revisa antes de confirmar, para mostrar el error junto a su campo.
+    if (est.medio === 'mixto' && est.montos.metal) {
+      const v = await operar(el, boton, () => verificarPagoEnMetal({ carrito: est.carrito, descuento: est.descuento, montos: est.montos }));
+      if (!v.ok) return;
+    }
     confirmarCobro(est, async (capaConfirmar, boton2) => {
       const r = await operar(capaConfirmar.elemento, boton2, () => registrarVenta({ clienteId: est.cliente.id, carrito: est.carrito, descuento: est.descuento, notas: est.notas, medio: est.medio, montos: est.montos }));
       if (r.ok) { await cerrarTodasLasHojas(); mostrarVentaRegistrada(r.valor); }

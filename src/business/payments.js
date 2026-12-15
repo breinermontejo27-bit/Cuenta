@@ -2,6 +2,7 @@
 
 import { num, sumar } from './numbers.js';
 import { compararTexto } from './text.js';
+import { esPagoEnMetal } from './medios.js';
 
 /** RC-01 · Total abonado a una venta (abonadoVenta, L555). */
 export function abonadoVenta(venta) {
@@ -89,12 +90,14 @@ export function puedeCorregirAbonos(venta) {
  * Corrige un abono ya registrado: monto, fecha, nota y medio. El nuevo monto debe ser mayor que 0 y no puede
  * pasar de lo que falta por pagar contando el monto anterior del mismo abono (máximo = saldo + monto anterior).
  * Queda marcado con la fecha de la corrección (`corregido`). No cambia nada más de la venta.
- * @returns {{ ok: true, venta: Object } | { ok: false, error: 'no-credito'|'no-existe'|'monto'|'mayor-que-saldo', maximo?: number }}
+ * Un abono en oro o plata no se corrige (error 'metal').
+ * @returns {{ ok: true, venta: Object } | { ok: false, error: 'no-credito'|'no-existe'|'metal'|'monto'|'mayor-que-saldo', maximo?: number }}
  */
 export function corregirAbono(venta, abonoId, { monto, fecha, nota, metodo }, { hoy }) {
   if (!puedeCorregirAbonos(venta)) return { ok: false, error: 'no-credito' };
   const anterior = (venta.abonos || []).find((a) => a.id === abonoId);
   if (!anterior) return { ok: false, error: 'no-existe' };
+  if (esPagoEnMetal(anterior)) return { ok: false, error: 'metal' }; // bloque 2b: su metal ya es un lote
   const nuevo = num(monto);
   if (!(nuevo > 0)) return { ok: false, error: 'monto' };
   const maximo = saldoVenta(venta) + num(anterior.monto);
@@ -106,6 +109,8 @@ export function corregirAbono(venta, abonoId, { monto, fecha, nota, metodo }, { 
 /** Elimina un abono registrado por error: el saldo de la venta vuelve a subir en ese monto. */
 export function eliminarAbono(venta, abonoId) {
   if (!puedeCorregirAbonos(venta)) return { ok: false, error: 'no-credito' };
-  if (!(venta.abonos || []).some((a) => a.id === abonoId)) return { ok: false, error: 'no-existe' };
+  const abono = (venta.abonos || []).find((a) => a.id === abonoId);
+  if (!abono) return { ok: false, error: 'no-existe' };
+  if (esPagoEnMetal(abono)) return { ok: false, error: 'metal' };
   return { ok: true, venta: { ...venta, abonos: venta.abonos.filter((a) => a.id !== abonoId) } };
 }

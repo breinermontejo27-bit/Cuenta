@@ -36,7 +36,10 @@ export function iniciales(nombre) {
 }
 
 /** Nombres de los medios de pago (RV-14). */
-export const MEDIOS = Object.freeze({ efectivo: 'Efectivo', tarjeta: 'Tarjeta', transferencia: 'Transferencia', credito: 'A crédito', mixto: 'Mixto' });
+export const MEDIOS = Object.freeze({ efectivo: 'Efectivo', tarjeta: 'Tarjeta', transferencia: 'Transferencia', metal: 'Oro o plata', credito: 'A crédito', mixto: 'Mixto' });
+
+/** Opción del pago con oro o plata (bloque 2b): solo en el pago mixto de una venta y en abonos a créditos. */
+export const OPCION_METAL = Object.freeze(['metal', 'Oro o plata']);
 
 /** Opciones de los selectores de medio de pago (Etapa 6, D-61: con Transferencia). */
 export const OPCIONES_MEDIO = Object.freeze([['efectivo', 'Efectivo'], ['tarjeta', 'Tarjeta'], ['transferencia', 'Transferencia']]);
