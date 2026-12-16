@@ -44,3 +44,4 @@ El detalle de cada versión está en `docs/orisma-2.0/` (informes por etapa y po
 - proveedores, compras de productos y material con pago completo, parcial o a crédito, recepción por partes y cuentas por pagar (D-66, D-67);
 - taller: fundición y aleación con la merma en el costo (D-63), órdenes de trabajo y inventario valorizado (D-68). |
 | 2026-12-14 | 2.1.0-alfa.2 instalada | Etapas 2 y 3 publicadas juntas en la dirección principal (solicitud #12). Actualización real desde la rc.11 con datos comprobada |
+| 2026-12-16 | 2.1.0-alfa.5 instalada | Etapas 4, 5 y 6 publicadas juntas en la dirección principal (solicitud #13). Actualización real desde la 2.1.0-alfa.2 con datos comprobada |
