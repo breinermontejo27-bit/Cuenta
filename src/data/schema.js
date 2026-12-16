@@ -129,6 +129,7 @@ export const FORMAS = {
     origen: { objeto: { tipo: 'texto', id: 'textoONulo' } }, descripcion: 'texto', vendedor: 'texto',
     pesoBruto: 'numero', pesoNeto: 'numero', leyDeclarada: 'numeroOVacio', leyVerificada: 'numeroOVacio',
     costo: 'numero', estado: 'texto', notas: 'texto',
+    medicion: { objeto: { origen: 'texto', dispositivo: 'texto', valor: 'numero', fecha: 'fecha' } }, // Etapa 7 (D-70)
     ...ENVOLTORIO,
   },
   movimientosMaterial: {

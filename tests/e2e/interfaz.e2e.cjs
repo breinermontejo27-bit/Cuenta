@@ -42,7 +42,7 @@ const HOJAS = [
 ];
 const CLICS = [['inventario/productos', '#contenido .fila[data-id="p1"]', 'producto'],
   ['materiales', '#contenido .fila[data-material]', 'material'], ['materiales', '#contenido .fila[data-lote]', 'lote'], ['proveedores/lista', '#contenido .fila[data-proveedor]', 'proveedor'], ['materiales/taller', '#contenido .fila[data-transformacion]', 'transformacion'], ['materiales/taller', '#contenido .fila[data-orden]', 'orden'], ['clientes', '#contenido .fila[data-id="c1"]', 'cliente'],
-  ...['negocio', 'factura', 'garantia', 'productos', 'moneda', 'respaldo', 'eliminados', 'historial', 'bloqueo'].map((s) => ['ajustes', `[data-seccion="${s}"]`, 'ajustes:' + s])];
+  ...['negocio', 'factura', 'garantia', 'productos', 'moneda', 'gramera', 'respaldo', 'eliminados', 'historial', 'bloqueo'].map((s) => ['ajustes', `[data-seccion="${s}"]`, 'ajustes:' + s])];
 
 async function medir(p, nombre) {
   return p.evaluate((nombre) => {

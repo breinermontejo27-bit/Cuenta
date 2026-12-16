@@ -70,7 +70,9 @@ Para todas las decisiones de esta tabla:
 | D-20 | Usuarios: el modelo se hace en la Etapa 3; la pantalla para empleados puede esperar | Pendiente | Solo el dueño al principio. **Aplicado en la Etapa 3:** roles y permisos listos; la sesión es la del dueño | `05` |
 | D-21 | Anular con historia y movimientos correctivos (resuelve D4-08) | Pendiente | Sí. **Aplicado en la Etapa 3** (ventas): venta marcada, devolución del dinero el día de la anulación, reverso en reportes | `05` §7 |
 | D-22 | No cifrar la base local; sí los respaldos exportados (opcional) | Propuesta | — | `05` |
-| D-30 | Proveedor de nube | Pendiente | Ninguno; diseño sin depender de un proveedor | `08` |
+| D-30 | Proveedor de nube | Decidida por el dueño (Etapa 7): preparar sin proveedor | La sincronización y el contrato de la API se construyen y se prueban con un servidor simulado; los datos no salen del teléfono. El proveedor se elige más adelante | `08` |
+| D-70 | Gramera (Etapa 7) | Decidida por el dueño: aún no hay gramera | Servicio de medición con modo manual y simulador; el adaptador USB o Bluetooth se escribe cuando haya una gramera concreta (marca, modelo y protocolo) | `09` |
+| D-71 | Varios negocios (Etapa 7) | Decidida por el dueño: solo preparar | Datos y respaldos aislados por negocio y probados; sin pantalla para crear o cambiar de negocio | `08` §5 |
 | D-40 | PDF con texto real en vez de imagen | Decidida por el dueño (Etapa 5): se deja como está | El PDF sigue siendo una imagen fiel del documento | `09` |
 | D-41 | Navegación por áreas (Etapa 5) | Decidida por el dueño: sin cambio | La barra sigue con Inicio, Ventas, Inventario, Clientes y Más; Materiales y Compras se agregan en la Etapa 6 | `03` |
 | D-42 | Modo oscuro | Decidida por el dueño (Etapa 6): siempre claro | **Aplicado:** se quitó el oscuro automático (seguía el ajuste del teléfono) y la página se declara «solo clara» (`color-scheme: only light`), así el navegador tampoco la oscurece. El tema oscuro forzado (`data-tema="oscuro"`) queda en el CSS sin nada que lo active. La prueba `interfaz` comprueba que con el teléfono en oscuro la app se ve clara | `02` |
