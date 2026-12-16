@@ -132,6 +132,14 @@ funciones y 92 reglas) y en la auditoría `01`. Todos se **conservan**: ninguno 
 | RF-N71 | Varios negocios por dispositivo, con datos aislados y respaldos por negocio | P2 · **Preparado (Etapa 7, D-71):** datos, operaciones y respaldos aislados y probados; sin pantalla para crear o cambiar de negocio |
 | RF-N72 | Sincronización entre dispositivos y copia en la nube (según D-30) | P3 · **Preparado (Etapa 7):** reglas, paso de sincronización y contrato de la API probados con un servidor simulado; sin proveedor (D-30) |
 
+### Estabilización (Etapa 8) · P1
+
+| Código | Requisito | Prioridad |
+|---|---|---|
+| RF-N80 | Un gasto (nuevo o corregido) tiene monto mayor que 0 (D-81). Cambia RG-07, que lo aceptaba como viniera | P1 · Hecho |
+| RF-N81 | El anticipo o abono inicial de un pedido, encargo o apartado va de 0 al total del pendiente (D-82) | P1 · Hecho |
+| RF-N82 | Ninguna venta ni pendiente se guarda con precio negativo (0 sí), cantidad 0 o negativa, o descuento fuera de 0–100 % (D-83) | P1 · Hecho |
+
 ## Fórmulas del dominio (para los materiales)
 
 | Cálculo | Fórmula |

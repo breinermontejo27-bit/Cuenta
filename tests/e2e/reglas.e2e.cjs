@@ -377,7 +377,7 @@ const conReglas = (page, fn, arg) => page.evaluate(async ({ fn, arg }) => {
     await page.click('#feSave');
     await page.evaluate(() => document.querySelectorAll('.overlay').forEach((o) => o.remove()));
     await page.click('.tab[data-view="gastos"]'); await page.click('#fabBtn');
-    await page.fill('#f_desc', ' Arriendo '); await page.fill('#f_monto', '-500'); await page.fill('#f_cat', 'Local'); await page.click('[data-group="gmet"] button[data-val="tarjeta"]'); await page.click('.overlay #saveBtn');
+    await page.fill('#f_desc', ' Arriendo '); await page.fill('#f_monto', '500'); await page.fill('#f_cat', 'Local'); await page.click('[data-group="gmet"] button[data-val="tarjeta"]'); await page.click('.overlay #saveBtn');
     await page.click('#listWrap li.row'); await page.fill('#f_monto', '900000'); await page.fill('#f_fecha', ''); await page.click('[data-group="gmet"] button[data-val="efectivo"]'); await page.click('.overlay #saveBtn');
     await page.click('.tab[data-view="clientes"]'); await page.click('#fabBtn');
     await page.fill('#f_nombre', '  Marta  '); await page.fill('#f_telefono', ' 300 '); await page.click('.overlay #saveBtn');
@@ -386,7 +386,10 @@ const conReglas = (page, fn, arg) => page.evaluate(async ({ fn, arg }) => {
     const r = await conReglas(page, (R, ctx, a) => {
       const f = R.fac.asignarFolio(a.v, a.cfg);
       const e = R.fac.editarFactura(f.venta, a.form).venta;
-      const g1 = R.gas.gastoGeneral({ descripcion: ' Arriendo ', monto: '-500', fecha: a.hoy, categoria: 'Local', metodo: 'tarjeta' }, ctx).gasto;
+      // Desviación aprobada (Etapa 8, D-81): la original aceptaba '-500'; Orisma exige un monto mayor que 0.
+      const negativo = R.gas.gastoGeneral({ descripcion: ' Arriendo ', monto: '-500', fecha: a.hoy, categoria: 'Local', metodo: 'tarjeta' }, ctx);
+      if (negativo.ok || negativo.campo !== 'monto') throw new Error('D-81: el gasto negativo debe rechazarse');
+      const g1 = R.gas.gastoGeneral({ descripcion: ' Arriendo ', monto: '500', fecha: a.hoy, categoria: 'Local', metodo: 'tarjeta' }, ctx).gasto;
       const g2 = R.gas.editarGasto(g1, { descripcion: ' Arriendo ', monto: '900000', fecha: '', categoria: 'Local', metodo: 'efectivo' }, ctx).gasto;
       const c1 = R.cli.guardarCliente(null, { nombre: '  Marta  ', telefono: ' 300 ', email: '', direccion: '' }, ctx).cliente;
       const c2 = R.cli.guardarCliente(a.c2, { nombre: 'Luis', telefono: '', email: 'luis@x.co', direccion: '' }, ctx).cliente;

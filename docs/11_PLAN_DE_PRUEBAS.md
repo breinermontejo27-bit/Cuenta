@@ -9,6 +9,8 @@
 | Navegador, modernización | `modelo-v2`, `etapa3`, `etapa4`, `etapa6` (materiales y lotes, transferencia, pago con oro o plata, proveedores y compras, taller), `etapa7` (gramera simulada, dos negocios en un dispositivo y dos dispositivos sincronizando con el servidor simulado) e `interfaz` (Etapa 5). `interfaz` recorre 55 pantallas (desde la Etapa 6, con Materiales, Taller, Proveedores y sus hojas) y hojas en teléfono (390 px), teléfono angosto (320 px), tableta (768 px), computador (1280 px) y modo oscuro. Exige en todas: área de toque de 44 px, nombre en cada control, etiqueta en cada campo, nada fuera de la pantalla, contraste AA, letra de 12 px o más fuera de los documentos, hojas como diálogo y 0 errores. Comprueba además que Enter guarda los formularios simples |
 | Revisión de arquitectura y lista sin conexión (`npm run verificar`) | Correctas |
 | Rendimiento (`npm run rendimiento`) | 5.000 ventas: carga en 0,3 s; pantallas en menos de 30 ms |
+| Rendimiento, Etapa 8 (`node tests/rendimiento/rendimiento.cjs 20000`) | 20.000 ventas (mediana de 3): carga en 0,9 s; cada pantalla en 47 ms o menos (Flujo 47, historial de inventario 46); búsqueda por tecla menos de 20 ms; 0 errores |
+| Navegador, Etapa 8 (`etapa8`) | Día completo que cruza ventas, créditos, devoluciones, gastos, pedidos y proveedores con cifras calculadas a mano (`modernizacion-etapa8/README.md` §2); restauración completa en un teléfono vacío; frase equivocada y respaldo alterado rechazados; trabajo sin conexión con la app instalada; entradas imposibles, doble toque, texto peligroso, error interno y fallo del almacenamiento |
 
 **Regla:** cada etapa termina con **toda** la batería en verde. Una prueba nunca se declara aprobada sin haberla
 ejecutado.
@@ -41,7 +43,7 @@ ejecutado.
 | 5 · Interfaz | 320 px, tema oscuro, contraste, navegación con teclado, tiempo de pantalla menor que 50 ms con 5.000 ventas | Sin desbordes ni errores; contraste AA |
 | 6 · Nuevas funciones | Fórmulas de metales (casos de referencia); pago con oro que no suma efectivo; transformación con merma y costo trasladado; trazabilidad de lote a pieza a venta; cuentas por pagar | Las cifras coinciden con cálculos a mano documentados |
 | 7 · Integraciones | Simulador de gramera (lectura estable o inestable, desconexión); sincronización con servidor simulado (conflictos de ficha, operaciones que se suman); aislamiento entre negocios | Ningún dato cruza entre negocios; ninguna operación de dinero se pierde ni se duplica |
-| 8 · Estabilización | Todo lo anterior, más: instalación y actualización real desde la versión instalada, sin conexión, restauración completa, rendimiento con 20.000 ventas | Versión candidata aprobada por el dueño |
+| 8 · Estabilización | Todo lo anterior, más: instalación y actualización real desde la versión instalada, sin conexión, restauración completa, rendimiento con 20.000 ventas | Versión candidata aprobada por el dueño. **Ejecutado** (2.1.0): ver `orisma-2.0/modernizacion-etapa8/README.md` |
 
 ## 4. Datos de prueba
 - **Siempre ficticios**, generados (`tests/business/generador.js`).
