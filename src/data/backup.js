@@ -8,23 +8,27 @@
 
 import { completarAjustes, COLECCIONES_ETAPA6 } from '../core/config.js';
 import { coleccionCompleta, obtenerAjustes } from '../core/state.js';
+import { sesionActual } from '../core/sesion.js';
 import { COLECCIONES, VERSION_ESQUEMA, revisarDatos, revisarRegistro } from './schema.js';
 import { leerTodo, reemplazarTodo } from './database.js';
 import { inflarImagenes, dataUrlDeArchivo } from './files.js';
 import { huellaTexto, cifrarTexto, descifrarTexto } from './cifrado.js';
 
 /** Datos actuales con las imágenes incluidas, en el formato 3. */
-export async function exportar(ahora = () => new Date()) {
+export async function exportar(ahora = () => new Date(), { negocioId = null } = {}) {
   const { archivos, negocios, usuarios } = await leerTodo();
   const imagenes = new Map();
   for (const a of archivos) imagenes.set(a.id, await dataUrlDeArchivo(a));
   const resolver = (id) => imagenes.get(id) || '';
+  // Varios negocios (Etapa 7, D-71): con `negocioId`, el respaldo lleva solo ese negocio (sus registros, el negocio y
+  // sus usuarios). Sin él (copias de seguridad internas), todo. Con un solo negocio es lo mismo.
+  const delNegocio = (r) => !negocioId || !r.negocioId || r.negocioId === negocioId;
   const datos = {};
-  for (const c of COLECCIONES) datos[c] = coleccionCompleta(c).map((r) => inflarImagenes(c, r, resolver));
+  for (const c of COLECCIONES) datos[c] = coleccionCompleta(c).filter(delNegocio).map((r) => inflarImagenes(c, r, resolver));
   datos.config = inflarImagenes('ajustes', obtenerAjustes(), resolver);
   // Modelo v2: el negocio y sus usuarios viajan en el respaldo (la app original los ignora).
-  datos.negocios = negocios;
-  datos.usuarios = usuarios;
+  datos.negocios = negocioId ? negocios.filter((n) => n.id === negocioId) : negocios;
+  datos.usuarios = usuarios.filter(delNegocio);
   const f = ahora();
   const fecha = `${f.getFullYear()}-${String(f.getMonth() + 1).padStart(2, '0')}-${String(f.getDate()).padStart(2, '0')}`;
   return { app: 'orisma', version: 3, esquema: VERSION_ESQUEMA, fecha, datos };
@@ -78,7 +82,26 @@ export async function restaurar(analisis) {
   const previo = JSON.stringify(respaldoActual);
   // Se mezcla con los ajustes actuales CON sus imágenes (las referencias "archivo:" dejan de existir al reemplazar todo).
   const ajustes = completarAjustes({ ...respaldoActual.datos.config, ...(analisis.datos.ajustes || {}) });
-  return reemplazarTodo({ colecciones: analisis.datos.colecciones, ajustes, negocios: analisis.datos.negocios || null, usuarios: analisis.datos.usuarios || null, respaldoPrevio: previo, motivo: 'antes de restaurar' });
+  const m = mezclaConOtrosNegocios(analisis.datos, respaldoActual.datos, sesionActual().negocioId);
+  return reemplazarTodo({ colecciones: m.colecciones, ajustes, negocios: m.negocios, usuarios: m.usuarios, respaldoPrevio: previo, motivo: 'antes de restaurar' });
+}
+
+/**
+ * Varios negocios (Etapa 7, D-71): restaurar reemplaza el negocio activo (y el del respaldo, si es otro) y conserva
+ * los demás negocios del dispositivo con sus registros y usuarios. Con un solo negocio, el resultado es el respaldo
+ * tal cual (como siempre). El negocio del respaldo va primero: queda como el activo.
+ */
+export function mezclaConOtrosNegocios(respaldo, actual, activoId) {
+  const delRespaldo = respaldo.negocios && respaldo.negocios[0] ? respaldo.negocios[0].id : activoId;
+  const reemplazados = new Set([activoId, delRespaldo].filter(Boolean));
+  const deOtro = (r) => r && r.negocioId && !reemplazados.has(r.negocioId);
+  const colecciones = Object.fromEntries(COLECCIONES.map((c) => [c, [...(respaldo.colecciones[c] || []), ...(actual[c] || []).filter(deOtro)]]));
+  if (!respaldo.negocios) return { colecciones, negocios: null, usuarios: null };
+  return {
+    colecciones,
+    negocios: [...respaldo.negocios, ...(actual.negocios || []).filter((n) => !reemplazados.has(n.id))],
+    usuarios: [...(respaldo.usuarios || []), ...(actual.usuarios || []).filter(deOtro)],
+  };
 }
 
 // ---------------- Formato 4 (modernización, Etapa 3; docs/06 §3) ----------------

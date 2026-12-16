@@ -4,16 +4,12 @@
 // Unidades: pesos en gramos (3 decimales), ley en milésimas (0–1000), dinero redondeado a centavos.
 // Fórmulas (docs/10):  ley = quilates / 24 × 1000   ·   fino = peso × ley / 1000   ·   valor = fino × precio por gramo fino.
 
-import { num, redondearDinero } from './numbers.js';
+import { num, redondearDinero, redondearPeso } from './numbers.js';
+import { medicionDelPeso } from './medicion-rules.js';
 import { compararTexto } from './text.js';
 
-/** Redondeo de pesos a miligramos (3 decimales), sin residuos de coma flotante. */
-export function redondearPeso(valor) {
-  const n = Number(valor);
-  if (!Number.isFinite(n)) return 0;
-  const r = Math.round((Math.abs(n) + Number.EPSILON) * 1000) / 1000;
-  return n < 0 ? -r : r;
-}
+// Etapa 7: redondearPeso vive en numbers.js (lo usan también las reglas de medición); se reexporta aquí.
+export { redondearPeso } from './numbers.js';
 
 /** Ley en milésimas a partir de los quilates (18 k → 750; 14 k → 583,3). Un decimal. */
 export function leyDeQuilates(quilates) {
@@ -143,6 +139,9 @@ export function compraDeMaterial(material, f, { hoy, ahora, nuevoId }, lotes = [
     origen: { tipo: 'compra', id: null }, descripcion: String(f.descripcion || '').trim(), vendedor: String(f.vendedor || '').trim(),
     pesoBruto, pesoNeto, leyDeclarada, leyVerificada, costo, estado: 'disponible', notas: String(f.notas || '').trim(),
   };
+  // Etapa 7 (D-70): si el peso neto salió de la gramera (y no se cambió a mano), el lote guarda cómo se midió.
+  const medicion = medicionDelPeso(f.medicion, pesoNeto);
+  if (medicion) lote.medicion = medicion;
   const movimiento = {
     id: nuevoId(), loteId: lote.id, materialId: material.id, fecha, ts: ahora, tipo: 'entrada', peso: pesoNeto,
     motivo: 'Compra de material', destino: { tipo: '', id: null },

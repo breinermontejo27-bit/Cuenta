@@ -9,7 +9,7 @@ import { MENSAJES, mensajeAbono } from '../business/validation.js';
 import { validarMateriales } from '../business/inventory-rules.js';
 import { contexto } from './contexto.js';
 import { exigir, buscar, reemplazar, exigirPermiso } from './comun.js';
-import { verificarDisponible } from './sales.js';
+import { verificarDisponible, verificarCarrito } from './sales.js';
 
 /** Crea o edita un pendiente desde su formulario (sin validar stock, como la versión original: D4-18). */
 export async function guardarPendiente(id, formulario) {
@@ -17,7 +17,11 @@ export async function guardarPendiente(id, formulario) {
   const anterior = id ? buscar('pedidos', id) : null;
   if (!coleccion('clientes').length) throw new ErrorDeNegocio(MENSAJES.sinClientes);
   const cliente = coleccion('clientes').find((c) => c.id === formulario.clienteId) || null;
+  // Etapa 8: mismas cantidades y precios válidos que en una venta.
+  verificarCarrito((formulario.items || []).map((it) => ({ cantidad: it.cantidad, precioUnit: it.precio })));
   const { pendiente } = exigir(R.guardarPendienteFormulario(anterior, { ...formulario, cliente }, contexto()));
+  // Etapa 8: el anticipo solo se toma de lo escrito cuando el pendiente aún no tiene abonos.
+  if (!(anterior && anterior.abonos && anterior.abonos.length)) exigir(R.revisarAnticipo(formulario.anticipo, R.totalPendiente(pendiente, obtenerAjustes().impuesto)));
   const lista = coleccion('pedidos');
   await guardarCambios({ colecciones: { pedidos: anterior ? reemplazar(lista, pendiente) : [...lista, pendiente] } });
   return pendiente;
@@ -27,12 +31,14 @@ export async function guardarPendiente(id, formulario) {
 export async function crearPendienteDesdeAsistente(datos) {
   exigirPermiso('vender');
   if (!datos.carrito.length) throw new ErrorDeNegocio('Agrega productos primero.');
+  verificarCarrito(datos.carrito, datos.descuento);
   const msg = validarMateriales(datos.carrito.map((it) => ({ ...it, productoId: null })), coleccion('pedidos'), coleccion('inventario'));
   if (msg) throw new ErrorDeNegocio(msg);
   if (datos.tipo !== 'encargo') verificarDisponible(datos.carrito);
   if (datos.tipo === 'pedido' && !datos.fecha) throw new ErrorDeValidacion(MENSAJES.fecha, 'fecha');
   const cliente = buscar('clientes', datos.clienteId);
   const pendiente = R.pendienteDesdeAsistente({ ...datos, cliente }, contexto());
+  exigir(R.revisarAnticipo(datos.anticipo, R.totalPendiente(pendiente, obtenerAjustes().impuesto)));
   await guardarCambios({ colecciones: { pedidos: [...coleccion('pedidos'), pendiente] } });
   return pendiente;
 }

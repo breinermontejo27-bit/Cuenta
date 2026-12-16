@@ -16,10 +16,11 @@ import { abrirBloqueo, resumenBloqueo } from './lock-section.js';
 import { abrirMigracion, hayMigracion } from './migration-section.js';
 import { abrirGarantia } from './warranty-section.js';
 import { abrirEliminados, abrirHistorial } from './history-section.js';
+import { abrirGramera, resumenGramera } from './scale-section.js';
 import { listarEliminados } from '../../operations/eliminados.js';
 
 let pintarResumenBloqueo = () => {};
-const ABRIR = { migracion: abrirMigracion, bloqueo: () => abrirBloqueo(() => pintarResumenBloqueo()), negocio: abrirNegocio, factura: abrirFactura, garantia: abrirGarantia, productos: abrirProductos, moneda: abrirMoneda, respaldo: abrirRespaldo, eliminados: abrirEliminados, historial: abrirHistorial, creditos: () => pedirHoja('creditos:lista', {}) };
+const ABRIR = { migracion: abrirMigracion, bloqueo: () => abrirBloqueo(() => pintarResumenBloqueo()), negocio: abrirNegocio, factura: abrirFactura, garantia: abrirGarantia, productos: abrirProductos, moneda: abrirMoneda, respaldo: abrirRespaldo, eliminados: abrirEliminados, historial: abrirHistorial, gramera: abrirGramera, creditos: () => pedirHoja('creditos:lista', {}) };
 
 function resumenEliminados() {
   const n = Object.values(listarEliminados()).reduce((s, l) => s + l.length, 0);
@@ -34,6 +35,7 @@ function secciones(aj) {
     { id: 'garantia', icono: 'facturas', titulo: 'Garantía', resumen: aj.garantiaPlazo ? `Ficha técnica · ${aj.garantiaPlazo}` : 'Textos de la ficha técnica de joyería' },
     { id: 'productos', icono: 'inventario', titulo: 'Productos', resumen: `Poco stock desde ${aj.stockMinimo} unid.` + (aj.margenDefault ? ` · Ganancia por defecto ${aj.margenDefault}%` : '') },
     { id: 'moneda', icono: 'gastos', titulo: 'Moneda e impuestos', resumen: `${aj.moneda} · Impuesto ${aj.impuesto}%` },
+    { id: 'gramera', icono: 'inventario', titulo: 'Gramera', resumen: resumenGramera() },
     { id: 'respaldo', icono: 'compartir', titulo: 'Respaldo', resumen: 'Descargar o restaurar tus datos' },
     { id: 'eliminados', icono: 'borrar', titulo: 'Elementos eliminados', resumen: resumenEliminados() },
     { id: 'historial', icono: 'facturas', titulo: 'Historial de cambios', resumen: 'Qué cambió, cuándo y por quién' },
