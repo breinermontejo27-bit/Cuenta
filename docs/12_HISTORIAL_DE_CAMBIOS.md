@@ -51,3 +51,4 @@ El detalle de cada versión está en `docs/orisma-2.0/` (informes por etapa y po
 - sincronización (reglas de fusión, paso de sincronización, contrato de la API v1) probada con un servidor simulado;
 - identificadores nuevos con UUID. |
 | 2026-12-16 | 2.1.0 | **Etapa 8 · pruebas y estabilización**: versión estable (D-80). Validación decidida por el dueño: gasto mayor que 0 (D-81), anticipo entre 0 y el total (D-82), precio de venta no negativo (D-83). Batería `etapa8` (día completo con cifras a mano, restauración, sin conexión, validación y fallos) y rendimiento con 20.000 ventas. Informe en `orisma-2.0/modernizacion-etapa8/` |
+| 2026-12-16 | 2.1.0 instalada | Etapas 7 y 8 publicadas juntas en la dirección principal (solicitud #14). Actualización real desde la 2.1.0-alfa.5 con datos comprobada |
