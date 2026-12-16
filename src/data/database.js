@@ -12,7 +12,7 @@ import { COLECCIONES, VERSION_ESQUEMA, revisarRegistro, revisarDatos } from './s
 import { VERSION_BD, actualizarEstructura } from './migrations.js';
 import { extraerImagenes, registroDeArchivo, urlDeArchivo, referenciasDeImagen } from './files.js';
 import { sesionActual, establecerSesion } from '../core/sesion.js';
-import { sellar, sellarAntiguo } from './envoltorio.js';
+import { nuevoUuid, sellar, sellarAntiguo } from './envoltorio.js';
 import { entradasDe, encadenar, verificarCadena } from './auditoria.js';
 
 let db = null;
@@ -349,8 +349,11 @@ export async function espacio() {
 }
 
 /** RG-01 · Identificador nuevo: marca de tiempo en base 36 + 5 caracteres al azar (mismo formato que uid, L493). */
+// Etapa 7: identificador universal (UUID), como dice el modelo (docs/04 §1). El de antes (hora + 5 caracteres al
+// azar) podía repetirse entre dos dispositivos que crean registros a la vez y se sincronizan. Los registros que ya
+// existen conservan su identificador.
 export function nuevoId() {
-  return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  return nuevoUuid();
 }
 
 /** Lee un dato interno del almacén "meta" (o `porDefecto` si no existe). */
