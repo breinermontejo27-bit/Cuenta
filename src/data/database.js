@@ -186,11 +186,13 @@ export function conEliminados(completa, nueva, negocioId = null) {
 
 /**
  * Guarda cambios de una operación en una sola transacción y, si se confirma, actualiza la memoria.
- * @param {{ colecciones?: Object<string, Array>, ajustes?: Object, motivo?: string, completas?: boolean }} cambios
+ * @param {{ colecciones?: Object<string, Array>, ajustes?: Object, motivo?: string, completas?: boolean, sinSellar?: boolean }} cambios
  *   listas nuevas (como en la versión original). Si `completas`, ya incluyen los eliminados (no se reinsertan).
  *   `motivo` queda en la auditoría.
  */
-export async function guardarCambios({ colecciones = {}, ajustes = undefined, motivo = '', completas = false }) {
+// `sinSellar` (Etapa 7, sincronización): los registros llegan ya sellados por el dispositivo donde se hicieron; se
+// guardan tal cual (se validan y quedan en la auditoría) para no cambiar su versión ni reenviarlos en eco.
+export async function guardarCambios({ colecciones = {}, ajustes = undefined, motivo = '', completas = false, sinSellar = false }) {
   const planes = {};
   const archivos = new Map();
   const listas = {};
@@ -207,7 +209,7 @@ export async function guardarCambios({ colecciones = {}, ajustes = undefined, mo
     for (const fila of plan.poner) {
       const antes = anteriores.get(fila.k) || null;
       if (antes === fila.r) continue; // solo cambió de posición: se reescribe tal cual (sin sellar ni auditar)
-      fila.r = sellar(fila.r, antes, sesion);
+      if (!sinSellar) fila.r = sellar(fila.r, antes, sesion);
       const problemas = revisarRegistro(c, fila.r);
       if (problemas.length) throw new Error(`Registro no válido: ${problemas.join('; ')}`);
       const { registro, archivos: arch } = await extraerImagenes(c, fila.r);

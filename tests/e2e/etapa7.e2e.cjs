@@ -172,6 +172,90 @@ const DATOS = {
     afirmar(h.ok, 'historial roto');
   });
 
+  // ---------------- Bloque 3 · sincronización entre dos dispositivos con el servidor simulado (D-30) ----------------
+  const { crearServidor } = await import(path.join(RAIZ, 'tests/support/servidor-simulado.mjs'));
+  const srv = crearServidor();
+  const conectar = async (pg) => {
+    await pg.exposeFunction('__srvEnviar', (x) => srv.enviar(x));
+    await pg.exposeFunction('__srvRecibir', (x) => srv.recibir(x));
+  };
+  const sincronizar = (pg) => pg.evaluate(() => import('./src/operations/sync.js').then((s) => s.sincronizar({ enviar: (x) => window.__srvEnviar(x), recibir: (x) => window.__srvRecibir(x) })));
+  const datosDe = (pg) => pg.evaluate(() => import('./src/core/state.js').then((s) => ['clientes', 'ventas', 'inventario', 'lotes', 'materiales'].map((c) => s.coleccionCompleta(c).filter((r) => r.negocioId === s.coleccion('clientes').concat(s.coleccion('lotes'))[0]?.negocioId).sort((a, b) => (a.id < b.id ? -1 : 1)))));
+  const ctxB = await nav.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
+  const q = await ctxB.newPage(); q.setDefaultTimeout(8000); q.errores = []; q.on('pageerror', (e) => q.errores.push(e.message));
+  let ventaId;
+
+  await caso('S1 · nada sale del dispositivo por su cuenta: la CSP sigue cerrada y no hay sincronización automática', async () => {
+    const csp = await p.$eval('meta[http-equiv="Content-Security-Policy"]', (m) => m.content);
+    afirmar(csp.includes("connect-src 'self'"), csp);
+    const e = await p.evaluate(() => import('./src/operations/sync.js').then((s) => s.estadoSincronizacion()));
+    afirmar(!e.ultima && !e.enviadoHasta, JSON.stringify(e));
+  });
+
+  await caso('S2 · el teléfono A envía su negocio; el teléfono B (con el respaldo de A) recibe y queda igual', async () => {
+    await conectar(p);
+    const cl = await op('./src/operations/clients.js', 'guardarCliente', [null, { nombre: 'Cliente sincronizado', telefono: '300', email: '', direccion: '' }]);
+    const pr = await op('./src/operations/products.js', 'guardarProducto', [null, { nombre: 'Anillo', categoria: '', descripcion: '', costo: '100', margen: '0', precio: '300', stock: '5', foto: '', stockMinimo: '', sinAlerta: false }]);
+    const prod = (await col('inventario')).find((x) => x.nombre === 'Anillo') || pr;
+    const v = await p.evaluate(([c, pid]) => import('./src/operations/sales.js').then((m) => m.registrarVenta({ clienteId: c, carrito: [{ productoId: pid, nombre: 'Anillo', precioCatalogo: 300, precioUnit: 300, costo: 100, cantidad: 1, stockDisponible: 5 }], descuento: { tipo: 'monto', valor: 0 }, notas: '', medio: 'credito', montos: { abonoInicial: 0, medioAbono: 'efectivo' } })), [cl.id, prod.id]);
+    ventaId = v.id;
+    const r = await sincronizar(p);
+    afirmar(r.enviados > 0 && r.conflictos === 0, JSON.stringify(r));
+    const texto = await p.evaluate(() => import('./src/operations/backup.js').then((b) => b.prepararRespaldo().then((x) => x.texto)));
+    // Teléfono B: instala la app, restaura el respaldo de A y sincroniza.
+    await q.goto(BASE + '/index.html'); await q.waitForSelector('.pestanas'); await q.waitForTimeout(500);
+    await q.evaluate((t) => import('./src/operations/backup.js').then(async (b) => b.restaurarRespaldo(await b.analizarRespaldo(t))), texto);
+    await conectar(q);
+    const rb = await sincronizar(q);
+    afirmar(rb.conflictos === 0, JSON.stringify(rb));
+    const [a, b] = [await datosDe(p), await datosDe(q)];
+    afirmar(JSON.stringify(a) === JSON.stringify(b), 'A y B distintos');
+  });
+
+  await caso('S3 · B cobra un abono y crea un cliente; A los recibe sin volver a sellarlos (mismos datos en los dos)', async () => {
+    await q.evaluate((id) => import('./src/operations/credits.js').then((c) => c.abonarVenta(id, { monto: '100', fecha: '', nota: '', metodo: 'efectivo' })), ventaId);
+    await q.evaluate(() => import('./src/operations/clients.js').then((c) => c.guardarCliente(null, { nombre: 'Cliente de B', telefono: '', email: '', direccion: '' })));
+    const rb = await sincronizar(q);
+    afirmar(rb.enviados >= 2, JSON.stringify(rb));
+    const ra = await sincronizar(p);
+    afirmar(ra.recibidos >= 2 && ra.aplicados >= 2, JSON.stringify(ra));
+    const venta = (await col('ventas')).find((x) => x.id === ventaId);
+    afirmar(venta.abonos.length === 1 && venta.abonos[0].monto === 100, JSON.stringify(venta.abonos));
+    afirmar((await col('clientes')).some((c) => c.nombre === 'Cliente de B'), 'falta el cliente de B');
+    await sincronizar(q);
+    afirmar(JSON.stringify(await datosDe(p)) === JSON.stringify(await datosDe(q)), 'A y B distintos');
+    const h = await op('./src/operations/historial.js', 'verificarHistorial', []);
+    afirmar(h.ok, 'historial de A roto');
+  });
+
+  await caso('S4 · los dos editan el mismo cliente sin sincronizar: gana el más reciente, el otro queda como conflicto y los dos abonos se suman', async () => {
+    const cl = (await col('clientes')).find((c) => c.nombre === 'Cliente sincronizado');
+    await op('./src/operations/clients.js', 'guardarCliente', [cl.id, { nombre: 'Cliente sincronizado', telefono: 'A-111', email: '', direccion: '' }]);
+    await p.evaluate((id) => import('./src/operations/credits.js').then((c) => c.abonarVenta(id, { monto: '20', fecha: '', nota: '', metodo: 'efectivo' })), ventaId);
+    await p.waitForTimeout(30);
+    await q.evaluate((id) => import('./src/operations/clients.js').then((c) => c.guardarCliente(id, { nombre: 'Cliente sincronizado', telefono: 'B-222', email: '', direccion: '' })), cl.id);
+    await q.evaluate((id) => import('./src/operations/credits.js').then((c) => c.abonarVenta(id, { monto: '30', fecha: '', nota: '', metodo: 'efectivo' })), ventaId);
+    await sincronizar(p); const rb = await sincronizar(q); await sincronizar(p); await sincronizar(q);
+    afirmar(rb.conflictos >= 1, JSON.stringify(rb));
+    const [a, b] = [await datosDe(p), await datosDe(q)];
+    afirmar(JSON.stringify(a) === JSON.stringify(b), 'no convergieron');
+    const clA = (await col('clientes')).find((c) => c.id === cl.id);
+    afirmar(clA.telefono === 'B-222', clA.telefono);
+    const venta = (await col('ventas')).find((x) => x.id === ventaId);
+    afirmar(venta.abonos.map((x) => x.monto).sort((x, y) => x - y).join() === '20,30,100', JSON.stringify(venta.abonos));
+    // El conflicto del cliente lo ve A: su cambio perdió contra el de B (más reciente).
+    const e = await p.evaluate(() => import('./src/operations/sync.js').then((s) => s.estadoSincronizacion()));
+    afirmar(e.conflictos.some((x) => x.coleccion === 'clientes' && x.perdedor.telefono === 'A-111'), JSON.stringify(e.conflictos.map((x) => x.coleccion)));
+  });
+
+  await caso('S5 · un vendedor no puede sincronizar', async () => {
+    await p.evaluate(() => import('./src/core/sesion.js').then((m) => m.establecerSesion({ ...m.sesionActual(), rol: 'vendedor' })));
+    const msg = await p.evaluate(() => import('./src/operations/sync.js').then((s) => s.sincronizar({ enviar: () => ({}), recibir: () => ({ cambios: {} }) }).then(() => 'sin error', (e) => e.message)));
+    await p.evaluate(() => import('./src/core/sesion.js').then((m) => m.establecerSesion({ ...m.sesionActual(), rol: 'dueño' })));
+    afirmar(msg.includes('no tiene permiso'), msg);
+    afirmar(!q.errores.length, q.errores.join(' | '));
+  });
+
   await caso('G9 · sin errores en la página ni diálogos inesperados', async () => {
     afirmar(!p.errores.length, p.errores.join(' | '));
     afirmar(!p.dialogos.length, p.dialogos.join(' | '));
