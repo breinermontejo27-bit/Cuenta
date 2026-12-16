@@ -164,14 +164,16 @@ export function planDeCambios(vieja, posVieja, nueva) {
  * Borrado lógico (Etapa 3): las operaciones trabajan con coleccion() (sin eliminados) y entregan esa lista cambiada.
  * Aquí se vuelven a poner los eliminados en su lugar (después del registro que los precedía), para que nunca se
  * borren de la base y el orden no cambie (así solo se escriben las filas que de verdad cambiaron).
+ * Varios negocios (Etapa 7): igual con los registros de otros negocios, que coleccion() no entrega.
  */
-export function conEliminados(completa, nueva) {
-  if (!completa.some((r) => r.estadoRegistro === 'eliminado')) return nueva;
+export function conEliminados(completa, nueva, negocioId = null) {
+  const oculto = (r) => r.estadoRegistro === 'eliminado' || (negocioId && r.negocioId && r.negocioId !== negocioId);
+  if (!completa.some(oculto)) return nueva;
   const enNueva = new Set(nueva.map((r) => r.id));
   const tras = new Map(); // id del registro anterior (o '') → eliminados que iban después
   let anterior = '';
   for (const r of completa) {
-    if (r.estadoRegistro === 'eliminado' && !enNueva.has(r.id)) {
+    if (oculto(r) && !enNueva.has(r.id)) {
       const k = enNueva.has(anterior) || anterior === '' ? anterior : '§fin';
       if (!tras.has(k)) tras.set(k, []);
       tras.get(k).push(r);
@@ -198,7 +200,7 @@ export async function guardarCambios({ colecciones = {}, ajustes = undefined, mo
   for (let [c, nueva] of Object.entries(colecciones)) { // eslint-disable-line prefer-const
     if (!COLECCIONES.includes(c)) throw new Error(`Colección desconocida: ${c}`);
     const actuales = coleccionCompleta(c);
-    nueva = completas ? nueva : conEliminados(actuales, nueva);
+    nueva = completas ? nueva : conEliminados(actuales, nueva, sesion.negocioId);
     const plan = planDeCambios(actuales, posiciones[c], nueva);
     const anteriores = new Map(actuales.map((r) => [r.id, r]));
     const reemplazos = new Map();

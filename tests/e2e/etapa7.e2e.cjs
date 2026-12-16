@@ -117,6 +117,61 @@ const DATOS = {
     await sinGramera();
   });
 
+  // ---------------- Bloque 2 · varios negocios en el mismo dispositivo (D-71: preparado, sin pantalla) ----------------
+  const negocioA = await p.evaluate(() => import('./src/core/sesion.js').then((m) => m.sesionActual()));
+  const NB = { id: '0b7e6f0c-1d2e-4f50-9a6b-7c8d9e0f1a2b', usuario: '5a4b3c2d-1e0f-4a9b-8c7d-6e5f4a3b2c1d' };
+  const entrar = (negocioId, usuarioId) => p.evaluate(([n, u]) => import('./src/core/sesion.js').then((m) => m.establecerSesion({ negocioId: n, usuarioId: u, rol: 'dueño' })), [negocioId, usuarioId]);
+  const op = (ruta, fn, args) => p.evaluate(([r, f, a]) => import(r).then((m) => m[f](...a)), [ruta, fn, args]);
+  let respaldoB;
+
+  await caso('N1 · un segundo negocio no ve nada del primero y numera sus lotes desde el principio', async () => {
+    await op('./src/operations/clients.js', 'guardarCliente', [null, { nombre: 'Cliente de A', telefono: '', email: '', direccion: '' }]);
+    const borrado = await op('./src/operations/clients.js', 'guardarCliente', [null, { nombre: 'Borrado de A', telefono: '', email: '', direccion: '' }]);
+    await op('./src/operations/clients.js', 'eliminarCliente', [borrado.id]);
+    // El negocio B se agrega directo en la base (aún no hay pantalla para crearlo, D-71).
+    await p.evaluate(([nb, u]) => new Promise((ok, mal) => { const q = indexedDB.open('orisma'); q.onsuccess = () => { const t = q.result.transaction(['negocios', 'usuarios'], 'readwrite'); t.objectStore('negocios').put({ id: nb, nombre: 'Negocio B', creadoEn: new Date().toISOString(), estado: 'activo', plan: 'local' }); t.objectStore('usuarios').put({ id: u, negocioId: nb, nombre: 'Dueña B', rol: 'dueño', estado: 'activo', creadoEn: new Date().toISOString(), credencial: null }); t.oncomplete = () => { q.result.close(); ok(); }; t.onerror = () => mal(t.error); }; }), [NB.id, NB.usuario]);
+    await entrar(NB.id, NB.usuario);
+    afirmar((await col('clientes')).length === 0 && (await col('lotes')).length === 0 && (await col('materiales')).length === 0, 'B ve datos de A');
+    await p.evaluate(() => { location.hash = '#/inicio'; }); await p.waitForTimeout(200);
+    await p.evaluate(() => { location.hash = '#/clientes'; }); await p.waitForTimeout(400);
+    afirmar(!(await p.textContent('#contenido')).includes('Cliente de A'), 'la pantalla muestra clientes de A');
+    const eliminados = await op('./src/operations/eliminados.js', 'listarEliminados', []);
+    afirmar(eliminados.clientes.length === 0, 'B ve eliminados de A');
+    await op('./src/operations/clients.js', 'guardarCliente', [null, { nombre: 'Cliente de B', telefono: '', email: '', direccion: '' }]);
+    const oroB = await op('./src/operations/materials.js', 'guardarMaterial', [null, { nombre: 'Oro 18k' }]);
+    const r = await op('./src/operations/materials.js', 'comprarMaterial', [oroB.id, { pesoNeto: 5, leyDeclarada: 750, costo: 1000000, metodo: 'efectivo' }]);
+    const loteB = (await col('lotes')).find((l) => l.id === r.lote.id);
+    afirmar(loteB && loteB.codigo === 'ORO-0001' && loteB.negocioId === NB.id && (await col('lotes')).length === 1, JSON.stringify(loteB));
+    afirmar((await col('clientes')).map((c) => c.nombre).join() === 'Cliente de B', 'clientes B');
+  });
+
+  await caso('N2 · el respaldo que se descarga lleva solo el negocio activo', async () => {
+    const d = await p.evaluate(() => import('./src/operations/backup.js').then(async (b) => { const { texto } = await b.prepararRespaldo(); const a = await b.analizarRespaldo(texto); return { ok: a.ok, texto, clientes: a.datos.colecciones.clientes.map((c) => c.nombre), negocios: a.datos.negocios.map((n) => n.id), usuarios: a.datos.usuarios.map((u) => u.negocioId), lotes: a.datos.colecciones.lotes.length }; }));
+    afirmar(d.ok && d.clientes.join() === 'Cliente de B' && d.negocios.join() === NB.id && d.usuarios.every((x) => x === NB.id) && d.lotes === 1, JSON.stringify({ ...d, texto: undefined }));
+    respaldoB = d.texto;
+  });
+
+  await caso('N3 · restaurar el respaldo de B deja B como estaba y no toca el negocio A', async () => {
+    await op('./src/operations/clients.js', 'guardarCliente', [null, { nombre: 'Después del respaldo', telefono: '', email: '', direccion: '' }]);
+    const r = await p.evaluate((t) => import('./src/operations/backup.js').then(async (b) => { const a = await b.analizarRespaldo(t); await b.restaurarRespaldo(a); const s = await import('./src/core/sesion.js'); return s.sesionActual().negocioId; }), respaldoB);
+    afirmar(r === NB.id, 'sesión ' + r);
+    afirmar((await col('clientes')).map((c) => c.nombre).join() === 'Cliente de B', 'B no volvió al respaldo');
+    const negocios = await p.evaluate(() => new Promise((ok) => { const q = indexedDB.open('orisma'); q.onsuccess = () => { const g = q.result.transaction('negocios').objectStore('negocios').getAll(); g.onsuccess = () => { q.result.close(); ok(g.result.map((n) => n.id)); }; }; }));
+    afirmar(negocios.length === 2 && negocios.includes(negocioA.negocioId), JSON.stringify(negocios));
+  });
+
+  await caso('N4 · de vuelta en A: sus clientes, eliminados y lotes siguen intactos', async () => {
+    await entrar(negocioA.negocioId, negocioA.usuarioId);
+    const clientes = (await col('clientes')).map((c) => c.nombre);
+    afirmar(clientes.includes('Cliente de A') && !clientes.includes('Cliente de B'), JSON.stringify(clientes));
+    const eliminados = await op('./src/operations/eliminados.js', 'listarEliminados', []);
+    afirmar(eliminados.clientes.map((c) => c.nombre).join() === 'Borrado de A', JSON.stringify(eliminados.clientes));
+    const lotes = await col('lotes');
+    afirmar(lotes.length === 2 && lotes.every((l) => l.negocioId === negocioA.negocioId), 'lotes de A ' + lotes.length);
+    const h = await op('./src/operations/historial.js', 'verificarHistorial', []);
+    afirmar(h.ok, 'historial roto');
+  });
+
   await caso('G9 · sin errores en la página ni diálogos inesperados', async () => {
     afirmar(!p.errores.length, p.errores.join(' | '));
     afirmar(!p.dialogos.length, p.dialogos.join(' | '));
