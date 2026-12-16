@@ -48,6 +48,7 @@ Datos de partida: un collar con costo 40.000, precio 90.000 y 10 unidades; una c
 | Tipo | Dónde | Resultado |
 |---|---|---|
 | Unitarias | `npm test` (nuevo `validacion-etapa8.test.js`) | 226/226 |
+| Navegador | 21 suites (`npm run test:e2e`, ahora con `etapa7` y `etapa8`) | Todas en verde; `reglas` 46/46 tras ajustar el caso del gasto negativo a D-81 |
 | Integración entre módulos | `etapa8` I1–I8 (§2) más las suites `integral`, `funciones` y `modulos` | En verde |
 | Completas (todas las pantallas) | `interfaz` (55 pantallas en 4 tamaños) y las demás suites | En verde |
 | Migración | `migracion`, `modelo-v2` y la actualización real desde la versión instalada (§5) | En verde |
@@ -78,7 +79,14 @@ La batería nueva encontró entradas que se guardaban sin sentido. Se corrigiero
 - Un descuento en dinero mayor que la suma queda en la suma.
 
 ## 5. Actualización real
-Se comprobó desde la versión instalada (2.1.0-alfa.5) a la 2.1.0, con datos ficticios. Resultado en `SEGUIMIENTO.md`.
+Se comprobó desde la versión instalada (2.1.0-alfa.5, `main`) a la 2.1.0, con datos ficticios: clientes, ventas,
+gastos, pedidos, metales y lotes.
+- Los datos quedaron idénticos.
+- La base IndexedDB sigue en la versión 4 (no hace falta migrar).
+- Los registros están sellados y el historial está íntegro.
+- Hubo 0 errores.
+- Sobre esos mismos datos se comprobaron: identificador UUID, pesada con la gramera simulada, envío de
+  sincronización y respaldo.
 
 ## 6. Riesgos y límites que siguen
 - Las pruebas usan Chromium de computador imitando un teléfono. En el teléfono real conviene una revisión del
