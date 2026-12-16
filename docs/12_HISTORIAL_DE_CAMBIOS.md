@@ -45,3 +45,8 @@ El detalle de cada versión está en `docs/orisma-2.0/` (informes por etapa y po
 - taller: fundición y aleación con la merma en el costo (D-63), órdenes de trabajo y inventario valorizado (D-68). |
 | 2026-12-14 | 2.1.0-alfa.2 instalada | Etapas 2 y 3 publicadas juntas en la dirección principal (solicitud #12). Actualización real desde la rc.11 con datos comprobada |
 | 2026-12-16 | 2.1.0-alfa.5 instalada | Etapas 4, 5 y 6 publicadas juntas en la dirección principal (solicitud #13). Actualización real desde la 2.1.0-alfa.2 con datos comprobada |
+| 2026-12-16 | 2.1.0-alfa.6 | **Etapa 7 · integraciones y escalabilidad** (D-30, D-70, D-71), preparada sin proveedor de nube:
+- gramera: servicio de medición (manual y simulador), «Pesar con la gramera» en la compra de material y Ajustes › Gramera;
+- varios negocios aislados también en las operaciones, eliminados y respaldos por negocio;
+- sincronización (reglas de fusión, paso de sincronización, contrato de la API v1) probada con un servidor simulado;
+- identificadores nuevos con UUID. |

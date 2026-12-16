@@ -100,3 +100,10 @@ En **Ajustes › Respaldo** y como aviso en Inicio:
 **Pruebas** (`tests/data/etapa3.test.js` y `tests/e2e/etapa3.e2e.cjs`): huella conocida, cifrado de ida y vuelta,
 frase equivocada, archivo alterado, formato 4 con y sin frase, retención, recuperación selectiva, borrar la base
 principal y recuperar todo desde la base de copias.
+
+## 8. Etapa 7 (2.1.0-alfa.6): respaldos por negocio
+- El **respaldo que se descarga** lleva solo el negocio activo (sus registros, el negocio y sus usuarios).
+- Las **copias internas** (diaria, antes de restaurar) siguen guardando todo el dispositivo.
+- **Restaurar** reemplaza el negocio activo (y el del respaldo, si es otro) y conserva los demás negocios del
+  dispositivo. Con un solo negocio, todo funciona como antes.
+- Recuperar registros sueltos de una copia: solo del negocio activo.

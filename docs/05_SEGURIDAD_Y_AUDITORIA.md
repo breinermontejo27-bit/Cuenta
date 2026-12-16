@@ -135,3 +135,11 @@ el caso de uso igual lo rechaza.
 - Si la página se recargaba con una hoja abierta, la entrada del historial conservaba su contador de hojas y la
   siguiente hoja que se abría ya no se cerraba con su botón. Ahora, al iniciar, ese contador se pone en cero
   (`core/navigation.js`). Lo encontró la prueba E16 de `etapa3.e2e.cjs`.
+
+## 8. Implementado en la Etapa 7 (2.1.0-alfa.6)
+- **Aislamiento por negocio también en las operaciones** (antes solo en las pantallas): ver `08` §8. Probado con dos
+  negocios en el mismo dispositivo (`etapa7` N1–N4) y con errores provocados.
+- **Sincronizar** exige el permiso `respaldos` (solo el dueño). Lo recibido se valida y solo se aceptan registros del
+  propio negocio.
+- **Nada sale del dispositivo:** la CSP sigue con `connect-src 'self'` y no hay sincronización automática. El token
+  del servidor, cuando exista, vivirá en la sesión, nunca en el repositorio.

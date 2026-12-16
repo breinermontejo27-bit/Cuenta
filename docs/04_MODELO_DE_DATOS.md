@@ -7,7 +7,7 @@ ni renombra** los campos existentes, para que los datos, los respaldos y las reg
 
 | Campo | Tipo | Regla |
 |---|---|---|
-| `id` | texto | Los registros existentes **conservan su id**. Los nuevos usan `crypto.randomUUID()` |
+| `id` | texto | Los registros existentes **conservan su id**. Los nuevos usan `crypto.randomUUID()` (**aplicado en la Etapa 7**; antes de eso, hora + 5 caracteres al azar) |
 | `negocioId` | texto (UUID) | Obligatorio. Los datos existentes se asignan al negocio inicial al migrar |
 | `creadoEn`, `modificadoEn` | ISO 8601 | Marcas de tiempo |
 | `creadoPor`, `modificadoPor` | texto (id de usuario) | `sistema` para lo migrado |
@@ -150,3 +150,11 @@ venta.pagos[] = { id, fecha, medioId, monto, metal?: { loteId, peso, ley, precio
   - un pago con metal exige un lote válido.
 - **Las cifras derivadas no se guardan como verdad.** Saldos y existencias se calculan de los registros, como hoy.
   Para rendimiento se podrán guardar en caché, siempre recalculables.
+
+## Etapa 7 (2.1.0-alfa.6)
+- `lotes.medicion` (opcional): `{ origen: 'dispositivo', dispositivo, valor, fecha }` cuando el peso neto se midió con
+  una gramera (D-70). Sin migración: los lotes de antes no lo tienen.
+- `meta` por dispositivo: `dispositivoId` (UUID), `sync:<negocioId>` (`enviadoHasta`, `cursor`, `ultima`) y
+  `syncConflictos:<negocioId>` (últimos 200). Solo se crean al sincronizar.
+- Sin cambios en la base IndexedDB (sigue en la versión 4).
+

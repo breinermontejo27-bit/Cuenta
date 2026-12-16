@@ -128,9 +128,9 @@ funciones y 92 reglas) y en la auditoría `01`. Todos se **conservan**: ninguno 
 
 | Código | Requisito | Prioridad |
 |---|---|---|
-| RF-N70 | Lectura de peso desde una gramera compatible (ver `09`) | P2 |
-| RF-N71 | Varios negocios por dispositivo, con datos aislados y respaldos por negocio | P2 |
-| RF-N72 | Sincronización entre dispositivos y copia en la nube (según D-30) | P3 |
+| RF-N70 | Lectura de peso desde una gramera compatible (ver `09`) | P2 · **Preparado (Etapa 7, D-70):** servicio con modo manual y simulador, «Pesar» en la compra de material; el adaptador real llega con la gramera |
+| RF-N71 | Varios negocios por dispositivo, con datos aislados y respaldos por negocio | P2 · **Preparado (Etapa 7, D-71):** datos, operaciones y respaldos aislados y probados; sin pantalla para crear o cambiar de negocio |
+| RF-N72 | Sincronización entre dispositivos y copia en la nube (según D-30) | P3 · **Preparado (Etapa 7):** reglas, paso de sincronización y contrato de la API probados con un servidor simulado; sin proveedor (D-30) |
 
 ## Fórmulas del dominio (para los materiales)
 

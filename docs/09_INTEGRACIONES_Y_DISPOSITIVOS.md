@@ -1,4 +1,4 @@
-# 09 · Integraciones y dispositivos (Etapa 1 · propuesta por aprobar)
+# 09 · Integraciones y dispositivos (Etapa 1 · propuesta; Etapa 7 · gramera preparada, ver §4)
 
 ## 1. Integraciones actuales (se conservan)
 
@@ -62,3 +62,21 @@ Con eso se escribe su adaptador.
 - **Precio de referencia del oro:** se escribe a mano. Consultarlo en línea exigiría abrir la CSP a ese servicio; se
   decide más adelante.
 - **Pagos con tarjeta o transferencia:** se registran a mano. No hay integración con pasarelas.
+
+## 4. Implementado en la Etapa 7 (2.1.0-alfa.6) · gramera preparada (D-70)
+- `business/medicion-rules.js`: interpreta lo que envía una gramera («ST,GS,+ 12.345 g», «12,3 g», kg, mg, ct, oz,
+  ozt, dwt → gramos con 3 decimales) y decide cuándo la lectura es **estable** (la gramera la marca «ST», o 3
+  lecturas seguidas iguales dentro de 2 mg; nunca en cero, negativa o «US»).
+- `services/medicion/`: adaptadores **manual** (hoy, en producción: el peso se escribe a mano) y **simulador** (para
+  las pruebas). El adaptador real se escribe con la gramera concreta: implementa
+  `{ nombre, dispositivo, conectado(), lecturas(alLeer) → detener }`.
+- `operations/medicion.js`: `pesarConGramera()` espera una lectura estable (máximo 5 s; si no, avisa «La gramera no se
+  estabilizó…»).
+- **Compra de material:** con una gramera conectada aparece «Pesar con la gramera»; el lote guarda
+  `medicion { origen: 'dispositivo', dispositivo, valor, fecha }` **solo si el peso neto es el medido** (si se cambió
+  a mano, queda como escrito). Sin gramera, nada cambia.
+- **Ajustes › Gramera:** cómo se toma el peso hoy, qué conexiones permite este navegador (USB/serie, Bluetooth) y qué
+  revisar antes de comprar una.
+- **Cambio respecto al diseño:** la lectura se guarda dentro del lote (`medicion`) en vez de una colección
+  `lecturasPeso` aparte: no hace falta migrar la base. Se puede mover a una colección cuando haya grameras en uso.
+- Pendiente: «Pesar» en el pago con oro, las transformaciones y las órdenes de trabajo (mismo servicio).

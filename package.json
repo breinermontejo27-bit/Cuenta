@@ -1,6 +1,6 @@
 {
   "name": "orisma",
-  "version": "2.1.0-alfa.5",
+  "version": "2.1.0-alfa.6",
   "private": true,
   "description": "Orisma 2.0: administración del negocio (ventas, facturas, inventario, clientes y gastos)",
   "type": "module",
