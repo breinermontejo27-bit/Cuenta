@@ -6,9 +6,10 @@
 
 // 2 = modelo v2 (envoltorio con negocio, usuario, fechas, versión y estado; negocios y usuarios). Un respaldo con un
 // esquema mayor que este se rechaza (es de una versión más nueva de la app).
-export const VERSION_ESQUEMA = 2;
+// 3 = Etapa 6 (materiales, lotes, proveedores, compras y fabricación).
+export const VERSION_ESQUEMA = 3;
 
-import { COLECCIONES, AJUSTES_INICIALES, CONFIG_DEFAULTS } from '../core/config.js';
+import { COLECCIONES, COLECCIONES_ETAPA6, AJUSTES_INICIALES, CONFIG_DEFAULTS } from '../core/config.js';
 
 export { COLECCIONES };
 
@@ -43,7 +44,17 @@ export function esImagen(v) {
   return typeof v === 'string' && (IMAGEN_DATOS.test(v) || /^archivo:img-[0-9a-f]{16,64}$/.test(v));
 }
 
-const ABONO = { id: 'texto', fecha: 'fecha', monto: 'numero', metodo: 'textoONulo', nota: 'texto', corregido: 'fecha' };
+const ABONO = {
+  id: 'texto', fecha: 'fecha', monto: 'numero', metodo: 'textoONulo', nota: 'texto', corregido: 'fecha', comprobante: 'numero',
+  // Etapa 6 (bloque 2b): pago con oro o plata (metodo 'metal'); el monto es el valor acordado.
+  metal: { objeto: { materialId: 'texto', loteId: 'texto', peso: 'numero', ley: 'numero', fino: 'numero', precioPorGramoFino: 'numero', valorCalculado: 'numero' } },
+};
+// Devolución de venta (Etapa 4): ver business/returns-rules.js.
+const DEVOLUCION = {
+  id: 'texto', fecha: 'fecha', lineas: { lista: { indice: 'numero', productoId: 'textoONulo', nombre: 'texto', cantidad: 'numero' } },
+  valor: 'numero', costo: 'numero', impuesto: 'numero', aDeuda: 'numero', reembolso: { objeto: { efectivo: 'numero', tarjeta: 'numero', transferencia: 'numero' } },
+  motivo: 'texto', por: 'texto',
+};
 const MATERIAL = { productoId: 'textoONulo', nombre: 'texto', cantidad: 'numero' };
 // Características técnicas de una joya: en el producto (con esJoya) y, copiadas al vender, en el ítem de la venta.
 const JOYA = {
@@ -70,7 +81,7 @@ const ENVOLTORIO = {
 export const FORMAS = {
   clientes: { _requeridos: ['id', 'nombre'], id: 'texto', nombre: 'texto', telefono: 'texto', email: 'texto', direccion: 'texto', ...ENVOLTORIO },
   inventario: {
-    _requeridos: ['id', 'nombre'], id: 'texto', nombre: 'texto', categoria: 'texto', descripcion: 'texto',
+    _requeridos: ['id', 'nombre'], id: 'texto', nombre: 'texto', codigo: 'texto', categoria: 'texto', descripcion: 'texto',
     costo: 'numero', margen: 'numeroOVacio', precio: 'numeroOVacio', stock: 'numeroOVacio', foto: 'imagen',
     stockMinimo: 'numeroOVacio', sinAlerta: 'booleano',
     // Características técnicas de joyería (opcionales; ficha técnica, dic-2026)
@@ -83,22 +94,76 @@ export const FORMAS = {
     items: { lista: ITEM }, sumaItems: 'numero', descuentoTipo: 'texto', descuentoPct: 'numero', descuentoMonto: 'numero',
     subtotal: 'numero', impuesto: 'numero', total: 'numero', costoTotal: 'numero', gananciaEstimada: 'numero',
     notas: 'texto', fecha: 'fecha', metodoPago: 'texto', fiado: 'booleano', abonos: { lista: ABONO },
+    devoluciones: { lista: DEVOLUCION },
     ...ENVOLTORIO,
   },
   gastos: {
     _requeridos: ['id', 'descripcion', 'fecha'], id: 'texto', tipo: 'texto', metodo: 'texto', descripcion: 'texto',
     monto: 'numero', fecha: 'fecha', categoria: 'texto', productoId: 'texto', cantidad: 'numero',
+    // Etapa 6: la salida de dinero de una compra de material o de un pago a proveedor apunta a su origen.
+    loteId: 'texto', compraId: 'texto', proveedorId: 'texto', ordenId: 'texto',
     ...ENVOLTORIO,
   },
   movimientos: {
     _requeridos: ['id'], id: 'texto', tipo: 'texto', ts: 'numero', productoId: 'texto', productoNombre: 'texto', fecha: 'fecha',
     stockAnterior: 'numeroOVacio', stockNuevo: 'numeroOVacio', cantidad: 'numero', motivo: 'texto',
+    // Etapa 6 (bloque 3): recepción de una compra a proveedor.
+    costoUnitario: 'numero', compraId: 'texto', ordenId: 'texto',
     ...ENVOLTORIO,
   },
   pedidos: {
     _requeridos: ['id', 'clienteNombre', 'items'], id: 'texto', tipo: 'texto', estado: 'texto', clienteId: 'texto', clienteNombre: 'texto',
     fechaEntrega: 'fecha', anticipo: 'numeroOVacio', anticipoMetodo: 'texto', fechaAnticipo: 'fecha', descuentoPct: 'numero',
-    abonos: { lista: ABONO }, items: { lista: ITEM }, notas: 'texto', creadoTs: 'numero', canceladoFecha: 'fecha',
+    abonos: { lista: ABONO }, items: { lista: ITEM }, notas: 'texto', creadoTs: 'numero', canceladoFecha: 'fecha', comprobante: 'numero',
+    ...ENVOLTORIO,
+  },
+  // ----- Etapa 6 (docs/04 §3): materiales, lotes, proveedores, compras y fabricación -----
+  materiales: {
+    _requeridos: ['id', 'nombre'], id: 'texto', nombre: 'texto', unidad: 'texto', activo: 'booleano', notas: 'texto',
+    // Precio de referencia por gramo fino, escrito por el dueño, con su fecha (el último vigente es el más reciente).
+    precios: { lista: { fecha: 'fecha', precio: 'numero' } },
+    ...ENVOLTORIO,
+  },
+  lotes: {
+    _requeridos: ['id', 'materialId', 'codigo', 'fecha'], id: 'texto', materialId: 'texto', codigo: 'texto', fecha: 'fecha',
+    origen: { objeto: { tipo: 'texto', id: 'textoONulo' } }, descripcion: 'texto', vendedor: 'texto',
+    pesoBruto: 'numero', pesoNeto: 'numero', leyDeclarada: 'numeroOVacio', leyVerificada: 'numeroOVacio',
+    costo: 'numero', estado: 'texto', notas: 'texto',
+    ...ENVOLTORIO,
+  },
+  movimientosMaterial: {
+    _requeridos: ['id', 'loteId', 'tipo', 'fecha'], id: 'texto', loteId: 'texto', materialId: 'texto', fecha: 'fecha', ts: 'numero',
+    tipo: 'texto', peso: 'numero', motivo: 'texto', destino: { objeto: { tipo: 'texto', id: 'textoONulo' } },
+    ...ENVOLTORIO,
+  },
+  proveedores: {
+    _requeridos: ['id', 'nombre'], id: 'texto', nombre: 'texto', documento: 'texto', telefono: 'texto', email: 'texto',
+    direccion: 'texto', notas: 'texto',
+    ...ENVOLTORIO,
+  },
+  compras: {
+    // Bloque 3 (D-66): sin lista de pagos; los pagos son gastos de tipo 'compra' con compraId.
+    _requeridos: ['id', 'fecha'], id: 'texto', numero: 'numero', fecha: 'fecha', proveedorId: 'textoONulo', proveedorNombre: 'texto',
+    lineas: { lista: {
+      id: 'texto', tipo: 'texto', nombre: 'texto',
+      productoId: 'texto', cantidad: 'numero', costoUnitario: 'numero', recibido: 'numero',
+      materialId: 'texto', descripcion: 'texto', pesoNeto: 'numero', pesoBruto: 'numero', leyDeclarada: 'numero', costo: 'numero', loteId: 'textoONulo',
+    } },
+    total: 'numero', notas: 'texto', creadoTs: 'numero',
+    ...ENVOLTORIO,
+  },
+  transformaciones: {
+    _requeridos: ['id', 'fecha'], id: 'texto', numero: 'numero', fecha: 'fecha', tipo: 'texto',
+    origen: { lista: { loteId: 'texto', peso: 'numero', costo: 'numero' } },
+    resultado: { lista: { loteId: 'texto', materialId: 'texto', pesoNeto: 'numero', ley: 'numero', costo: 'numero' } },
+    merma: 'numero', costoTotal: 'numero', notas: 'texto',
+    ...ENVOLTORIO,
+  },
+  ordenesTrabajo: {
+    _requeridos: ['id', 'fecha'], id: 'texto', numero: 'numero', fecha: 'fecha', creadoTs: 'numero', descripcion: 'texto', estado: 'texto',
+    pedidoId: 'textoONulo', consumos: { lista: { id: 'texto', loteId: 'texto', peso: 'numero', costo: 'numero', fecha: 'fecha' } },
+    manoObra: 'numero', manoObraPagada: 'booleano', costo: 'numero', productoId: 'textoONulo', cantidad: 'numero', terminadaFecha: 'fecha',
+    pesoFinal: 'numeroONulo', merma: 'numeroONulo', cancelacion: { objeto: { fecha: 'fecha', motivo: 'texto' } }, notas: 'texto',
     ...ENVOLTORIO,
   },
   ajustes: {
@@ -161,7 +226,8 @@ export function revisarRegistro(coleccion, registro, ruta = coleccion) {
 export function revisarDatos(datos, modo = 'legado') {
   const errores = [], forma = [], huerfanas = [], conteos = {};
   for (const c of COLECCIONES) {
-    const lista = datos.colecciones[c];
+    // Datos y respaldos anteriores a la Etapa 6 no traen sus colecciones: equivalen a listas vacías.
+    const lista = datos.colecciones[c] === undefined && COLECCIONES_ETAPA6.includes(c) ? [] : datos.colecciones[c];
     if (!Array.isArray(lista)) { errores.push(`${c}: no es una lista`); continue; }
     conteos[c] = lista.length;
     const vistos = new Set();

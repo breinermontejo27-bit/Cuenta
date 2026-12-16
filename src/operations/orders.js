@@ -4,7 +4,7 @@ import { coleccion, obtenerAjustes } from '../core/state.js';
 import { ErrorDeNegocio, ErrorDeValidacion } from '../core/errors.js';
 import { guardarCambios } from '../data/database.js';
 import * as R from '../business/orders-rules.js';
-import { siguienteComprobante, comprobanteDeAbono } from '../business/invoicing.js';
+import { numeroDeComprobante, comprobanteDeAbono } from '../business/invoicing.js';
 import { MENSAJES, mensajeAbono } from '../business/validation.js';
 import { validarMateriales } from '../business/inventory-rules.js';
 import { contexto } from './contexto.js';
@@ -23,7 +23,7 @@ export async function guardarPendiente(id, formulario) {
   return pendiente;
 }
 
-/** Pendiente desde el asistente de venta (valida stock salvo en encargos; no guarda el descuento: D4-03). */
+/** Pendiente desde el asistente de venta (valida stock salvo en encargos; guarda el descuento: D4-03, Etapa 4). */
 export async function crearPendienteDesdeAsistente(datos) {
   exigirPermiso('vender');
   if (!datos.carrito.length) throw new ErrorDeNegocio('Agrega productos primero.');
@@ -68,10 +68,13 @@ export async function cancelar(id) {
   return r;
 }
 
-/** Comprobante de abono: consume un número cada vez que se genera, como la versión original (D4-07). */
+/**
+ * Comprobante de abono. D4-07 (resuelto en Etapa 4, decisión del dueño): cada abono tiene un número fijo; se toma
+ * uno nuevo solo la primera vez y al volver a abrirlo se reutiliza (la original consumía uno en cada apertura).
+ */
 export async function generarComprobante(id) {
   const p = buscar('pedidos', id);
-  const { numero, ajustes } = siguienteComprobante(obtenerAjustes());
-  await guardarCambios({ ajustes });
-  return comprobanteDeAbono(p, coleccion('clientes').find((c) => c.id === p.clienteId), numero, contexto().hoy, obtenerAjustes().impuesto);
+  const r = numeroDeComprobante(p, obtenerAjustes());
+  if (r.nuevo) await guardarCambios({ colecciones: { pedidos: reemplazar(coleccion('pedidos'), r.pendiente) }, ajustes: r.ajustes, motivo: `Comprobante de abono n.º ${r.numero}` });
+  return comprobanteDeAbono(r.pendiente, coleccion('clientes').find((c) => c.id === p.clienteId), r.numero, contexto().hoy, obtenerAjustes().impuesto);
 }

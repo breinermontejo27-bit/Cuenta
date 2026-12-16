@@ -9,7 +9,7 @@ import { exigir, buscar, reemplazar, exigirPermiso, marcarEliminado } from './co
 export async function guardarProducto(id, formulario) {
   exigirPermiso('inventario');
   const anterior = id ? buscar('inventario', id) : null;
-  const { producto, movimiento } = exigir(reglaGuardar(anterior, formulario, contexto()));
+  const { producto, movimiento } = exigir(reglaGuardar(anterior, formulario, contexto(), coleccion('inventario')));
   const inv = coleccion('inventario');
   const cambios = { inventario: anterior ? reemplazar(inv, producto) : [...inv, producto] };
   if (movimiento) cambios.movimientos = [...coleccion('movimientos'), movimiento];

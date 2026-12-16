@@ -5,8 +5,9 @@
 .barra-sup .fila { display: flex; align-items: center; gap: var(--e-3); }
 .barra-sup .titulos { flex: 1; min-width: 0; }
 .subtitulo-pantalla { margin: 2px 0 0; font-size: 14px; color: var(--texto-3); }
-.barra-sup .volver { flex: none; border: 1px solid var(--borde); background: var(--superficie); border-radius: 12px; width: 40px; height: 40px; }
-.barra-sup .ajustes { flex: none; border: 1px solid var(--borde); background: var(--superficie); border-radius: 12px; width: 40px; height: 40px; }
+/* Etapa 5: botones del encabezado con el área mínima de toque (44 px). */
+.barra-sup .volver { flex: none; border: 1px solid var(--borde); background: var(--superficie); border-radius: 12px; width: var(--toque); height: var(--toque); }
+.barra-sup .ajustes { flex: none; border: 1px solid var(--borde); background: var(--superficie); border-radius: 12px; width: var(--toque); height: var(--toque); }
 .barra-sup .buscador { margin-top: var(--e-3); }
 /* El negocio solo se muestra en Inicio (teléfono); en el computador está en la barra lateral. */
 .barra-sup .negocio { display: none; flex: none; }
@@ -25,7 +26,7 @@
 .contenido { flex: 1; padding: var(--e-2) var(--e-4) calc(var(--barra-inferior) + 96px); width: 100%; max-width: var(--contenido-max); margin: 0 auto; }
 
 .pestanas { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: flex; background: var(--superficie); border-top: 1px solid var(--borde); padding-bottom: env(safe-area-inset-bottom); }
-.pestana { flex: 1; min-width: 0; height: var(--barra-inferior); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; border: 0; background: none; color: var(--texto-3); font-size: 11.5px; font-weight: var(--peso-semi); cursor: pointer; text-decoration: none; }
+.pestana { flex: 1; min-width: 0; height: var(--barra-inferior); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; border: 0; background: none; color: var(--texto-3); font-size: 12px; font-weight: var(--peso-semi); cursor: pointer; text-decoration: none; }
 .pestana .icono { width: 23px; height: 23px; }
 .pestana[aria-current="page"] { color: var(--marca); }
 .pestana[aria-current="page"] .icono-fondo { background: var(--marca-suave); }
@@ -57,4 +58,6 @@
 .kpi-s { font-size: 12.5px; color: var(--texto-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .columnas-inicio { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; margin-top: 18px; }
 .columnas-inicio > section { min-width: 0; }
-.columnas-inicio .seccion-titulo a { font-size: 14px; font-weight: var(--peso-semi); color: var(--marca); text-decoration: none; }
+.columnas-inicio .seccion-titulo a { font-size: 14px; font-weight: var(--peso-semi); color: var(--marca); text-decoration: none;
+  /* Etapa 5: área de toque de 44 px sin mover el título. */
+  display: inline-flex; align-items: center; min-height: var(--toque); padding: 0 var(--e-2); margin: calc((var(--toque) - 1.4em) / -2) calc(var(--e-2) * -1); }

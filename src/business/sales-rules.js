@@ -5,6 +5,7 @@
 import { num, limitar } from './numbers.js';
 import { cantidadesNecesarias, tieneControlStock } from './inventory-rules.js';
 import { compararTexto, contiene } from './text.js';
+import { MEDIOS_DINERO, sumarPorMedio, porMedioVacio } from './medios.js';
 
 /** RV-02 · Suma de productos (sumaItems, L2609). */
 export function sumaCarrito(carrito) {
@@ -93,32 +94,49 @@ export function faltantesPrenda({ nombre, cantidad, materiales }) {
 
 /**
  * RV-10, RV-11 · Pagos según el medio (calcPagos, L2836–2852).
- * @param {'efectivo'|'tarjeta'|'credito'|'mixto'} medio
- * @param {{ abonoInicial?, medioAbono?, efectivo?, tarjeta? }} montos
+ * Etapa 6 (D-61): 'transferencia' como medio de contado y como tercera parte del pago mixto (combinado).
+ * @param {'efectivo'|'tarjeta'|'transferencia'|'credito'|'mixto'} medio
+ * @param {{ abonoInicial?, medioAbono?, efectivo?, tarjeta?, transferencia? }} montos
  * @returns {{ fiado: boolean, pagos: Array }}
  */
 export function pagosVenta(medio, total, montos, { hoy, nuevoId }) {
   const t = total;
-  if (medio === 'efectivo' || medio === 'tarjeta') {
+  if (medio === 'efectivo' || medio === 'tarjeta' || medio === 'transferencia') {
     return { fiado: false, pagos: [{ id: nuevoId(), fecha: hoy, monto: t, metodo: medio, nota: '' }] };
   }
   if (medio === 'credito') {
     const ini = Math.min(num(montos.abonoInicial), t);
     return { fiado: true, pagos: ini > 0 ? [{ id: nuevoId(), fecha: hoy, monto: ini, metodo: montos.medioAbono || 'efectivo', nota: 'Abono inicial' }] : [] };
   }
-  const ef = Math.min(num(montos.efectivo), t);
-  const tj = Math.min(num(montos.tarjeta), t - ef);
+  // Bloque 2b: el oro o plata que entrega el cliente se cuenta primero (por su valor acordado); el dinero, sobre el resto.
+  // Aquí el abono en metal va sin sus datos (peso, ley, lote): los completa operations/sales.js con pagoConMetal.
+  const me = valorMetalEscrito(montos, t);
+  const ef = Math.min(num(montos.efectivo), t - me);
+  const tj = Math.min(num(montos.tarjeta), t - me - ef);
+  const tr = Math.min(num(montos.transferencia), t - me - ef - tj);
   const pagos = [];
+  if (me > 0) pagos.push({ id: nuevoId(), fecha: hoy, monto: me, metodo: 'metal', nota: 'Mixto' });
   if (ef > 0) pagos.push({ id: nuevoId(), fecha: hoy, monto: ef, metodo: 'efectivo', nota: 'Mixto' });
   if (tj > 0) pagos.push({ id: nuevoId(), fecha: hoy, monto: tj, metodo: 'tarjeta', nota: 'Mixto' });
-  return { fiado: (t - ef - tj) > 0, pagos };
+  if (tr > 0) pagos.push({ id: nuevoId(), fecha: hoy, monto: tr, metodo: 'transferencia', nota: 'Mixto' });
+  return { fiado: (t - me - ef - tj - tr) > 0, pagos };
+}
+
+/** Valor acordado del metal escrito en el pago mixto (0 si no hay), sin pasar del total. */
+export function valorMetalEscrito(montos, total) {
+  return Math.max(0, Math.min(num(montos && montos.metal && montos.metal.valor), total));
 }
 
 /** Saldo que queda a crédito según lo escrito (updateRest, L2782–2789). */
 export function saldoACredito(medio, total, montos) {
   let rest;
   if (medio === 'credito') rest = total - Math.min(num(montos.abonoInicial), total);
-  else { const ef = Math.min(num(montos.efectivo), total); rest = total - ef - Math.min(num(montos.tarjeta), total - ef); }
+  else {
+    const me = valorMetalEscrito(montos, total);
+    const ef = Math.min(num(montos.efectivo), total - me);
+    const tj = Math.min(num(montos.tarjeta), total - me - ef);
+    rest = total - me - ef - tj - Math.min(num(montos.transferencia), total - me - ef - tj);
+  }
   return Math.max(0, rest);
 }
 
@@ -134,7 +152,8 @@ export function construirVenta({ cliente, carrito, descuento, impuestoPct, notas
     clienteId: cliente.id, clienteNombre: cliente.nombre,
     clienteDireccion: cliente.direccion || '', clienteTelefono: cliente.telefono || '', clienteEmail: cliente.email || '',
     // `joya`: copia de las características técnicas al momento de la venta (solo productos marcados como joya).
-    items: carrito.map((it) => ({ productoId: it.productoId, nombre: it.nombre, precio: it.precioUnit, cantidad: it.cantidad, caracteristicas: it.caracteristicas || '', foto: it.foto || '', materiales: it.materiales || [], ...(it.joya ? { joya: it.joya } : {}) })),
+    // `costo` (unitario, Etapa 4): para que una devolución parcial reste exactamente la ganancia de esa pieza.
+    items: carrito.map((it) => ({ productoId: it.productoId, nombre: it.nombre, precio: it.precioUnit, cantidad: it.cantidad, caracteristicas: it.caracteristicas || '', foto: it.foto || '', materiales: it.materiales || [], costo: num(it.costo), ...(it.joya ? { joya: it.joya } : {}) })),
     sumaItems: tot.suma, descuentoTipo: descuento.tipo, descuentoPct: tot.descuentoPct, descuentoMonto: tot.descuentoMonto,
     subtotal: tot.subtotal, impuesto: tot.impuesto, total: tot.total,
     costoTotal: costoCarrito(carrito), gananciaEstimada: gananciaVenta(carrito, tot),
@@ -155,14 +174,12 @@ export const esAnulada = (v) => !!v && v.estadoRegistro === 'anulado';
 /**
  * Dinero que el cliente pagó por una venta, por medio: los abonos; una venta de contado antigua sin abonos se pagó
  * completa en efectivo (mismo criterio que la caja, RK-02).
- * @returns {{ efectivo: number, tarjeta: number }}
+ * @returns {{ efectivo: number, tarjeta: number, transferencia: number }}
  */
 export function pagadoPorMedio(venta) {
-  const r = { efectivo: 0, tarjeta: 0 };
   const abonos = venta.abonos || [];
-  if (!abonos.length) { if (!venta.fiado) r.efectivo = num(venta.total); return r; }
-  for (const a of abonos) r[a.metodo === 'tarjeta' ? 'tarjeta' : 'efectivo'] += num(a.monto);
-  return r;
+  if (!abonos.length) { const r = porMedioVacio(); if (!venta.fiado) r.efectivo = num(venta.total); return r; }
+  return sumarPorMedio(abonos);
 }
 
 /**
@@ -177,6 +194,8 @@ export function pagadoPorMedio(venta) {
  */
 export function anularVenta(venta, { ventas, inventario }, { hoy, ahora, nuevoId }, { motivo = '', por = null } = {}) {
   if (esAnulada(venta)) return { ok: false, error: 'anulada' };
+  // Con devoluciones, lo que queda se devuelve con otra devolución (Etapa 4): anular mezclaría las dos cuentas.
+  if ((venta.devoluciones || []).length) return { ok: false, error: 'devoluciones' };
   const razon = String(motivo || '').trim();
   if (!razon) return { ok: false, error: 'motivo', campo: 'motivoAnulacion' };
   let inv = inventario;
@@ -198,7 +217,7 @@ export function anularVenta(venta, { ventas, inventario }, { hoy, ahora, nuevoId
   });
   const anulada = { ...venta, estadoRegistro: 'anulado', anulacion: { fecha: hoy, por, motivo: razon } };
   const pagado = pagadoPorMedio(venta);
-  const devoluciones = ['efectivo', 'tarjeta'].filter((m) => pagado[m] > 0).map((m) => ({
+  const devoluciones = MEDIOS_DINERO.filter((m) => pagado[m] > 0).map((m) => ({
     id: nuevoId(), tipo: 'devolucion', metodo: m, descripcion: `Devolución por venta anulada${venta.folio ? ` (factura ${venta.folio})` : ''} · ${venta.clienteNombre}`,
     monto: pagado[m], fecha: hoy, categoria: 'Devolución', ventaId: venta.id,
   }));
@@ -216,6 +235,14 @@ export function ventasContables(ventas) {
   const r = [];
   for (const v of ventas) {
     r.push(v);
+    // Etapa 4: cada devolución resta su valor, costo, impuesto y unidades el día en que se hizo.
+    for (const d of v.devoluciones || []) {
+      r.push({
+        ...v, id: `${v.id}~devolucion~${d.id}`, reverso: true, devolucion: true, fecha: d.fecha, fiado: false, abonos: [], devoluciones: [],
+        total: -num(d.valor), costoTotal: -num(d.costo), impuesto: -num(d.impuesto), gananciaEstimada: -(num(d.valor) - num(d.impuesto) - num(d.costo)),
+        items: (d.lineas || []).map((l) => ({ ...(v.items[l.indice] || {}), cantidad: -num(l.cantidad) })),
+      });
+    }
     if (!esAnulada(v)) continue;
     r.push({
       ...v, id: `${v.id}~reverso`, reverso: true, fecha: (v.anulacion && v.anulacion.fecha) || v.fecha, fiado: false, abonos: [],

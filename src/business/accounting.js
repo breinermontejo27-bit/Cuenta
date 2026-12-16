@@ -7,6 +7,7 @@ import { saldoVenta, totalPorCobrar } from './payments.js';
 import { abonosConAnticipo, totalPendiente } from './orders-rules.js';
 import { esPocoStock, stockDe } from './inventory-rules.js';
 import { ventasContables } from './sales-rules.js';
+import { medioDeDinero, esPagoEnMetal } from './medios.js';
 
 const cuentaEnCaja = (p) => p.estado === 'pendiente' || p.estado === 'cancelado';
 
@@ -20,22 +21,25 @@ export function resumenCaja({ ventas: lista, pedidos, gastos }, enRango, hoy) {
   // "Ventas" del rango sí resta la venta anulada el día de la anulación (reverso), igual que los reportes.
   const contables = ventasContables(lista);
   const ventas = contables.filter((x) => !x.reverso);
-  let efectivo = 0, tarjeta = 0, abonosCred = 0;
+  // Etapa 6 (D-61): la transferencia tiene su propia línea; solo el efectivo es dinero del cajón.
+  const entra = { efectivo: 0, tarjeta: 0, transferencia: 0 };
+  let abonosCred = 0;
+  let metal = 0; // bloque 2b: valor de lo recibido en oro o plata; no es dinero y no entra a la caja
   ventas.forEach((x) => {
     (x.abonos || []).forEach((a) => {
       if (!enRango(a.fecha)) return;
       const monto = num(a.monto);
-      if (a.metodo === 'tarjeta') tarjeta += monto; else efectivo += monto;
+      if (esPagoEnMetal(a)) { metal += monto; return; }
+      entra[medioDeDinero(a.metodo)] += monto;
       if (x.fiado) abonosCred += monto;
     });
-    if (enRango(x.fecha) && !x.fiado && !(x.abonos && x.abonos.length)) efectivo += num(x.total); // RK-02
+    if (enRango(x.fecha) && !x.fiado && !(x.abonos && x.abonos.length)) entra.efectivo += num(x.total); // RK-02
   });
   pedidos.forEach((p) => {
     if (!cuentaEnCaja(p)) return;
     abonosConAnticipo(p, hoy).forEach((a) => {
       if (!enRango(a.fecha)) return;
-      const monto = num(a.monto);
-      if (a.metodo === 'tarjeta') tarjeta += monto; else efectivo += monto;
+      entra[medioDeDinero(a.metodo)] += num(a.monto);
     });
   });
   const ventasTot = contables.filter((x) => enRango(x.fecha)).reduce((s, x) => s + num(x.total), 0);
@@ -43,14 +47,18 @@ export function resumenCaja({ ventas: lista, pedidos, gastos }, enRango, hoy) {
   const gs = gastos.filter((g) => enRango(g.fecha));
   const gastosTot = gs.reduce((s, g) => s + num(g.monto), 0);
   const gastosEf = gs.filter((g) => (g.metodo || 'efectivo') === 'efectivo').reduce((s, g) => s + num(g.monto), 0);
-  const gastosTj = gastosTot - gastosEf;
+  const gastosTr = gs.filter((g) => g.metodo === 'transferencia').reduce((s, g) => s + num(g.monto), 0);
+  // Como antes, todo gasto que no es en efectivo ni transferencia sale de la tarjeta.
+  const gastosTj = gastosTot - gastosEf - gastosTr;
+  const { efectivo, tarjeta, transferencia } = entra;
   const compras = gs.filter((g) => g.tipo === 'compra').reduce((s, g) => s + num(g.monto), 0);
   const devoluciones = gs.filter((g) => g.tipo === 'devolucion').reduce((s, g) => s + num(g.monto), 0);
-  const ingresos = efectivo + tarjeta;
+  const ingresos = efectivo + tarjeta + transferencia;
   return {
-    efectivo, tarjeta, ingresos, abonosCred, ventasTot, creditoNuevo,
+    efectivo, tarjeta, transferencia, ingresos, abonosCred, ventasTot, creditoNuevo, metal,
     gastosTot, compras, devoluciones, otros: gastosTot - compras - devoluciones,
     neto: ingresos - gastosTot, efectivoCaja: efectivo - gastosEf, tarjetaCaja: tarjeta - gastosTj,
+    transferenciaCaja: transferencia - gastosTr,
   };
 }
 
@@ -61,7 +69,7 @@ export const rangoMes = (mes) => (f) => mesDe(f) === mes;
 
 /**
  * Movimientos de caja de un día, en el orden de la versión original (L1655–1671). Datos sin formato:
- * tipo 'venta' | 'abono-credito' | 'venta-anterior' | 'abono-pendiente' | 'gasto'.
+ * tipo 'venta' | 'abono-credito' | 'venta-anterior' | 'abono-pendiente' | 'gasto'. Un pago en oro o plata lleva enMetal.
  */
 export function movimientosDelDia({ ventas: lista, pedidos, gastos }, dia, hoy) {
   const ventas = lista.filter((x) => !x.reverso);
@@ -69,7 +77,9 @@ export function movimientosDelDia({ ventas: lista, pedidos, gastos }, dia, hoy) 
   ventas.forEach((x) => {
     (x.abonos || []).forEach((a) => {
       if (a.fecha !== dia) return;
-      movs.push({ ingreso: true, tipo: x.fiado ? 'abono-credito' : 'venta', cliente: x.clienteNombre || '', folio: x.folio || null, metodo: a.metodo, monto: num(a.monto) });
+      const mov = { ingreso: true, tipo: x.fiado ? 'abono-credito' : 'venta', cliente: x.clienteNombre || '', folio: x.folio || null, metodo: a.metodo, monto: num(a.monto) };
+      if (esPagoEnMetal(a)) mov.enMetal = true; // se muestra, pero no es dinero de la caja
+      movs.push(mov);
     });
     if (x.fecha === dia && !x.fiado && !(x.abonos && x.abonos.length)) movs.push({ ingreso: true, tipo: 'venta-anterior', cliente: x.clienteNombre || '', folio: x.folio || null, metodo: 'efectivo', monto: num(x.total) });
   });
@@ -116,9 +126,9 @@ export function flujo(datos, hoy, impuestoPct = 0) {
   const filas = [...meses].sort().map((m) => {
     const C = resumenCaja(datos, rangoMes(m), hoy);
     acum += C.ingresos - C.gastosTot;
-    return { mes: m, entradas: C.ingresos, salidas: C.gastosTot, acumulado: acum, efectivo: C.efectivoCaja, tarjeta: C.tarjetaCaja };
+    return { mes: m, entradas: C.ingresos, salidas: C.gastosTot, acumulado: acum, efectivo: C.efectivoCaja, tarjeta: C.tarjetaCaja, transferencia: C.transferenciaCaja };
   });
-  return { disponible: todo.efectivoCaja + todo.tarjetaCaja, efectivo: todo.efectivoCaja, tarjeta: todo.tarjetaCaja, porCredito, porPedidos, porCobrar: porCredito + porPedidos, filas };
+  return { disponible: todo.efectivoCaja + todo.tarjetaCaja + todo.transferenciaCaja, efectivo: todo.efectivoCaja, tarjeta: todo.tarjetaCaja, transferencia: todo.transferenciaCaja, porCredito, porPedidos, porCobrar: porCredito + porPedidos, filas };
 }
 
 /**
@@ -204,9 +214,9 @@ export function estadoDeResultados({ ventas, gastos, inventario, pedidos = [] },
     mes, mesAnterior: mesAnt, actual, anterior, sinDatosAnterior, comparacion,
     margenBruto: actual.ventas > 0 ? actual.utilidadBruta / actual.ventas * 100 : null,
     margenNeto: actual.ventas > 0 ? actual.utilidadNeta / actual.ventas * 100 : null,
-    numeroVentas: ventasDelMes.reduce((n, v) => n + (v.reverso ? -1 : 1), 0),
+    numeroVentas: ventasDelMes.reduce((n, v) => n + (v.devolucion ? 0 : v.reverso ? -1 : 1), 0),
     impuestoIncluido: ventasDelMes.reduce((s, v) => s + num(v.impuesto), 0),
     masVendidos: r.masVendidos,
-    caja: { efectivo: caja.efectivo, tarjeta: caja.tarjeta, ingresos: caja.ingresos, abonosCred: caja.abonosCred, gastosTot: caja.gastosTot, neto: caja.neto },
+    caja: { efectivo: caja.efectivo, tarjeta: caja.tarjeta, transferencia: caja.transferencia, ingresos: caja.ingresos, abonosCred: caja.abonosCred, gastosTot: caja.gastosTot, neto: caja.neto },
   };
 }

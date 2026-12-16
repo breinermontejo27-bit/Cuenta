@@ -1,7 +1,8 @@
 // Asistente de venta: agregar un servicio o producto libre, o una prenda a medida (L2930–3055).
 // Se abren encima del asistente y, al terminar, entregan el ítem del carrito.
 
-import { coleccion, obtenerAjustes } from '../../core/state.js';
+import { obtenerAjustes } from '../../core/state.js';
+import { listar } from '../../operations/consultas.js';
 import { informarError } from '../../core/errors.js';
 import { html, montar } from '../../ui/html.js';
 import { dinero } from '../../ui/format.js';
@@ -11,7 +12,7 @@ import { selectorImagen, conectarSelectorImagen } from '../../ui/components/imag
 import { lineas } from '../../ui/components/cards.js';
 import { prendaAMedida, faltantesPrenda } from '../../business/sales-rules.js';
 import { validarMateriales } from '../../business/inventory-rules.js';
-import { prepararImagen } from '../../services/images.js';
+import { prepararImagen } from '../../operations/documentos.js';
 
 /** Servicio o producto libre: no descuenta stock. `alAgregar(item)`. */
 export function abrirServicioLibre(alAgregar) {
@@ -44,7 +45,7 @@ export function abrirServicioLibre(alAgregar) {
 
 /** Prenda a medida con materiales del inventario. `carrito` actual (para validar materiales); `alAgregar(item)`. */
 export function abrirPrendaAMedida(carrito, esVenta, alAgregar) {
-  const inv = coleccion('inventario');
+  const inv = listar('inventario');
   let foto = '';
   const mats = [{ productoId: '', cantidad: 1 }];
   const capa = abrirHoja({
@@ -93,7 +94,7 @@ export function abrirPrendaAMedida(carrito, esVenta, alAgregar) {
     const faltan = faltantesPrenda({ nombre, cantidad: cant, materiales: mats });
     if (faltan.length) { mostrar('Falta: ' + faltan.join(' · ')); return; }
     const pr = prendaAMedida(mats, inv);
-    const msg = validarMateriales([{ productoId: null, cantidad: cant, materiales: pr.materiales }, ...carrito], coleccion('pedidos'), inv);
+    const msg = validarMateriales([{ productoId: null, cantidad: cant, materiales: pr.materiales }, ...carrito], listar('pedidos'), inv);
     if (msg) { mostrar(msg); return; }
     await capa.cerrar();
     alAgregar({ productoId: null, nombre, caracteristicas: valor(el, 'ma_car').trim(), foto, materiales: pr.materiales, precioCatalogo: pr.precio, precioUnit: pr.precio, costo: pr.costo, cantidad: cant, stockDisponible: '' });

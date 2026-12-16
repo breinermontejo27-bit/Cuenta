@@ -3,6 +3,7 @@
 import { coleccion } from '../core/state.js';
 import { guardarCambios } from '../data/database.js';
 import { gastoGeneral, editarGasto as reglaEditar } from '../business/expenses-rules.js';
+import { revisarEdicionPago } from '../business/suppliers-rules.js';
 import { contexto } from './contexto.js';
 import { exigir, buscar, reemplazar, exigirPermiso, marcarEliminado } from './comun.js';
 
@@ -15,7 +16,11 @@ export async function crearGasto(formulario) {
 
 export async function editarGasto(id, formulario) {
   exigirPermiso('gastos');
-  const { gasto } = exigir(reglaEditar(buscar('gastos', id), formulario, contexto()));
+  const anterior = buscar('gastos', id);
+  const { gasto } = exigir(reglaEditar(anterior, formulario, contexto()));
+  // Pago a proveedor (D-66): no puede pasar de lo que falta por pagar de su compra.
+  const compra = anterior.compraId ? coleccion('compras').find((c) => c.id === anterior.compraId) : null;
+  if (compra) exigir(revisarEdicionPago(anterior, gasto.monto, compra, coleccion('gastos')));
   await guardarCambios({ colecciones: { gastos: reemplazar(coleccion('gastos'), gasto) } });
   return gasto;
 }

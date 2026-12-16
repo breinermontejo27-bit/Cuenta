@@ -6,7 +6,7 @@
 // - Restaurar: validación estricta (D4-11), respaldo automático previo (D4-14) y una sola transacción.
 //   La configuración se MEZCLA con la actual, como en la versión original (RB-03); cambiarlo es la decisión 9.
 
-import { completarAjustes } from '../core/config.js';
+import { completarAjustes, COLECCIONES_ETAPA6 } from '../core/config.js';
 import { coleccionCompleta, obtenerAjustes } from '../core/state.js';
 import { COLECCIONES, VERSION_ESQUEMA, revisarDatos, revisarRegistro } from './schema.js';
 import { leerTodo, reemplazarTodo } from './database.js';
@@ -54,6 +54,8 @@ export function analizar(texto) {
   const colecciones = {
     clientes: d.clientes, inventario: d.inventario, ventas: d.ventas, gastos: d.gastos,
     pedidos: Array.isArray(d.pedidos) ? d.pedidos : [], movimientos: Array.isArray(d.movimientos) ? d.movimientos : [],
+    // Etapa 6: opcionales (los respaldos anteriores no las traen).
+    ...Object.fromEntries(COLECCIONES_ETAPA6.map((c) => [c, Array.isArray(d[c]) ? d[c] : []])),
   };
   const ajustes = d.config && typeof d.config === 'object' && !Array.isArray(d.config) ? d.config : null;
   const { errores, advertencias, conteos } = revisarDatos({ colecciones, ajustes }, 'estricto');

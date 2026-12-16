@@ -1,7 +1,8 @@
 // Ajustes: menú de secciones (no es pestaña; se abre desde el encabezado o el pie de la barra lateral).
 // Menú de secciones con su resumen (openSettings, L3875–3908). Cada sección se abre en una hoja.
 
-import { obtenerAjustes, coleccion } from '../../core/state.js';
+import { obtenerAjustes } from '../../core/state.js';
+import { listar } from '../../operations/consultas.js';
 import { pedirHoja } from '../../core/navigation.js';
 import { dinero } from '../../ui/format.js';
 import { totalPorCobrar } from '../../business/payments.js';
@@ -28,7 +29,7 @@ function resumenEliminados() {
 function secciones(aj) {
   return [
     { id: 'negocio', icono: 'clientes', titulo: 'Negocio', resumen: (aj.nombre || 'Mi negocio') + (aj.fotoPerfil ? ' · con foto' : '') },
-    { id: 'creditos', icono: 'caja', titulo: 'Créditos', resumen: totalPorCobrar(coleccion('ventas')) > 0 ? `Por cobrar ${dinero(totalPorCobrar(coleccion('ventas')))}` : 'Sin deudas pendientes' },
+    { id: 'creditos', icono: 'caja', titulo: 'Créditos', resumen: totalPorCobrar(listar('ventas')) > 0 ? `Por cobrar ${dinero(totalPorCobrar(listar('ventas')))}` : 'Sin deudas pendientes' },
     { id: 'factura', icono: 'facturas', titulo: 'Factura', resumen: aj.facturaTitulo || 'FACTURA' },
     { id: 'garantia', icono: 'facturas', titulo: 'Garantía', resumen: aj.garantiaPlazo ? `Ficha técnica · ${aj.garantiaPlazo}` : 'Textos de la ficha técnica de joyería' },
     { id: 'productos', icono: 'inventario', titulo: 'Productos', resumen: `Poco stock desde ${aj.stockMinimo} unid.` + (aj.margenDefault ? ` · Ganancia por defecto ${aj.margenDefault}%` : '') },

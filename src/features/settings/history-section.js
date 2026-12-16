@@ -2,6 +2,7 @@
 // Eliminados: clientes, productos y gastos borrados (borrado lógico); se pueden recuperar con un toque.
 // Historial: lo que cambió, cuándo y por quién; "Verificar" comprueba que nadie alteró el historial por fuera.
 
+import { boton } from '../../ui/components/fields.js';
 import { listarEliminados, recuperarEliminado } from '../../operations/eliminados.js';
 import { historialDeCambios, verificarHistorial } from '../../operations/historial.js';
 import { informarError } from '../../core/errors.js';
@@ -11,8 +12,8 @@ import { notificar } from '../../ui/notifications/toast.js';
 import { estadoVacio, insignia } from '../../ui/components/list.js';
 import { operar } from '../../ui/operar.js';
 
-const NOMBRES = { clientes: 'Clientes', inventario: 'Productos', gastos: 'Gastos', ventas: 'Ventas', pedidos: 'Pendientes', movimientos: 'Movimientos de inventario', ajustes: 'Ajustes', negocios: 'Negocio', usuarios: 'Usuarios', todo: 'Todos los datos' };
-const SINGULAR = { clientes: 'cliente', inventario: 'producto', gastos: 'gasto', ventas: 'venta', pedidos: 'pendiente', movimientos: 'movimiento', ajustes: 'ajustes', negocios: 'negocio', usuarios: 'usuario' };
+const NOMBRES = { clientes: 'Clientes', inventario: 'Productos', gastos: 'Gastos', ventas: 'Ventas', pedidos: 'Pendientes', movimientos: 'Movimientos de inventario', ajustes: 'Ajustes', negocios: 'Negocio', usuarios: 'Usuarios', proveedores: 'Proveedores', compras: 'Compras a proveedores', materiales: 'Materiales', lotes: 'Lotes', movimientosMaterial: 'Movimientos de material', todo: 'Todos los datos' };
+const SINGULAR = { clientes: 'cliente', inventario: 'producto', gastos: 'gasto', ventas: 'venta', pedidos: 'pendiente', movimientos: 'movimiento', ajustes: 'ajustes', negocios: 'negocio', usuarios: 'usuario', proveedores: 'proveedor', compras: 'compra', materiales: 'material', lotes: 'lote', movimientosMaterial: 'movimiento de material' };
 const ACCIONES = { crear: 'Creó', modificar: 'Cambió', eliminar: 'Eliminó', recuperar: 'Recuperó', anular: 'Anuló', borrar: 'Borró', 'reemplazar todo': 'Reemplazó todo', 'migrar a v2': 'Actualizó la estructura', 'revertir migración a v2': 'Revirtió la actualización' };
 const fechaHora = (iso) => (iso ? new Date(iso).toLocaleString('es', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '');
 const nombreDe = (c, r) => {
@@ -44,7 +45,7 @@ export function abrirEliminados() {
               <span class="fila-sub">Eliminado ${fechaHora((r.eliminacion || {}).fecha)}${(r.eliminacion || {}).motivo ? ` · ${r.eliminacion.motivo}` : ''}</span></span>
             <button type="button" class="btn btn-secundario" data-recuperar="${c}|${r.id}">Recuperar</button>
           </div></li>`)}</ul></section>`)}`
-      : estadoVacio({ icono: 'borrar', titulo: 'No hay nada eliminado', texto: 'Cuando elimines un cliente, un producto o un gasto, aparecerá aquí por si necesitas recuperarlo.' }));
+      : estadoVacio({ icono: 'borrar', titulo: 'No hay nada eliminado', texto: 'Cuando elimines un cliente, un producto, un gasto o un proveedor, aparecerá aquí por si necesitas recuperarlo.' }));
     zona.querySelectorAll('[data-recuperar]').forEach((b) => b.addEventListener('click', async () => {
       const [c, id] = b.dataset.recuperar.split('|');
       const r = await operar(zona, b, () => recuperarEliminado(c, id));
@@ -79,7 +80,7 @@ export async function abrirHistorial() {
     titulo: 'Historial de cambios',
     cuerpo: html`
       <div data-zona="verificacion"></div>
-      <button type="button" class="btn btn-secundario btn-bloque" data-accion="verificar">Verificar que el historial está intacto</button>
+      ${boton({ texto: 'Verificar que el historial está intacto', accion: 'verificar', tipo: 'secundario', bloque: true })}
       ${entradas.length ? html`<p class="nota">Últimos ${entradas.length} cambios, el más reciente primero.</p>
         <ul class="lista">${entradas.map((e, i) => html`<li><button type="button" class="fila" data-entrada="${i}">
           <span class="fila-principal"><span class="fila-titulo">${titulo(e)}${nombreDe(e.coleccion, e.registro) ? `: ${nombreDe(e.coleccion, e.registro)}` : ''}</span>

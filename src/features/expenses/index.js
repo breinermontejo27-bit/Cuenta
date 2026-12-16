@@ -1,6 +1,6 @@
 // Módulo Gastos: lista con búsqueda (renderGastos, L1576–1598).
 
-import { coleccion } from '../../core/state.js';
+import { listar } from '../../operations/consultas.js';
 import { hoy } from '../../core/clock.js';
 import { html, montar } from '../../ui/html.js';
 import { dinero, fecha, etiquetaMedio } from '../../ui/format.js';
@@ -27,7 +27,7 @@ export default {
   hojas: { 'gasto:nuevo': () => abrirNuevoGasto() },
   encabezado: () => ({ subtitulo: nombreMes(mesDe(hoy())) }),
   dibujar(contenedor, { busqueda }) {
-    const todos = coleccion('gastos');
+    const todos = listar('gastos');
     // Las devoluciones de anticipos de pedidos cancelados (dic-2026) no son gastos: se ven en Reportes › Caja.
     const items = filtrarGastos(todos.filter((g) => g.tipo !== 'devolucion'), busqueda);
     if (!items.length) {
@@ -39,7 +39,7 @@ export default {
     const pag = paginar(items, `gastos|${busqueda || ''}`);
     // Resumen del mes con las mismas cifras de Reportes › Caja (gastos totales, compras y otros gastos).
     const mes = mesDe(hoy());
-    const C = resumenCaja({ ventas: coleccion('ventas'), pedidos: coleccion('pedidos'), gastos: todos }, rangoMes(mes), hoy());
+    const C = resumenCaja({ ventas: listar('ventas'), pedidos: listar('pedidos'), gastos: todos }, rangoMes(mes), hoy());
     const resumen = busqueda ? '' : html`<div class="tarjeta resumen-lista"><div><div class="etq">Gastado este mes</div><div class="val">${dinero(C.gastosTot - C.devoluciones)}</div><div class="det">Compras de inventario ${dinero(C.compras)} · Otros gastos ${dinero(C.otros)}${C.devoluciones > 0 ? ` · Además, devoluciones de anticipos ${dinero(C.devoluciones)} (en Reportes › Caja)` : ''}</div></div></div>`;
     const grupos = [];
     for (const g of pag.visibles) {

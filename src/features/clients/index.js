@@ -1,6 +1,7 @@
 // Módulo Clientes: lista con deuda por cliente (L624–643).
 
-import { coleccion } from '../../core/state.js';
+import { boton } from '../../ui/components/fields.js';
+import { listar } from '../../operations/consultas.js';
 import { html, montar } from '../../ui/html.js';
 import { dinero } from '../../ui/format.js';
 import { estadoVacio, fila, lista, insignia, alTocarFila, paginar, botonMostrarMas, conectarMostrarMas } from '../../ui/components/list.js';
@@ -21,13 +22,13 @@ export default {
   usa: ['clientes', 'ventas'],
   accionPrincipal: { texto: 'Nuevo cliente', ejecutar: () => abrirFormularioCliente(null) },
   encabezado: () => {
-    const n = coleccion('clientes').length;
-    const deben = [...deudasPorCliente(coleccion('ventas')).entries()].filter(([id, d]) => d > 0 && coleccion('clientes').some((c) => c.id === id)).length;
+    const n = listar('clientes').length;
+    const deben = [...deudasPorCliente(listar('ventas')).entries()].filter(([id, d]) => d > 0 && listar('clientes').some((c) => c.id === id)).length;
     return { subtitulo: n ? `${n} ${n === 1 ? 'cliente' : 'clientes'}${deben ? ` · ${deben} con deuda` : ''}` : '' };
   },
   dibujar(contenedor, { busqueda }) {
-    const todos = coleccion('clientes');
-    const ventas = coleccion('ventas');
+    const todos = listar('clientes');
+    const ventas = listar('ventas');
     const items = filtrarClientes(todos, busqueda);
     if (!items.length) {
       montar(contenedor, estadoVacio(todos.length
@@ -37,7 +38,7 @@ export default {
     }
     const deudas = deudasPorCliente(ventas);
     const porCobrar = totalPorCobrar(ventas);
-    const resumen = !busqueda && porCobrar > 0 ? html`<div class="tarjeta resumen-lista"><div><div class="etq">Total por cobrar</div><div class="val neg">${dinero(porCobrar)}</div></div><button type="button" class="btn btn-secundario" data-accion="creditos">Ver créditos</button></div>` : '';
+    const resumen = !busqueda && porCobrar > 0 ? html`<div class="tarjeta resumen-lista"><div><div class="etq">Total por cobrar</div><div class="val neg">${dinero(porCobrar)}</div></div>${boton({ texto: 'Ver créditos', accion: 'creditos', tipo: 'secundario' })}</div>` : '';
     const pag = paginar(items, `clientes|${busqueda || ''}`);
     montar(contenedor, html`${resumen}${lista(pag.visibles.map((c) => {
       const deuda = deudas.get(c.id) || 0;

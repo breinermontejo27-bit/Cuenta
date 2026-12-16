@@ -10,12 +10,22 @@ import { COLECCIONES } from './schema.js';
  * Repositorio de una colección. Si no hay negocio en la sesión (antes de cargar), no devuelve nada.
  * @param {string} nombre colección de COLECCIONES
  */
+const memoria = new Map(); // colección → { fuente, clave, lista }
+
 export function repositorio(nombre) {
   if (!COLECCIONES.includes(nombre)) throw new Error(`Colección desconocida: ${nombre}`);
   const delNegocio = ({ incluirEliminados = false } = {}) => {
     const { negocioId } = sesionActual();
     if (!negocioId) return [];
-    return coleccionCompleta(nombre).filter((r) => r.negocioId === negocioId && (incluirEliminados || r.estadoRegistro !== 'eliminado'));
+    const fuente = coleccionCompleta(nombre);
+    // Etapa 4: las pantallas leen por aquí muchas veces por dibujo. Las listas del estado no se modifican (cada
+    // guardado pone una lista nueva), así que el resultado se reutiliza mientras la lista y el negocio sean los mismos.
+    const clave = `${negocioId}|${incluirEliminados ? 1 : 0}`;
+    const previo = memoria.get(nombre);
+    if (previo && previo.fuente === fuente && previo.clave === clave) return previo.lista;
+    const lista = fuente.filter((r) => r.negocioId === negocioId && (incluirEliminados || r.estadoRegistro !== 'eliminado'));
+    memoria.set(nombre, { fuente, clave, lista });
+    return lista;
   };
   return {
     /** Todos los registros del negocio (en el orden guardado). */

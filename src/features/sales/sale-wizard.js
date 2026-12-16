@@ -1,12 +1,13 @@
 // Asistente de nueva venta (openVentaWizard, L2587–3172): paso 1 cliente; paso 2 carrito, descuento, total,
 // tipo de registro (venta, pedido, encargo, apartado) y forma de pago.
 
-import { coleccion, obtenerAjustes } from '../../core/state.js';
+import { obtenerAjustes } from '../../core/state.js';
+import { listar } from '../../operations/consultas.js';
 import { irA, cerrarTodasLasHojas } from '../../core/navigation.js';
 import { hoy } from '../../core/clock.js';
 import { informarError } from '../../core/errors.js';
 import { html, montar, icono } from '../../ui/html.js';
-import { dinero } from '../../ui/format.js';
+import { dinero, OPCIONES_MEDIO } from '../../ui/format.js';
 import { abrirHoja } from '../../ui/overlays/sheet.js';
 import { notificar } from '../../ui/notifications/toast.js';
 import { campo, filaCampos, acciones, botonTexto, valor } from '../../ui/components/fields.js';
@@ -14,10 +15,10 @@ import { segmentos, conectarSegmentos } from '../../ui/components/segmented.js';
 import { fila, lista, alTocarFila, estadoVacio } from '../../ui/components/list.js';
 import { lineas } from '../../ui/components/cards.js';
 import { operar } from '../../ui/operar.js';
-import { registrarVenta, verificarDisponible } from '../../operations/sales.js';
+import { registrarVenta, verificarDisponible, verificarPagoEnMetal } from '../../operations/sales.js';
 import { crearPendienteDesdeAsistente } from '../../operations/orders.js';
 import { totalesVenta, descuentoPorcentaje, descuentoDesdeTotal, costoCarrito, gananciaVenta, margenSobreCosto } from '../../business/sales-rules.js';
-import { disponible, mensajeSinStock } from '../../business/inventory-rules.js';
+import { disponible, mensajeSinStock, buscarProductos } from '../../business/inventory-rules.js';
 import { abrirServicioLibre, abrirPrendaAMedida } from './sale-items.js';
 import { pintarPago, leerMontosPago, actualizarResto, confirmarCobro, mostrarVentaRegistrada } from './sale-payment.js';
 import { contiene } from '../../business/text.js';
@@ -30,14 +31,14 @@ const AVISO_PENDIENTE = {
 };
 
 export function abrirAsistente() {
-  if (!coleccion('clientes').length) {
+  if (!listar('clientes').length) {
     const c = abrirHoja({ titulo: 'Necesitas un cliente', cuerpo: html`<p class="nota">Antes de registrar una venta, registra al menos un cliente en la pestaña Clientes.</p>`, pie: acciones([{ texto: 'Entendido', accion: 'ok', tipo: 'primario' }]) });
     c.elemento.querySelector('[data-accion="ok"]').addEventListener('click', c.cerrar);
     return;
   }
   const est = {
     cliente: null, carrito: [], notas: '', descuento: { tipo: 'monto', valor: 0 }, medio: 'efectivo',
-    montos: { abonoInicial: 0, medioAbono: 'efectivo', efectivo: 0, tarjeta: 0 }, tipoOp: 'venta', opMedio: 'efectivo', gananciaAbierta: false,
+    montos: { abonoInicial: 0, medioAbono: 'efectivo', efectivo: 0, tarjeta: 0, transferencia: 0 }, tipoOp: 'venta', opMedio: 'efectivo', gananciaAbierta: false,
   };
   const capa = abrirHoja({ titulo: 'Nueva venta', paso: 'Paso 1 de 2 · elige el cliente', cuerpo: html`<div data-paso></div>`, pie: html`<div data-pie></div>` });
   const el = capa.elemento;
@@ -50,11 +51,11 @@ export function abrirAsistente() {
     ponerPaso('Paso 1 de 2 · elige el cliente');
     const pintarClientes = (t) => {
       const term = t.trim().toLowerCase();
-      const items = coleccion('clientes').filter((c) => contiene(c.nombre, term));
+      const items = listar('clientes').filter((c) => contiene(c.nombre, term));
       montar(zonaPaso.querySelector('[data-zona="clientes"]'), items.length
         ? lista(items.map((c) => fila({ datos: { cliente: c.id }, iniciales: c.nombre, titulo: c.nombre, sub: c.telefono || '' })))
         : estadoVacio({ icono: 'buscar', titulo: 'Sin resultados', texto: 'Prueba con otro nombre.' }));
-      alTocarFila(zonaPaso, 'cliente', (id) => { est.cliente = coleccion('clientes').find((c) => c.id === id); paso2(); });
+      alTocarFila(zonaPaso, 'cliente', (id) => { est.cliente = listar('clientes').find((c) => c.id === id); paso2(); });
     };
     montar(zonaPaso, html`${campo({ id: 'w_buscarCliente', etiqueta: 'Buscar cliente', placeholder: 'Nombre' })}<div data-zona="clientes"></div>`);
     montar(zonaPie, acciones([{ texto: 'Cancelar', accion: 'cancelar' }]));
@@ -69,7 +70,7 @@ export function abrirAsistente() {
     const aj = obtenerAjustes();
     montar(zonaPaso, html`
       <div class="banner info cliente-elegido">${icono('clientes')}<div><strong>${est.cliente.nombre}</strong>${est.cliente.telefono || ''}</div>${botonTexto('Cambiar', 'cambiar-cliente')}</div>
-      ${campo({ id: 'w_producto', etiqueta: 'Agregar producto', placeholder: 'Buscar producto…' })}
+      ${campo({ id: 'w_producto', etiqueta: 'Agregar producto', placeholder: 'Nombre o código…' })}
       <ul class="lista" data-zona="resultados" hidden></ul>
       <div class="acciones-texto">${botonTexto('+ Servicio o producto libre', 'servicio')}${botonTexto('+ Prenda a medida', 'prenda')}</div>
       <div data-zona="carrito"></div>
@@ -77,7 +78,7 @@ export function abrirAsistente() {
       <div class="campo"><span class="etiqueta-campo">¿Qué estás registrando?</span>${segmentos('tipo-op', [['venta', 'Venta'], ['pedido', 'Pedido'], ['encargo', 'Encargo'], ['apartado', 'Apartado']], est.tipoOp)}</div>
       <div data-zona="op"></div>
       <div data-zona="pago-bloque">
-        <div class="campo"><span class="etiqueta-campo">Forma de pago</span>${segmentos('medio', [['efectivo', 'Efectivo'], ['tarjeta', 'Tarjeta'], ['credito', 'A crédito'], ['mixto', 'Mixto']], est.medio)}</div>
+        <div class="campo"><span class="etiqueta-campo">Forma de pago</span>${segmentos('medio', [...OPCIONES_MEDIO, ['credito', 'A crédito'], ['mixto', 'Mixto']], est.medio)}</div>
         <div data-zona="pago"></div>
       </div>
       <div class="totales" data-zona="totales"></div>
@@ -88,7 +89,7 @@ export function abrirAsistente() {
 
     const pintarTodo = () => { pintarCarrito(); pintarTotales(); pintarGanancia(); actualizarResto($('[data-zona="pago"]'), est); btnGuardar.disabled = est.carrito.length === 0; };
     const agregar = (item) => { est.carrito.push(item); pintarTodo(); };
-    const maximo = (productoId) => disponible(coleccion('pedidos'), coleccion('inventario'), productoId);
+    const maximo = (productoId) => disponible(listar('pedidos'), listar('inventario'), productoId);
     const avisoStock = (nombre, productoId) => notificar(mensajeSinStock(nombre, maximo(productoId)), { tipo: 'error' });
 
     function pintarCarrito() {
@@ -153,7 +154,7 @@ export function abrirAsistente() {
       montar(zona, html`
         ${esApa ? '' : campo({ id: 'op_fecha', etiqueta: esEnc ? 'Llegada estimada (opcional)' : 'Fecha de entrega', tipo: 'date', valor: esEnc ? '' : hoy() })}
         ${filaCampos(campo({ id: 'op_anticipo', etiqueta: `${esApa ? 'Abono inicial' : 'Anticipo'} (${aj.moneda})`, tipo: 'number', dinero: true, placeholder: '0' }), campo({ id: 'op_fechaAnt', etiqueta: 'Fecha del abono', tipo: 'date', valor: hoy() }))}
-        <div class="campo"><span class="etiqueta-campo">Forma de pago del ${esApa ? 'abono' : 'anticipo'}</span>${segmentos('op-medio', [['efectivo', 'Efectivo'], ['tarjeta', 'Tarjeta']], est.opMedio)}</div>
+        <div class="campo"><span class="etiqueta-campo">Forma de pago del ${esApa ? 'abono' : 'anticipo'}</span>${segmentos('op-medio', OPCIONES_MEDIO, est.opMedio)}</div>
         <p class="nota">${est.tipoOp === 'pedido' ? 'Los productos quedan reservados hasta la fecha de entrega.' : esEnc ? 'No descuenta stock. Lo entregas cuando el producto llegue y lo registres en inventario.' : 'Los productos quedan reservados. Los abonos los registras cuando lleguen.'}</p>`);
       conectarSegmentos(zona, 'op-medio', (v) => { est.opMedio = v; });
     }
@@ -163,11 +164,11 @@ export function abrirAsistente() {
       const t = e.target.value.trim().toLowerCase();
       const res = $('[data-zona="resultados"]');
       if (!t) { res.hidden = true; return; }
-      const encontrados = coleccion('inventario').filter((p) => contiene(p.nombre, t)).slice(0, 8);
+      const encontrados = buscarProductos(listar('inventario'), t).slice(0, 8);
       res.hidden = false;
-      montar(res, encontrados.length ? html`${encontrados.map((p) => html`<li><button type="button" class="fila" data-producto="${p.id}"><span class="fila-principal"><span class="fila-titulo">${p.nombre}</span></span><span class="fila-valor"><span class="monto">${dinero(p.precio)}</span></span></button></li>`)}` : html`<li class="nota">Sin productos con ese nombre</li>`);
+      montar(res, encontrados.length ? html`${encontrados.map((p) => html`<li><button type="button" class="fila" data-producto="${p.id}"><span class="fila-principal"><span class="fila-titulo">${p.nombre}</span>${p.codigo ? html`<span class="fila-sub">Ref. ${p.codigo}</span>` : ''}</span><span class="fila-valor"><span class="monto">${dinero(p.precio)}</span></span></button></li>`)}` : html`<li class="nota">Sin productos con ese nombre</li>`);
       res.querySelectorAll('[data-producto]').forEach((b) => b.addEventListener('click', () => {
-        const p = coleccion('inventario').find((x) => x.id === b.dataset.producto);
+        const p = listar('inventario').find((x) => x.id === b.dataset.producto);
         const existente = est.carrito.find((it) => it.productoId === p.id);
         if ((existente ? existente.cantidad : 0) + 1 > maximo(p.id)) { avisoStock(p.nombre, p.id); return; }
         if (existente) existente.cantidad += 1;
@@ -194,13 +195,18 @@ export function abrirAsistente() {
     if (est.tipoOp !== 'venta') {
       const r = await operar(el, boton, () => crearPendienteDesdeAsistente({
         tipo: est.tipoOp, clienteId: est.cliente.id, carrito: est.carrito, fecha: valor(el, 'op_fecha'),
-        anticipo: valor(el, 'op_anticipo'), fechaAnticipo: valor(el, 'op_fechaAnt'), metodo: est.opMedio, notas: est.notas,
+        anticipo: valor(el, 'op_anticipo'), fechaAnticipo: valor(el, 'op_fechaAnt'), metodo: est.opMedio, notas: est.notas, descuento: est.descuento,
       }));
       if (r.ok) { await cerrarTodasLasHojas(); irA('ventas', 'pendientes'); notificar(AVISO_PENDIENTE[est.tipoOp], { tipo: 'exito' }); }
       return;
     }
     if (!est.carrito.length) return;
     try { verificarDisponible(est.carrito); } catch (e) { informarError(e, 'venta'); return; }
+    // Bloque 2b: el oro o plata se revisa antes de confirmar, para mostrar el error junto a su campo.
+    if (est.medio === 'mixto' && est.montos.metal) {
+      const v = await operar(el, boton, () => verificarPagoEnMetal({ carrito: est.carrito, descuento: est.descuento, montos: est.montos }));
+      if (!v.ok) return;
+    }
     confirmarCobro(est, async (capaConfirmar, boton2) => {
       const r = await operar(capaConfirmar.elemento, boton2, () => registrarVenta({ clienteId: est.cliente.id, carrito: est.carrito, descuento: est.descuento, notas: est.notas, medio: est.medio, montos: est.montos }));
       if (r.ok) { await cerrarTodasLasHojas(); mostrarVentaRegistrada(r.valor); }

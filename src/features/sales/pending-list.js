@@ -1,6 +1,7 @@
 // Ventas › Pendientes: pedidos (vencidos / hoy / próximos), encargos y apartados (renderPedidosHtml, L921–993).
 
-import { coleccion, obtenerAjustes } from '../../core/state.js';
+import { obtenerAjustes } from '../../core/state.js';
+import { listar } from '../../operations/consultas.js';
 import { hoy } from '../../core/clock.js';
 import { html, montar, icono } from '../../ui/html.js';
 import { dinero, fecha } from '../../ui/format.js';
@@ -30,7 +31,7 @@ function seccion(titulo, n, contenido) {
 
 export function dibujarPendientes(contenedor, busqueda) {
   const dia = hoy();
-  const g = agruparPendientes(coleccion('pedidos'), dia, busqueda);
+  const g = agruparPendientes(listar('pedidos'), dia, busqueda);
   if (!g.hayResultados) {
     montar(contenedor, estadoVacio(g.hayPendientes
       ? { icono: 'buscar', titulo: 'Sin resultados', texto: 'Prueba con otro nombre de cliente.' }
@@ -43,7 +44,7 @@ export function dibujarPendientes(contenedor, busqueda) {
     ${seccion('Encargos', g.encargos.total, html`${subgrupo('Con llegada estimada', g.encargos.conFecha)}${subgrupo('Sin fecha estimada', g.encargos.sinFecha)}`)}
     ${seccion('Apartados', g.apartados.total, lista(g.apartados.lista.map((p) => filaPendiente(p, dia))))}`);
   alTocarFila(contenedor, 'pendiente', (id) => {
-    const p = coleccion('pedidos').find((x) => x.id === id);
+    const p = listar('pedidos').find((x) => x.id === id);
     if (p && p.tipo === 'apartado') abrirDetalleApartado(id); else abrirDetallePendiente(id);
   });
 }

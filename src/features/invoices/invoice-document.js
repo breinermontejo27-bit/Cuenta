@@ -1,6 +1,7 @@
 // Documento de factura o comprobante de abono (buildInvoiceHtml, L3279–3372). Mismas secciones y opciones de Ajustes.
 
-import { coleccion, obtenerAjustes } from '../../core/state.js';
+import { obtenerAjustes } from '../../core/state.js';
+import { listar } from '../../operations/consultas.js';
 import { html, imagenSegura } from '../../ui/html.js';
 import { dinero, fecha, iniciales, numeroDocumento, etiquetaMedio, MEDIOS } from '../../ui/format.js';
 import { datosDocumento } from '../../business/invoicing.js';
@@ -14,7 +15,7 @@ import { datosDocumento } from '../../business/invoicing.js';
  */
 export function documento(v) {
   const aj = obtenerAjustes();
-  const d = datosDocumento(v, aj, coleccion('inventario'));
+  const d = datosDocumento(v, aj, listar('inventario'));
   const logo = imagenSegura(aj.logo);
   const metaNegocio = [d.mostrar('mostrarDireccion') ? aj.direccion : '', d.mostrar('mostrarTelefono') ? aj.telefono : '', d.mostrar('mostrarEmail') ? aj.email : ''].filter(Boolean);
   const metaCliente = [v.clienteDireccion, v.clienteTelefono, v.clienteEmail].filter(Boolean);

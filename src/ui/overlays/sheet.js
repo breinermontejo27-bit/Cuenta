@@ -58,9 +58,11 @@ function mantenerFoco(e, velo) {
 
 /**
  * Abre una hoja con cabecera (título, paso, atrás, cerrar), cuerpo y pie fijo opcional.
- * @param {{ titulo: string, paso?: string, cuerpo: HtmlSeguro, pie?: HtmlSeguro, alAtras?: Function, alCerrar?: Function }} o
+ * Etapa 5 · `enviarConEnter`: en formularios simples, Enter (o "Listo" en el teclado del teléfono) en un campo de una
+ * línea pulsa "Guardar" del pie, igual que tocarlo (con las mismas validaciones). Las áreas de texto no lo hacen.
+ * @param {{ titulo: string, paso?: string, cuerpo: HtmlSeguro, pie?: HtmlSeguro, alAtras?: Function, alCerrar?: Function, enviarConEnter?: boolean }} o
  */
-export function abrirHoja({ titulo, paso = '', cuerpo, pie = null, alAtras = null, alCerrar }) {
+export function abrirHoja({ titulo, paso = '', cuerpo, pie = null, alAtras = null, alCerrar, enviarConEnter = false }) {
   const capa = abrirCapa(html`
     <section class="hoja" role="dialog" aria-modal="true" aria-label="${titulo}">
       <header class="hoja-cabecera">
@@ -74,5 +76,20 @@ export function abrirHoja({ titulo, paso = '', cuerpo, pie = null, alAtras = nul
   capa.elemento.querySelector('[data-accion="cerrar"]').addEventListener('click', capa.cerrar);
   const atras = capa.elemento.querySelector('[data-accion="atras"]');
   if (atras) atras.addEventListener('click', alAtras);
+  if (enviarConEnter) conectarEnter(capa.elemento);
   return capa;
+}
+
+const CAMPO_DE_UNA_LINEA = 'input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="search"]):not([type="button"])';
+
+function conectarEnter(velo) {
+  const guardar = () => velo.querySelector('.hoja-pie [data-accion="guardar"]');
+  velo.querySelectorAll('.hoja-cuerpo ' + CAMPO_DE_UNA_LINEA).forEach((c) => { if (!c.hasAttribute('enterkeyhint')) c.setAttribute('enterkeyhint', 'done'); });
+  velo.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' || e.isComposing || e.shiftKey || !e.target.matches || !e.target.matches(CAMPO_DE_UNA_LINEA)) return;
+    const b = guardar();
+    if (!b || b.disabled) return;
+    e.preventDefault();
+    b.click();
+  });
 }

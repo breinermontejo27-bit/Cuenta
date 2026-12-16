@@ -4,6 +4,9 @@
 
 import { leerMeta, guardarMeta } from '../data/database.js';
 
+// La huella del PIN (services/pin.js) se pide por aquí: las pantallas no importan servicios (Etapa 4).
+export { pinValido, crearHuellaPin, comprobarPin } from '../services/pin.js';
+
 const CLAVE = 'bloqueo';
 const CLAVE_INTENTOS = 'bloqueoIntentos';
 export const FALLOS_SIN_ESPERA = 5;

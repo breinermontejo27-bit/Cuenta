@@ -2,7 +2,7 @@
 
 import { obtenerAjustes, urlArchivo } from '../../core/state.js';
 import { html } from '../../ui/html.js';
-import { campo, interruptor, valor } from '../../ui/components/fields.js';
+import { campo, interruptor, valor, boton } from '../../ui/components/fields.js';
 import { recuadroFirma, conectarFirma } from '../../ui/components/signature-pad.js';
 import { abrirSeccion } from './section.js';
 
@@ -29,7 +29,7 @@ export function abrirFactura() {
       <details class="plegable" data-zona="firma"><summary>Firma para la factura</summary><div class="contenido-plegable">
         ${interruptor('sf_firma', 'Mostrar firma en la factura', aj.mostrarFirma !== false)}
         ${recuadroFirma('sf_lienzo')}
-        <button type="button" class="btn btn-secundario" data-accion="borrar-firma">Borrar firma</button>
+        ${boton({ texto: 'Borrar firma', accion: 'borrar-firma', tipo: 'secundario' })}
         <p class="nota">Firma con el dedo o el mouse dentro del recuadro. Aparecerá encima de la línea de firma en la factura.</p>
       </div></details>`,
     alMontar: (el) => {

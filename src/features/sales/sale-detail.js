@@ -1,14 +1,16 @@
 // Detalle de una venta sin factura (resumen, ganancia, generar factura, anular) (L3374–3423, L3633–3671).
 // Si ya tiene factura, abre la factura (módulo Facturas).
 
-import { coleccion } from '../../core/state.js';
+import { totalPorMedio } from '../../business/medios.js';
+import { listar } from '../../operations/consultas.js';
 import { pedirHoja, cerrarTodasLasHojas } from '../../core/navigation.js';
 import { html } from '../../ui/html.js';
 import { dinero, fecha, folio } from '../../ui/format.js';
 import { abrirHoja } from '../../ui/overlays/sheet.js';
 import { notificar } from '../../ui/notifications/toast.js';
-import { acciones, botonTexto, campo, valor } from '../../ui/components/fields.js';
-import { tarjetaLineas, seccion, avisoAnulada } from '../../ui/components/cards.js';
+import { acciones, botonTexto, campo, valor, boton } from '../../ui/components/fields.js';
+import { tarjetaLineas, seccion, avisoAnulada, listaDevoluciones } from '../../ui/components/cards.js';
+import { pendientesDeDevolver } from '../../business/returns-rules.js';
 import { operar } from '../../ui/operar.js';
 import { generarFactura } from '../../operations/invoices.js';
 import { anularVenta } from '../../operations/sales.js';
@@ -34,7 +36,7 @@ function anchoAvance(el) {
 }
 
 export function abrirDetalleVenta(id) {
-  const v = coleccion('ventas').find((x) => x.id === id);
+  const v = listar('ventas').find((x) => x.id === id);
   if (!v) return;
   if (v.folio) { pedirHoja('factura:ver', { ventaId: v.id }); return; }
   const capa = abrirHoja({
@@ -43,8 +45,8 @@ export function abrirDetalleVenta(id) {
     cuerpo: html`
       ${avisoAnulada(v)}
       ${cabeceraVenta(v)}
-      ${esAnulada(v) ? '' : saldoVenta(v) > 0 ? html`<button type="button" class="btn btn-primario btn-bloque" data-accion="abonar">Registrar abono</button>`
-        : v.fiado && (v.abonos || []).length ? html`<button type="button" class="btn btn-secundario btn-bloque" data-accion="abonar">Ver o corregir abonos</button>` : ''}
+      ${esAnulada(v) ? '' : saldoVenta(v) > 0 ? html`${boton({ texto: 'Registrar abono', accion: 'abonar', tipo: 'primario', bloque: true })}`
+        : v.fiado && (v.abonos || []).length ? html`${boton({ texto: 'Ver o corregir abonos', accion: 'abonar', tipo: 'secundario', bloque: true })}` : ''}
       ${tarjetaLineas((v.items || []).map((it) => [html`<span class="linea-titulo">${it.cantidad} × ${it.nombre}</span><span class="linea-sub">${dinero(it.precio)} c/u</span>`, dinero(it.precio * it.cantidad)]))}
       ${v.notas ? html`<p class="nota"><strong>Notas:</strong> ${v.notas}</p>` : ''}
       ${tarjetaLineas([
@@ -55,7 +57,9 @@ export function abrirDetalleVenta(id) {
       ])}
       ${v.gananciaEstimada !== undefined ? seccion('Ganancia de esta venta', tarjetaLineas([['Ganancia', dinero(v.gananciaEstimada), 'fuerte', v.gananciaEstimada >= 0 ? 'pos' : 'neg']])) : ''}
       ${piezasConFicha(v).length ? botonTexto('Ficha técnica y garantía', 'ficha') : ''}
-      ${esAnulada(v) ? '' : botonTexto('Anular venta', 'anular', true)}`,
+      ${listaDevoluciones(v)}
+      ${!esAnulada(v) && pendientesDeDevolver(v).some((n) => n > 0) ? botonTexto('Devolver productos', 'devolver') : ''}
+      ${esAnulada(v) || (v.devoluciones || []).length ? '' : botonTexto('Anular venta', 'anular', true)}`,
     pie: acciones(esAnulada(v) ? [{ texto: 'Cerrar', accion: 'cerrar-detalle' }] : [{ texto: 'Cerrar', accion: 'cerrar-detalle' }, { texto: 'Generar factura', accion: 'factura', tipo: 'primario' }]),
   });
   const el = capa.elemento;
@@ -68,6 +72,8 @@ export function abrirDetalleVenta(id) {
   });
   const anular = el.querySelector('[data-accion="anular"]');
   if (anular) anular.addEventListener('click', () => confirmarAnulacion(v.id));
+  const devolver = el.querySelector('[data-accion="devolver"]');
+  if (devolver) devolver.addEventListener('click', () => pedirHoja('venta:devolver', { ventaId: v.id }));
   const abonar = el.querySelector('[data-accion="abonar"]');
   if (abonar) abonar.addEventListener('click', async () => { await capa.cerrar(); pedirHoja('credito:abono', { ventaId: v.id, alVolver: () => abrirDetalleVenta(v.id) }); });
   const ficha = el.querySelector('[data-accion="ficha"]');
@@ -76,10 +82,10 @@ export function abrirDetalleVenta(id) {
 
 /** Confirmar y anular una venta (L3633–3671). Hoja con nombre 'venta:anular' (también la pide Facturas). */
 export function confirmarAnulacion(ventaId) {
-  const v = coleccion('ventas').find((x) => x.id === ventaId);
+  const v = listar('ventas').find((x) => x.id === ventaId);
   if (!v || esAnulada(v)) return;
   const pagado = pagadoPorMedio(v);
-  const devolver = pagado.efectivo + pagado.tarjeta;
+  const devolver = totalPorMedio(pagado);
   const capa = abrirHoja({
     titulo: 'Anular venta',
     paso: `${v.clienteNombre} · ${dinero(v.total)} · ${fecha(v.fecha)}`,
