@@ -60,7 +60,17 @@ async function original(nav, N) {
   return r;
 }
 
-async function orisma(nav, N, fotos) {
+// Etapa 8 (modernización): más de ~6.000 ventas no caben en el almacenamiento de la original (localStorage). Para
+// 20.000 se importan 5.000 como siempre y se multiplican ya dentro de Orisma (ids nuevos, mismas cifras por copia).
+async function multiplicar(page, veces) {
+  await page.evaluate(async (k) => {
+    const db = await import('./src/data/database.js'); const st = await import('./src/core/state.js');
+    const copiar = (lista, pre) => lista.flatMap((x) => [x, ...Array.from({ length: k - 1 }, (_, j) => ({ ...x, id: `${pre}${j}_${x.id}`, ...(x.abonos ? { abonos: x.abonos.map((a) => ({ ...a, id: `${pre}${j}_${a.id}` })) } : {}) }))]);
+    await db.guardarCambios({ colecciones: { ventas: copiar(st.coleccion('ventas'), 'x'), gastos: copiar(st.coleccion('gastos'), 'y') }, motivo: 'prueba de rendimiento' });
+  }, veces);
+}
+
+async function orisma(nav, N, fotos, veces = 1) {
   const ctx = await nav.newContext({ serviceWorkers: 'block' });
   const page = await ctx.newPage();
   await page.goto(`http://localhost:${PUERTO}/index.html`);
@@ -68,6 +78,7 @@ async function orisma(nav, N, fotos) {
   await page.evaluate((s) => { localStorage.clear(); for (const [k, v] of Object.entries(s)) localStorage.setItem(k, JSON.stringify(v)); }, seed);
   await page.evaluate(() => new Promise((r) => { const q = indexedDB.deleteDatabase('orisma'); q.onsuccess = q.onerror = q.onblocked = () => r(); }));
   let t0 = Date.now(); await page.reload(); await page.waitForSelector('#contenido .lista'); const importacion = Date.now() - t0;
+  if (veces > 1) await multiplicar(page, veces);
   // Las fotos no caben en el almacenamiento de la versión original (D4-10): se agregan ya en Orisma.
   if (fotos) await page.evaluate(async ([n, foto]) => {
     const db = await import('./src/data/database.js'); const st = await import('./src/core/state.js');
@@ -75,7 +86,7 @@ async function orisma(nav, N, fotos) {
     await db.guardarCambios({ colecciones: { inventario: inv } });
   }, [fotos, FOTO]);
   t0 = Date.now(); await page.reload(); await page.waitForSelector('#contenido .lista'); const carga = Date.now() - t0;
-  const r = { importacion_ms: importacion, carga_ms: carga };
+  const r = { importacion_ms: importacion, carga_ms: carga, ventas_guardadas: await page.evaluate(() => import('./src/core/state.js').then((m) => m.coleccion('ventas').length)) };
   const ir = (h) => `location.hash='${h}'`;
   const C = '#contenido';
   await page.evaluate(ir('#/ventas/ventas')); await page.waitForTimeout(300);
@@ -97,6 +108,12 @@ async function orisma(nav, N, fotos) {
 (async () => {
   const nav = await chromium.launch();
   const out = {};
+  if (process.argv[2] === '20000') { // Etapa 8: node tests/rendimiento/rendimiento.cjs 20000
+    const n = []; for (let i = 0; i < 3; i++) n.push(await orisma(nav, 5000, 0, 4));
+    const v = (k) => n.map((x) => x[k]).sort((a, b) => a - b)[1];
+    out['orisma 20000 ventas (mediana de 3)'] = Object.fromEntries(Object.keys(n[0]).map((k) => [k, v(k)]));
+    console.log(JSON.stringify(out, null, 1)); await nav.close(); srv.close(); return;
+  }
   const REP = 3; // se toma la mediana de 3 corridas
   const mediana = (lista) => { const r = {}; for (const k of Object.keys(lista[0])) { const v = lista.map((x) => x[k]).sort((a, b) => a - b); r[k] = v[Math.floor(v.length / 2)]; } return r; };
   for (const N of [1000, 5000]) {

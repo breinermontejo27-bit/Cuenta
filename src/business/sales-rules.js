@@ -27,6 +27,22 @@ export function totalesVenta(carrito, descuento, impuestoPct) {
   return { suma, descuentoMonto, descuentoPct, subtotal, impuesto, total: subtotal + impuesto };
 }
 
+/**
+ * Etapa 8 · protección contra operaciones inválidas. Cantidades mayores que 0, precios no negativos (decisión del
+ * dueño: el precio 0 sigue permitido) y descuento de 0 a 100 % o de 0 a la suma. La pantalla ya no deja escribir
+ * la mayoría de estos valores; esta regla protege también las demás entradas. Devuelve un código de MENSAJES.
+ */
+export function revisarCarrito(carrito, descuento = { tipo: 'monto', valor: 0 }) {
+  for (const it of carrito || []) {
+    const c = Number(it.cantidad), pr = Number(it.precioUnit);
+    if (!Number.isFinite(c) || c <= 0) return { ok: false, error: 'cantidad' };
+    if (!Number.isFinite(pr) || pr < 0) return { ok: false, error: 'precioNegativo' };
+  }
+  const v = Number(descuento && descuento.valor) || 0;
+  if (v < 0 || (descuento && descuento.tipo === 'pct' && v > 100)) return { ok: false, error: 'descuentoInvalido' };
+  return { ok: true };
+}
+
 /** RV-03 · Descuento escrito en % (se limita a 0–100) (L3110–3111). */
 export function descuentoPorcentaje(valorEscrito) {
   return { tipo: 'pct', valor: limitar(num(valorEscrito), 0, 100) };

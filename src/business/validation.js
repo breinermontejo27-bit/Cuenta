@@ -15,6 +15,11 @@ export const MENSAJES = Object.freeze({
   items: 'Agrega al menos un producto.',
   cantidad: 'La cantidad debe ser mayor que 0.',
   monto: 'El monto debe ser mayor que 0.',
+  // Etapa 8 · anticipos de pedidos, encargos y apartados
+  anticipoNegativo: 'El anticipo no puede ser negativo.',
+  anticipoMayor: 'El anticipo no puede pasar del total del pedido.',
+  precioNegativo: 'El precio no puede ser negativo.',
+  descuentoInvalido: 'El descuento va de 0 a 100 % (o de 0 al total).',
   descripcion: 'Escribe en qué se gastó.',
   nombreNuevo: 'Escribe el nombre del producto nuevo.',
   sinClientes: 'Primero registra un cliente en la pestaña Clientes.',
