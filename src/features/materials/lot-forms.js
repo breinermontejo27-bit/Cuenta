@@ -13,6 +13,7 @@ import { lineas, seccion, nota } from '../../ui/components/cards.js';
 import { fila, lista } from '../../ui/components/list.js';
 import { operar } from '../../ui/operar.js';
 import { comprarMaterial, moverLote, verificarLeyLote } from '../../operations/materials.js';
+import { estadoMedicion, pesarConGramera } from '../../operations/medicion.js';
 import { situacionLote, movimientosDeLote, leyDeQuilates, finoDe, TIPOS_MOVIMIENTO } from '../../business/materials-rules.js';
 
 /** Gramos con hasta 3 decimales: 10.5 → "10,5 g". */
@@ -34,6 +35,7 @@ export function abrirCompraMaterial({ materialId } = {}) {
       ${campo({ id: 'l_descripcion', etiqueta: 'Descripción', placeholder: 'Ej. Cadena rota, chatarra, lingote' })}
       ${campo({ id: 'l_vendedor', etiqueta: 'A quién se le compró', placeholder: 'Nombre (opcional)' })}
       ${filaCampos(campo({ id: 'l_pesoBruto', etiqueta: 'Peso bruto (g)', tipo: 'number', modo: 'decimal', placeholder: '0' }), campo({ id: 'l_pesoNeto', etiqueta: 'Peso neto (g)', tipo: 'number', modo: 'decimal', placeholder: '0' }))}
+      ${estadoMedicion().conectada ? boton({ texto: 'Pesar con la gramera', accion: 'pesar', bloque: true }) : ''}
       ${filaCampos(campo({ id: 'l_quilates', etiqueta: 'Quilates', tipo: 'number', modo: 'decimal', placeholder: 'Ej. 18' }), campo({ id: 'l_ley', etiqueta: 'Ley declarada (milésimas)', tipo: 'number', modo: 'decimal', placeholder: 'Ej. 750' }))}
       ${campo({ id: 'l_leyVerificada', etiqueta: 'Ley verificada (milésimas)', tipo: 'number', modo: 'decimal', placeholder: 'Si se midió', ayuda: 'Si se midió, es la que vale para calcular el fino.' })}
       ${filaCampos(campo({ id: 'l_costo', etiqueta: 'Costo total', tipo: 'number', dinero: true, placeholder: '0' }), campo({ id: 'l_fecha', etiqueta: 'Fecha', tipo: 'date', valor: hoy() }))}
@@ -55,12 +57,19 @@ export function abrirCompraMaterial({ materialId } = {}) {
     $('[data-fino]').textContent = neto > 0 && ley > 0 ? `Fino: ${gramos(fino)}${costo > 0 && fino > 0 ? ` · ${dinero(costo / fino)} por gramo fino` : ''}` : '';
   };
   ['#l_pesoNeto', '#l_ley', '#l_leyVerificada', '#l_costo'].forEach((s) => $(s).addEventListener('input', calcular));
+  // Etapa 7 (D-70): con una gramera conectada, el peso neto se puede medir; si luego se cambia a mano, queda escrito.
+  let medicion = null;
+  const pesar = $('[data-accion="pesar"]');
+  if (pesar) pesar.addEventListener('click', async () => {
+    const r = await operar(el, pesar, () => pesarConGramera());
+    if (r.ok && r.valor) { $('#l_pesoNeto').value = r.valor.valor; medicion = r.valor.medicion; calcular(); notificar(`Peso medido: ${gramos(r.valor.valor)}.`); }
+  });
   $('[data-accion="cancelar"]').addEventListener('click', capa.cerrar);
   $('[data-accion="guardar"]').addEventListener('click', async (e) => {
     const r = await operar(el, e.currentTarget, () => comprarMaterial(valor(el, 'l_material'), {
       descripcion: valor(el, 'l_descripcion'), vendedor: valor(el, 'l_vendedor'), pesoBruto: valor(el, 'l_pesoBruto'), pesoNeto: valor(el, 'l_pesoNeto'),
       leyDeclarada: valor(el, 'l_ley'), leyVerificada: valor(el, 'l_leyVerificada'), costo: valor(el, 'l_costo'), fecha: valor(el, 'l_fecha'),
-      metodo: medio() || 'efectivo', notas: valor(el, 'l_notas'),
+      metodo: medio() || 'efectivo', notas: valor(el, 'l_notas'), medicion,
     }));
     if (r.ok) { await capa.cerrar(); notificar(`Compra registrada: lote ${r.valor.lote.codigo}.`, { tipo: 'exito' }); }
   });
@@ -95,6 +104,7 @@ export function abrirLote({ id }) {
         lote.descripcion ? ['Descripción', lote.descripcion] : null,
         lote.vendedor ? [deCliente ? 'Cliente' : 'Vendedor', lote.vendedor] : null,
         ['Peso bruto / neto', `${gramos(lote.pesoBruto)} / ${gramos(lote.pesoNeto)}`],
+        lote.medicion ? ['Peso neto medido con', `${lote.medicion.dispositivo} · ${fecha(lote.medicion.fecha)}`] : null,
         ['Ley declarada', lote.leyDeclarada === '' ? '—' : String(lote.leyDeclarada)],
         ['Ley verificada', lote.leyVerificada === '' ? 'Sin verificar' : String(lote.leyVerificada)],
         [deCliente ? 'Valor acordado (costo)' : 'Costo total', dinero(lote.costo)],

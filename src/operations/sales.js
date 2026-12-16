@@ -3,7 +3,8 @@
 import { coleccion, obtenerAjustes } from '../core/state.js';
 import { ErrorDeNegocio } from '../core/errors.js';
 import { guardarCambios } from '../data/database.js';
-import { construirVenta, unidadesDeVenta, anularVenta as reglaAnular, totalesVenta } from '../business/sales-rules.js';
+import { construirVenta, unidadesDeVenta, anularVenta as reglaAnular, totalesVenta, revisarCarrito } from '../business/sales-rules.js';
+import { MENSAJES } from '../business/validation.js';
 import { descontarStock, disponible, mensajeSinStock, validarMateriales, fichaDeProducto } from '../business/inventory-rules.js';
 import { contexto } from './contexto.js';
 import { buscar, exigir, exigirPermiso } from './comun.js';
@@ -36,9 +37,16 @@ export function verificarPagoEnMetal({ carrito, descuento, montos }) {
  * Registra una venta del asistente: la venta y el descuento de stock, en una sola transacción.
  * @param {{ clienteId, carrito, descuento, notas, medio, montos }} datos
  */
+/** Etapa 8: cantidades, precios y descuento válidos (revisarCarrito); si no, aviso entendible y no se guarda nada. */
+export function verificarCarrito(carrito, descuento) {
+  const r = revisarCarrito(carrito, descuento || undefined);
+  if (!r.ok) throw new ErrorDeNegocio(MENSAJES[r.error]);
+}
+
 export async function registrarVenta({ clienteId, carrito, descuento, notas, medio, montos }) {
   exigirPermiso('vender');
   if (!carrito.length) throw new ErrorDeNegocio('Agrega productos primero.');
+  verificarCarrito(carrito, descuento);
   verificarDisponible(carrito);
   const cliente = buscar('clientes', clienteId);
   // Ficha técnica: las joyas guardan en la venta una copia de sus características tal como están al vender.

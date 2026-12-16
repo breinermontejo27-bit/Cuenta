@@ -3,7 +3,8 @@
 import { exportar, nombreArchivo, analizar, restaurar, empaquetar, desempaquetar } from '../data/backup.js';
 import { listarRespaldos, espacio, leerTodo, leerMeta, guardarMeta, guardarCambios } from '../data/database.js';
 import { guardarInstantanea, listarInstantaneas, leerInstantanea, asegurarDiaria } from '../data/instantaneas.js';
-import { coleccion, coleccionCompleta } from '../core/state.js';
+import { coleccion, coleccionCompleta, esDelNegocioActivo } from '../core/state.js';
+import { sesionActual } from '../core/sesion.js';
 import { COLECCIONES } from '../core/config.js';
 import { ErrorDeNegocio } from '../core/errors.js';
 import { exigirPermiso } from './comun.js';
@@ -17,7 +18,8 @@ export function diasDesde(iso, ahora = new Date()) {
 /** Prepara el respaldo de todos los datos. Con `frase`, el archivo queda cifrado. Devuelve { texto, nombre }. */
 export async function prepararRespaldo({ frase = '' } = {}) {
   exigirPermiso('respaldos');
-  const r = await exportar();
+  // Varios negocios (Etapa 7): el respaldo que se descarga es del negocio activo.
+  const r = await exportar(undefined, { negocioId: sesionActual().negocioId });
   return { texto: await empaquetar(r, frase), nombre: nombreArchivo(r).replace(/\.json$/, frase ? '-protegido.json' : '.json') };
 }
 
@@ -87,7 +89,8 @@ export function registrosRecuperables(analisis) {
   const r = {};
   for (const c of COLECCIONES) {
     const actuales = new Map(coleccionCompleta(c).map((x) => [x.id, x]));
-    r[c] = (analisis.datos.colecciones[c] || []).filter((x) => !actuales.has(x.id) || actuales.get(x.id).estadoRegistro === 'eliminado');
+    // Varios negocios (Etapa 7): solo registros del negocio activo (una copia de otro negocio no se mezcla aquí).
+    r[c] = (analisis.datos.colecciones[c] || []).filter((x) => esDelNegocioActivo(x) && (!actuales.has(x.id) || actuales.get(x.id).estadoRegistro === 'eliminado'));
   }
   return r;
 }

@@ -26,3 +26,11 @@ export function redondearDinero(valor) {
   const r = Math.round((Math.abs(n) + Number.EPSILON) * 100) / 100;
   return n < 0 ? -r : r;
 }
+
+/** Redondeo de pesos a miligramos (3 decimales), sin residuos de coma flotante. */
+export function redondearPeso(valor) {
+  const n = Number(valor);
+  if (!Number.isFinite(n)) return 0;
+  const r = Math.round((Math.abs(n) + Number.EPSILON) * 1000) / 1000;
+  return n < 0 ? -r : r;
+}

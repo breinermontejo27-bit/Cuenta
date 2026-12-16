@@ -12,7 +12,7 @@ import { COLECCIONES, VERSION_ESQUEMA, revisarRegistro, revisarDatos } from './s
 import { VERSION_BD, actualizarEstructura } from './migrations.js';
 import { extraerImagenes, registroDeArchivo, urlDeArchivo, referenciasDeImagen } from './files.js';
 import { sesionActual, establecerSesion } from '../core/sesion.js';
-import { sellar, sellarAntiguo } from './envoltorio.js';
+import { nuevoUuid, sellar, sellarAntiguo } from './envoltorio.js';
 import { entradasDe, encadenar, verificarCadena } from './auditoria.js';
 
 let db = null;
@@ -164,14 +164,16 @@ export function planDeCambios(vieja, posVieja, nueva) {
  * Borrado lógico (Etapa 3): las operaciones trabajan con coleccion() (sin eliminados) y entregan esa lista cambiada.
  * Aquí se vuelven a poner los eliminados en su lugar (después del registro que los precedía), para que nunca se
  * borren de la base y el orden no cambie (así solo se escriben las filas que de verdad cambiaron).
+ * Varios negocios (Etapa 7): igual con los registros de otros negocios, que coleccion() no entrega.
  */
-export function conEliminados(completa, nueva) {
-  if (!completa.some((r) => r.estadoRegistro === 'eliminado')) return nueva;
+export function conEliminados(completa, nueva, negocioId = null) {
+  const oculto = (r) => r.estadoRegistro === 'eliminado' || (negocioId && r.negocioId && r.negocioId !== negocioId);
+  if (!completa.some(oculto)) return nueva;
   const enNueva = new Set(nueva.map((r) => r.id));
   const tras = new Map(); // id del registro anterior (o '') → eliminados que iban después
   let anterior = '';
   for (const r of completa) {
-    if (r.estadoRegistro === 'eliminado' && !enNueva.has(r.id)) {
+    if (oculto(r) && !enNueva.has(r.id)) {
       const k = enNueva.has(anterior) || anterior === '' ? anterior : '§fin';
       if (!tras.has(k)) tras.set(k, []);
       tras.get(k).push(r);
@@ -184,11 +186,13 @@ export function conEliminados(completa, nueva) {
 
 /**
  * Guarda cambios de una operación en una sola transacción y, si se confirma, actualiza la memoria.
- * @param {{ colecciones?: Object<string, Array>, ajustes?: Object, motivo?: string, completas?: boolean }} cambios
+ * @param {{ colecciones?: Object<string, Array>, ajustes?: Object, motivo?: string, completas?: boolean, sinSellar?: boolean }} cambios
  *   listas nuevas (como en la versión original). Si `completas`, ya incluyen los eliminados (no se reinsertan).
  *   `motivo` queda en la auditoría.
  */
-export async function guardarCambios({ colecciones = {}, ajustes = undefined, motivo = '', completas = false }) {
+// `sinSellar` (Etapa 7, sincronización): los registros llegan ya sellados por el dispositivo donde se hicieron; se
+// guardan tal cual (se validan y quedan en la auditoría) para no cambiar su versión ni reenviarlos en eco.
+export async function guardarCambios({ colecciones = {}, ajustes = undefined, motivo = '', completas = false, sinSellar = false }) {
   const planes = {};
   const archivos = new Map();
   const listas = {};
@@ -198,14 +202,14 @@ export async function guardarCambios({ colecciones = {}, ajustes = undefined, mo
   for (let [c, nueva] of Object.entries(colecciones)) { // eslint-disable-line prefer-const
     if (!COLECCIONES.includes(c)) throw new Error(`Colección desconocida: ${c}`);
     const actuales = coleccionCompleta(c);
-    nueva = completas ? nueva : conEliminados(actuales, nueva);
+    nueva = completas ? nueva : conEliminados(actuales, nueva, sesion.negocioId);
     const plan = planDeCambios(actuales, posiciones[c], nueva);
     const anteriores = new Map(actuales.map((r) => [r.id, r]));
     const reemplazos = new Map();
     for (const fila of plan.poner) {
       const antes = anteriores.get(fila.k) || null;
       if (antes === fila.r) continue; // solo cambió de posición: se reescribe tal cual (sin sellar ni auditar)
-      fila.r = sellar(fila.r, antes, sesion);
+      if (!sinSellar) fila.r = sellar(fila.r, antes, sesion);
       const problemas = revisarRegistro(c, fila.r);
       if (problemas.length) throw new Error(`Registro no válido: ${problemas.join('; ')}`);
       const { registro, archivos: arch } = await extraerImagenes(c, fila.r);
@@ -345,8 +349,11 @@ export async function espacio() {
 }
 
 /** RG-01 · Identificador nuevo: marca de tiempo en base 36 + 5 caracteres al azar (mismo formato que uid, L493). */
+// Etapa 7: identificador universal (UUID), como dice el modelo (docs/04 §1). El de antes (hora + 5 caracteres al
+// azar) podía repetirse entre dos dispositivos que crean registros a la vez y se sincronizan. Los registros que ya
+// existen conservan su identificador.
 export function nuevoId() {
-  return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  return nuevoUuid();
 }
 
 /** Lee un dato interno del almacén "meta" (o `porDefecto` si no existe). */

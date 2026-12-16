@@ -59,6 +59,18 @@ export function totalFormularioPendiente(items, descuentoPctEscrito, impuestoPct
 }
 
 /**
+ * Etapa 8 (decisión del dueño): el anticipo o abono inicial de un pedido, encargo o apartado va de 0 al total del
+ * pendiente. La original lo aceptaba como viniera (negativo o mayor que el total) y así entraba a la caja.
+ * `total` es totalPendiente() del registro ya armado. Los pendientes guardados antes no se tocan.
+ */
+export function revisarAnticipo(anticipoEscrito, total) {
+  const ant = num(anticipoEscrito);
+  if (ant < 0 || !Number.isFinite(ant)) return { ok: false, campo: 'anticipo', mensaje: 'anticipoNegativo' };
+  if (ant > total + 0.005) return { ok: false, campo: 'anticipo', mensaje: 'anticipoMayor' };
+  return { ok: true };
+}
+
+/**
  * Abonos de un pendiente; si no tiene lista pero sí anticipo, el anticipo cuenta como un abono en efectivo
  * en su fecha (patrón repetido en la versión original: L1267, L1623, L1668).
  */
