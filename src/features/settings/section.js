@@ -9,7 +9,7 @@ import { guardarAjustes } from '../../operations/settings.js';
 
 /** `leer(el)` devuelve los cambios a guardar. `alMontar(el)` conecta lo propio de la sección. */
 export function abrirSeccion({ titulo, nota, campos, leer, alMontar }) {
-  const capa = abrirHoja({ titulo, paso: nota, cuerpo: html`${campos}`, pie: acciones([{ texto: 'Volver', accion: 'volver' }, { texto: 'Guardar', accion: 'guardar', tipo: 'primario' }]) });
+  const capa = abrirHoja({ enviarConEnter: true, titulo, paso: nota, cuerpo: html`${campos}`, pie: acciones([{ texto: 'Volver', accion: 'volver' }, { texto: 'Guardar', accion: 'guardar', tipo: 'primario' }]) });
   const el = capa.elemento;
   if (alMontar) alMontar(el);
   el.querySelector('[data-accion="volver"]').addEventListener('click', capa.cerrar);

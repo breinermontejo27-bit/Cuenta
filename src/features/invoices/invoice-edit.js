@@ -1,6 +1,6 @@
 // Editar datos de una factura: cliente, fecha y notas (no productos ni precios) (openFacturaEdit, L3516–3557).
 
-import { coleccion } from '../../core/state.js';
+import { listar } from '../../operations/consultas.js';
 import { html } from '../../ui/html.js';
 import { numeroDocumento } from '../../ui/format.js';
 import { abrirHoja } from '../../ui/overlays/sheet.js';
@@ -10,10 +10,10 @@ import { operar } from '../../ui/operar.js';
 import { editarFactura } from '../../operations/invoices.js';
 
 export function abrirEdicionFactura(ventaId, alVolver) {
-  const v = coleccion('ventas').find((x) => x.id === ventaId);
+  const v = listar('ventas').find((x) => x.id === ventaId);
   if (!v) return;
   const volver = async () => { await capa.cerrar(); alVolver(); };
-  const capa = abrirHoja({
+  const capa = abrirHoja({ enviarConEnter: true,
     titulo: `Editar factura ${numeroDocumento(v.folio)}`,
     paso: 'Datos del cliente, fecha y notas. Los productos y precios no se editan para no descuadrar el inventario ni los reportes.',
     cuerpo: html`

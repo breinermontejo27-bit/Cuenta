@@ -6,10 +6,9 @@
 import { obtenerAjustes } from '../../core/state.js';
 import { informarError } from '../../core/errors.js';
 import { html, icono, montar } from '../../ui/html.js';
-import { campo, valor } from '../../ui/components/fields.js';
+import { campo, valor, boton } from '../../ui/components/fields.js';
 import { notificar } from '../../ui/notifications/toast.js';
-import { comprobarPin } from '../../services/pin.js';
-import { leerBloqueo, leerIntentos, anotarFallo, reiniciarIntentos, quitarBloqueo, BLOQUEAR_TRAS_MS } from '../../operations/lock.js';
+import { comprobarPin, leerBloqueo, leerIntentos, anotarFallo, reiniciarIntentos, quitarBloqueo, BLOQUEAR_TRAS_MS } from '../../operations/lock.js';
 
 export const FRASE_QUITAR = 'QUITAR PIN';
 let abierta = null;
@@ -63,19 +62,19 @@ function mostrar(registro) {
         ${campo({ id: 'pin_entrar', etiqueta: 'PIN', tipo: 'password', modo: 'numeric', autocompletar: 'off' })}
         <p class="bloqueo-aviso" data-zona="aviso" role="alert" hidden></p>
         <button type="submit" class="btn btn-primario btn-bloque" data-accion="entrar">Entrar</button>
-        <button type="button" class="btn btn-texto" data-accion="olvide">Olvidé mi PIN</button>
+        ${boton({ texto: 'Olvidé mi PIN', accion: 'olvide', tipo: 'texto' })}
       </form>`);
       const form = caja.querySelector('form');
       const entrada = caja.querySelector('#pin_entrar');
       const aviso = caja.querySelector('[data-zona="aviso"]');
-      const boton = caja.querySelector('[data-accion="entrar"]');
+      const btnEntrar = caja.querySelector('[data-accion="entrar"]');
       const avisar = (t) => { aviso.hidden = !t; aviso.textContent = t; };
       const esperar = (hasta) => {
         clearInterval(reloj);
         const tick = () => {
           const falta = hasta - Date.now();
-          if (falta <= 0) { clearInterval(reloj); boton.disabled = false; avisar(''); return; }
-          boton.disabled = true;
+          if (falta <= 0) { clearInterval(reloj); btnEntrar.disabled = false; avisar(''); return; }
+          btnEntrar.disabled = true;
           avisar(`Demasiados intentos. Espera ${segundos(falta)} s para volver a intentar.`);
         };
         tick();
@@ -85,8 +84,8 @@ function mostrar(registro) {
       caja.querySelector('[data-accion="olvide"]').addEventListener('click', pintarOlvido);
       form.addEventListener('submit', async (ev) => {
         ev.preventDefault();
-        if (boton.disabled) return;
-        boton.disabled = true;
+        if (btnEntrar.disabled) return;
+        btnEntrar.disabled = true;
         try {
           const intentos = await leerIntentos();
           if (intentos.hasta > Date.now()) { esperar(intentos.hasta); return; }
@@ -95,8 +94,8 @@ function mostrar(registro) {
           entrada.value = '';
           entrada.focus();
           if (nuevo.hasta > Date.now()) esperar(nuevo.hasta);
-          else { boton.disabled = false; avisar('PIN incorrecto.'); }
-        } catch (e) { boton.disabled = false; informarError(e, 'desbloquear'); }
+          else { btnEntrar.disabled = false; avisar('PIN incorrecto.'); }
+        } catch (e) { btnEntrar.disabled = false; informarError(e, 'desbloquear'); }
       });
       entrada.focus();
     };
@@ -110,7 +109,7 @@ function mostrar(registro) {
         ${campo({ id: 'pin_frase', etiqueta: `Para confirmar, escribe ${FRASE_QUITAR}`, autocompletar: 'off' })}
         <p class="bloqueo-aviso" data-zona="aviso" role="alert" hidden></p>
         <button type="submit" class="btn btn-peligro btn-bloque" data-accion="quitar">Quitar el PIN</button>
-        <button type="button" class="btn btn-texto" data-accion="volver">Volver</button>
+        ${boton({ texto: 'Volver', accion: 'volver', tipo: 'texto' })}
       </form>`);
       caja.querySelector('[data-accion="volver"]').addEventListener('click', pintarPin);
       caja.querySelector('form').addEventListener('submit', async (ev) => {

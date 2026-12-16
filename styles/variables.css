@@ -1,6 +1,7 @@
 /* Orisma 2.0 · Variables de diseño (tokens)
    Fuente única de colores, tipografía, espacios, radios y sombras.
-   Tema claro por defecto; oscuro automático o forzado con data-tema. */
+   Tema siempre claro (decisión del dueño D-42, Etapa 6): ya no se oscurece aunque el teléfono esté en modo oscuro.
+   Se conserva el tema oscuro forzado con data-tema="oscuro" (nada lo activa hoy) por si el dueño lo quiere después. */
 
 :root {
   /* Marca: se conserva el azul de la versión actual (#1E4FA0) como color principal */
@@ -8,6 +9,7 @@
   --marca-fuerte: #173F82;
   --marca-suave: #E8EFFA;
   --sobre-marca: #FFFFFF;
+  --sobre-negativo: #FFFFFF;  /* texto sobre el rojo de los botones de peligro */
 
   /* Superficies y texto */
   --fondo: #F4F5F7;
@@ -71,22 +73,11 @@
   --dur: 180ms;
   --curva: cubic-bezier(.2, .8, .2, 1);
 
-  color-scheme: light;
+  color-scheme: only light;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root:not([data-tema="claro"]) {
-    --marca: #82A9EE; --marca-fuerte: #A6C2F4; --marca-suave: #1A2944; --sobre-marca: #0A1830;
-    --fondo: #0D1015; --superficie: #161A21; --superficie-2: #1D222B; --borde: #29303B; --borde-fuerte: #3A4250; --borde-campo: #687182;
-    --texto: #E7EAF0; --texto-2: #AAB2BF; --texto-3: #8E97A6;
-    --positivo: #52C48D; --positivo-suave: #12291D; --negativo: #F2796D; --negativo-suave: #3A1714;
-    --aviso: #E6B54A; --aviso-suave: #332507;
-    --sombra-1: none; --sombra-2: 0 4px 14px rgba(0,0,0,.4); --sombra-3: 0 12px 40px rgba(0,0,0,.55);
-    color-scheme: dark;
-  }
-}
 :root[data-tema="oscuro"] {
-  --marca: #82A9EE; --marca-fuerte: #A6C2F4; --marca-suave: #1A2944; --sobre-marca: #0A1830;
+  --marca: #82A9EE; --marca-fuerte: #A6C2F4; --marca-suave: #1A2944; --sobre-marca: #0A1830; --sobre-negativo: #1A0605;
   --fondo: #0D1015; --superficie: #161A21; --superficie-2: #1D222B; --borde: #29303B; --borde-fuerte: #3A4250; --borde-campo: #687182;
   --texto: #E7EAF0; --texto-2: #AAB2BF; --texto-3: #8E97A6;
   --positivo: #52C48D; --positivo-suave: #12291D; --negativo: #F2796D; --negativo-suave: #3A1714;

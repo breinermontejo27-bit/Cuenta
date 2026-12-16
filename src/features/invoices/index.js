@@ -1,6 +1,6 @@
 // Módulo Facturas: lista, facturar una venta y hojas de factura y comprobante (L3220–3277).
 
-import { coleccion } from '../../core/state.js';
+import { listar } from '../../operations/consultas.js';
 import { html, montar } from '../../ui/html.js';
 import { dinero, fecha, folio } from '../../ui/format.js';
 import { abrirHoja } from '../../ui/overlays/sheet.js';
@@ -15,7 +15,7 @@ import { saldoVenta } from '../../business/payments.js';
 import { verFactura, verComprobante } from './invoice-view.js';
 
 function elegirVentaParaFacturar() {
-  const pendientes = ventasSinFactura(coleccion('ventas'));
+  const pendientes = ventasSinFactura(listar('ventas'));
   const capa = abrirHoja({
     titulo: pendientes.length ? 'Generar factura' : 'Sin ventas pendientes',
     paso: pendientes.length ? 'Elige la venta a facturar' : '',
@@ -47,11 +47,11 @@ export default {
   },
   accionPrincipal: { texto: 'Facturar venta', ejecutar: elegirVentaParaFacturar },
   encabezado: () => {
-    const f = coleccion('ventas').filter((v) => v.folio).map((v) => Number(v.folio)).filter(Number.isFinite);
+    const f = listar('ventas').filter((v) => v.folio).map((v) => Number(v.folio)).filter(Number.isFinite);
     return { subtitulo: f.length ? `Última: ${folio(Math.max(...f))}` : '' };
   },
   dibujar(contenedor, { busqueda }) {
-    const r = filtrarFacturas(coleccion('ventas'), busqueda);
+    const r = filtrarFacturas(listar('ventas'), busqueda);
     const pag = paginar(r.facturas, `facturas|${busqueda || ''}`);
     const aviso = r.sinFactura > 0 ? banner('info', `${r.sinFactura} venta(s) sin factura`, ' · toca "Facturar venta" para facturar una', 'facturar') : '';
     montar(contenedor, html`${aviso}${r.facturas.length

@@ -1,6 +1,7 @@
 // Reportes › Resumen: ganancia del período, comparación, movimiento, histórico, inventario y más vendidos.
 
-import { coleccion, obtenerAjustes, leerInterfaz, escribirInterfaz } from '../../core/state.js';
+import { obtenerAjustes, leerInterfaz, escribirInterfaz } from '../../core/state.js';
+import { listar } from '../../operations/consultas.js';
 import { hoy } from '../../core/clock.js';
 import { html, montar } from '../../ui/html.js';
 import { dinero } from '../../ui/format.js';
@@ -21,7 +22,7 @@ const MES_CORTO = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep'
  * no hay cálculos nuevos. Las cifras exactas están en el resumen de cada mes; el gráfico muestra la tendencia.
  */
 function graficoSeisMeses() {
-  const datos = { ventas: coleccion('ventas'), gastos: coleccion('gastos'), inventario: coleccion('inventario') };
+  const datos = { ventas: listar('ventas'), gastos: listar('gastos'), inventario: listar('inventario') };
   const meses = [mesDe(hoy())];
   while (meses.length < 6) meses.unshift(mesAnterior(`${meses[0]}-15`));
   const valores = meses.map((m) => resumenReportes(datos, 'mes', obtenerAjustes(), `${m}-15`).periodo.ganancia);
@@ -32,7 +33,7 @@ function graficoSeisMeses() {
 
 export function dibujarResumen(contenedor) {
   const periodo = leerInterfaz('reportes:periodo', 'mes');
-  const r = resumenReportes({ ventas: coleccion('ventas'), gastos: coleccion('gastos'), inventario: coleccion('inventario') }, periodo, obtenerAjustes(), hoy());
+  const r = resumenReportes({ ventas: listar('ventas'), gastos: listar('gastos'), inventario: listar('inventario') }, periodo, obtenerAjustes(), hoy());
   const P = r.periodo, A = r.historico;
   const cmp = r.comparacion ? (r.comparacion.sinDatos ? 'Sin datos del mes anterior para comparar'
     : `${r.comparacion.diferencia >= 0 ? '▲' : '▼'} ${dinero(Math.abs(r.comparacion.diferencia))} frente al mes anterior`) : '';

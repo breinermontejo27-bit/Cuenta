@@ -1,6 +1,7 @@
 // Inventario › Stock: resumen y detalle por producto (renderStockHtml, L749–783).
 
-import { coleccion, obtenerAjustes } from '../../core/state.js';
+import { obtenerAjustes } from '../../core/state.js';
+import { listar } from '../../operations/consultas.js';
 import { html, montar } from '../../ui/html.js';
 import { dinero } from '../../ui/format.js';
 import { estadoVacio, paginar, botonMostrarMas, conectarMostrarMas } from '../../ui/components/list.js';
@@ -8,9 +9,9 @@ import { destacada, cifras, nota, seccion, tarjetaLineas } from '../../ui/compon
 import { resumenStock } from '../../business/inventory-rules.js';
 
 export function dibujarStock(contenedor) {
-  const inv = coleccion('inventario');
+  const inv = listar('inventario');
   if (!inv.length) { montar(contenedor, estadoVacio({ icono: 'inventario', titulo: 'Aún no tienes productos', texto: 'Agrega productos en la pestaña Productos.' })); return; }
-  const r = resumenStock(inv, coleccion('pedidos'), obtenerAjustes());
+  const r = resumenStock(inv, listar('pedidos'), obtenerAjustes());
   const pag = paginar(r.detalle, 'stock');
   montar(contenedor, html`
     ${destacada({ etiqueta: 'Costo total del inventario', valor: dinero(r.valorCosto), detalle: `${r.productos} productos · ${r.unidades} unidades en stock` })}

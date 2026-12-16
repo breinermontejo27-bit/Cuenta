@@ -5,7 +5,7 @@ import { informarError } from '../../core/errors.js';
 import { html } from '../../ui/html.js';
 import { campo, filaCampos, valor } from '../../ui/components/fields.js';
 import { selectorImagen, conectarSelectorImagen } from '../../ui/components/image-picker.js';
-import { prepararImagen } from '../../services/images.js';
+import { prepararImagen } from '../../operations/documentos.js';
 import { abrirSeccion } from './section.js';
 
 export function abrirNegocio() {

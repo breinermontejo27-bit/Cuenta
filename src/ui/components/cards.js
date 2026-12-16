@@ -1,11 +1,14 @@
 // Tarjetas: líneas de detalle, cifra destacada, cuadrícula de cifras y avisos (banners).
 
 import { html, icono } from '../html.js';
-import { fecha } from '../format.js';
+import { fecha, dinero } from '../format.js';
+
+/** Etapa 5: una cifra (dinero, número o porcentaje) no se parte en dos renglones ("$" arriba y el número abajo). */
+const esCifra = (v) => typeof v === 'string' && /^[-+]?[^\d\s]{0,4}\s?-?[\d.,]+\s?%?$/.test(v.trim());
 
 /** Líneas "concepto · valor". Cada línea: [concepto, valor, clase?] (clase: 'fuerte', 'total'; valorClase en el 4.º). */
 export function lineas(filas) {
-  return html`<dl class="lineas">${filas.filter(Boolean).map(([a, b, c = '', d = '']) => html`<div class="linea ${c}"><dt>${a}</dt><dd class="${d}">${b}</dd></div>`)}</dl>`;
+  return html`<dl class="lineas">${filas.filter(Boolean).map(([a, b, c = '', d = '']) => html`<div class="linea ${c}"><dt>${a}</dt><dd class="${d}${esCifra(b) ? ' cifra-linea' : ''}">${b}</dd></div>`)}</dl>`;
 }
 
 /** Tarjeta con líneas. */
@@ -46,4 +49,18 @@ export function avisoAnulada(registro) {
   if (!registro || registro.estadoRegistro !== 'anulado') return '';
   const a = registro.anulacion || {};
   return banner('error', `Venta anulada el ${fecha(a.fecha)}`, a.motivo ? ` · ${a.motivo}` : '');
+}
+
+/** Lista de devoluciones ya hechas de una venta (para el detalle y la factura). */
+export function listaDevoluciones(v) {
+  const ds = v.devoluciones || [];
+  if (!ds.length) return '';
+  return html`<section class="seccion" data-zona="devoluciones"><h3 class="seccion-titulo">Devoluciones</h3>
+    ${ds.map((d) => tarjetaLineas([
+      [html`<span class="linea-titulo">${fecha(d.fecha)} · ${d.lineas.map((l) => `${l.cantidad} × ${l.nombre}`).join(', ')}</span><span class="linea-sub">${d.motivo}</span>`, '-' + dinero(d.valor), 'fuerte'],
+      d.aDeuda > 0 ? ['Bajó la deuda', dinero(d.aDeuda)] : null,
+      d.reembolso.efectivo > 0 ? ['Devuelto en efectivo', dinero(d.reembolso.efectivo)] : null,
+      d.reembolso.tarjeta > 0 ? ['Devuelto a tarjeta', dinero(d.reembolso.tarjeta)] : null,
+      d.reembolso.transferencia > 0 ? ['Devuelto por transferencia', dinero(d.reembolso.transferencia)] : null,
+    ]))}</section>`;
 }

@@ -1,10 +1,11 @@
 // Registrar compra desde el producto (openCompraForm, L2172–2276). Desde la actualización contable (nov-2026) la compra
 // queda registrada igual que desde Gastos: como compra de inventario, con su medio de pago, producto y cantidad.
 
-import { coleccion, obtenerAjustes } from '../../core/state.js';
+import { obtenerAjustes } from '../../core/state.js';
+import { listar } from '../../operations/consultas.js';
 import { hoy } from '../../core/clock.js';
 import { html } from '../../ui/html.js';
-import { dinero } from '../../ui/format.js';
+import { dinero, OPCIONES_MEDIO } from '../../ui/format.js';
 import { abrirHoja } from '../../ui/overlays/sheet.js';
 import { notificar } from '../../ui/notifications/toast.js';
 import { campo, filaCampos, valor, acciones } from '../../ui/components/fields.js';
@@ -14,18 +15,18 @@ import { comprarDesdeProducto } from '../../operations/purchases.js';
 import { sincronizarCompra, tieneControlStock } from '../../business/inventory-rules.js';
 
 export function abrirCompra(productoId) {
-  const p = coleccion('inventario').find((x) => x.id === productoId);
+  const p = listar('inventario').find((x) => x.id === productoId);
   if (!p) return;
   const aj = obtenerAjustes();
   const stockActual = tieneControlStock(p) ? Number(p.stock) : 0;
   const costoActual = Number(p.costo) || 0;
-  const capa = abrirHoja({
+  const capa = abrirHoja({ enviarConEnter: true,
     titulo: 'Registrar compra',
     paso: `${p.nombre} · Stock actual: ${tieneControlStock(p) ? stockActual + ' unid.' : 'sin control'}${costoActual > 0 ? ' · Costo actual: ' + dinero(costoActual) : ''}`,
     cuerpo: html`
       ${filaCampos(campo({ id: 'c_cantidad', etiqueta: 'Cantidad comprada', tipo: 'number', placeholder: 'Ej. 10' }), campo({ id: 'c_costo', etiqueta: `Costo unitario (${aj.moneda})`, tipo: 'number', dinero: true, valor: costoActual || '', placeholder: '0' }))}
       ${campo({ id: 'c_fecha', etiqueta: 'Fecha de la compra', tipo: 'date', valor: hoy() })}
-      <div class="campo"><span class="etiqueta-campo">Forma de pago</span>${segmentos('medio-compra', [['efectivo', 'Efectivo'], ['tarjeta', 'Tarjeta']], 'efectivo')}</div>
+      <div class="campo"><span class="etiqueta-campo">Forma de pago</span>${segmentos('medio-compra', OPCIONES_MEDIO, 'efectivo')}</div>
       <p class="nota" data-promedio></p>
       ${filaCampos(campo({ id: 'c_precioNuevo', etiqueta: `Nuevo precio de venta (${aj.moneda})`, tipo: 'number', dinero: true, valor: p.precio || '', placeholder: '0' }), campo({ id: 'c_margenNuevo', etiqueta: 'Ganancia (%)', tipo: 'number', dinero: true, valor: p.margen || '', placeholder: 'Ej. 40' }))}
       <p class="nota" data-ganancia></p>`,

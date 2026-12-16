@@ -1,9 +1,10 @@
 // Formulario de pedido, encargo o apartado: crear y editar (openPedidoForm, L995–1143).
 
-import { coleccion, obtenerAjustes } from '../../core/state.js';
+import { obtenerAjustes } from '../../core/state.js';
+import { listar } from '../../operations/consultas.js';
 import { hoy } from '../../core/clock.js';
 import { html, montar } from '../../ui/html.js';
-import { dinero } from '../../ui/format.js';
+import { dinero, OPCIONES_MEDIO } from '../../ui/format.js';
 import { abrirHoja } from '../../ui/overlays/sheet.js';
 import { notificar } from '../../ui/notifications/toast.js';
 import { campo, filaCampos, valor, acciones, botonTexto, mostrarError, limpiarErrores } from '../../ui/components/fields.js';
@@ -21,8 +22,8 @@ const NOTA = {
 };
 
 export function abrirFormularioPendiente(id, tipoNuevo) {
-  const r = id ? coleccion('pedidos').find((p) => p.id === id) : null;
-  const clientes = coleccion('clientes');
+  const r = id ? listar('pedidos').find((p) => p.id === id) : null;
+  const clientes = listar('clientes');
   if (!clientes.length) { notificar(MENSAJES.sinClientes, { tipo: 'error' }); return; }
   const tipo = r ? tipoDe(r) : (tipoNuevo || 'pedido');
   const esApa = tipo === 'apartado', esEnc = tipo === 'encargo';
@@ -38,7 +39,7 @@ export function abrirFormularioPendiente(id, tipoNuevo) {
       ${botonTexto('+ Agregar otro producto', 'abrir-panel')}
       <div class="tarjeta panel-agregar" data-zona="panel">
         ${campo({ id: 'pd_nombre', etiqueta: 'Producto', placeholder: 'Nombre del producto', lista: 'pdProductos' })}
-        <datalist id="pdProductos">${coleccion('inventario').map((p) => html`<option value="${p.nombre}">`)}</datalist>
+        <datalist id="pdProductos">${listar('inventario').map((p) => html`<option value="${p.nombre}">`)}</datalist>
         ${filaCampos(campo({ id: 'pd_cant', etiqueta: 'Cantidad', tipo: 'number', valor: 1 }), campo({ id: 'pd_precio', etiqueta: `Precio c/u (${aj.moneda})`, tipo: 'number', dinero: true, placeholder: '0' }))}
         ${campo({ id: 'pd_car', etiqueta: 'Características', placeholder: 'Ej. talla M, color azul, sin azúcar' })}
         ${campo({ id: 'pd_costo', etiqueta: 'Costo c/u (opcional, para la ganancia)', tipo: 'number', dinero: true, placeholder: '0' })}
@@ -48,7 +49,7 @@ export function abrirFormularioPendiente(id, tipoNuevo) {
       <div${esApa ? html` hidden` : ''}>
         ${campo({ id: 'pd_fecha', etiqueta: esEnc ? 'Llegada estimada (opcional)' : 'Fecha de entrega', tipo: 'date', valor: r ? r.fechaEntrega : hoy() })}
         ${filaCampos(campo({ id: 'pd_anticipo', etiqueta: `Anticipo (${aj.moneda})`, tipo: 'number', dinero: true, valor: r && r.anticipo ? r.anticipo : '', placeholder: '0' }), campo({ id: 'pd_fechaAnt', etiqueta: 'Fecha del anticipo', tipo: 'date', valor: r && r.fechaAnticipo ? r.fechaAnticipo : hoy() }))}
-        <div class="campo"><span class="etiqueta-campo">Forma de pago del anticipo</span>${segmentos('pd-medio', [['efectivo', 'Efectivo'], ['tarjeta', 'Tarjeta']], r && r.anticipoMetodo ? r.anticipoMetodo : 'efectivo')}</div>
+        <div class="campo"><span class="etiqueta-campo">Forma de pago del anticipo</span>${segmentos('pd-medio', OPCIONES_MEDIO, r && r.anticipoMetodo ? r.anticipoMetodo : 'efectivo')}</div>
       </div>
       ${campo({ id: 'pd_desc', etiqueta: 'Descuento (%)', tipo: 'number', dinero: true, valor: r && r.descuentoPct ? r.descuentoPct : '', placeholder: '0' })}
       <div class="totales" data-zona="resumen"></div>`,
@@ -68,12 +69,12 @@ export function abrirFormularioPendiente(id, tipoNuevo) {
   $('#pd_anticipo').addEventListener('input', pintar);
   $('#pd_desc').addEventListener('input', pintar);
   $('#pd_nombre').addEventListener('input', () => {
-    const prod = coleccion('inventario').find((x) => x.nombre.toLowerCase() === $('#pd_nombre').value.trim().toLowerCase());
+    const prod = listar('inventario').find((x) => x.nombre.toLowerCase() === $('#pd_nombre').value.trim().toLowerCase());
     if (prod && !$('#pd_precio').value) $('#pd_precio').value = prod.precio || '';
   });
   $('[data-accion="agregar-item"]').addEventListener('click', () => {
     limpiarErrores(el);
-    const res = itemDeFormulario({ nombre: valor(el, 'pd_nombre'), cantidad: valor(el, 'pd_cant'), precio: valor(el, 'pd_precio'), caracteristicas: valor(el, 'pd_car'), costo: valor(el, 'pd_costo') }, coleccion('inventario'));
+    const res = itemDeFormulario({ nombre: valor(el, 'pd_nombre'), cantidad: valor(el, 'pd_cant'), precio: valor(el, 'pd_precio'), caracteristicas: valor(el, 'pd_car'), costo: valor(el, 'pd_costo') }, listar('inventario'));
     if (!res.ok) { mostrarError(el, res.campo === 'nombre' ? 'pd_nombre' : 'pd_cant', MENSAJES[res.campo === 'nombre' ? 'nombre' : 'cantidad']); return; }
     items.push(res.item);
     ['#pd_nombre', '#pd_precio', '#pd_car', '#pd_costo'].forEach((s) => { $(s).value = ''; });

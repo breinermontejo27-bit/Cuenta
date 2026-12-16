@@ -257,6 +257,8 @@ export async function guardarCambios({ colecciones = {}, ajustes = undefined, mo
  * Antes de borrar, guarda un respaldo automático con `respaldoPrevio` (texto) si se indica.
  */
 export async function reemplazarTodo({ colecciones, ajustes, respaldoPrevio = null, motivo = '', meta = {}, negocios = null, usuarios = null }) {
+  // Etapa 6: los datos de la app anterior y los respaldos de antes no traen las colecciones nuevas; quedan vacías.
+  colecciones = Object.fromEntries(COLECCIONES.map((c) => [c, colecciones[c] || []]));
   const { errores } = revisarDatos({ colecciones, ajustes });
   if (errores.length) throw new ErrorDeAlmacenamiento('Datos con errores: ' + errores.slice(0, 5).join('; '));
   // Modelo v2: lo que llega sin negocio (respaldos antiguos, la app anterior) se sella con el negocio que queda activo:

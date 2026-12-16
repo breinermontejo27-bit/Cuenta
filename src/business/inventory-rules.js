@@ -2,7 +2,7 @@
 // (Etapa 1, Documento 2 §3: RI-01 … RI-17). Funciones puras: reciben los datos y devuelven resultados nuevos.
 
 import { num } from './numbers.js';
-import { compararTexto } from './text.js';
+import { compararTexto, contiene } from './text.js';
 
 /** RI-01 · ¿El producto controla stock? (stock vacío = sin control; ver "diferencias de borde" en la documentación). */
 export function tieneControlStock(p) {
@@ -351,9 +351,12 @@ export function fichaDeProducto(p) {
  * los anteriores, también cuando se vacían a propósito (foto, categoría, unidades, aviso…).
  * @returns {{ ok: false, campo: 'nombre' } | { ok: true, producto: Object, movimiento: Object|null }}
  */
-export function guardarProducto(anterior, f, { hoy, ahora, nuevoId }) {
+export function guardarProducto(anterior, f, { hoy, ahora, nuevoId }, inventario = []) {
   const nombre = String(f.nombre || '').trim();
   if (!nombre) return { ok: false, campo: 'nombre' };
+  // Código o referencia (Etapa 4, RF-N11): opcional y único entre los productos (sin distinguir mayúsculas).
+  const codigo = f.codigo === undefined ? undefined : limpiarCodigo(f.codigo);
+  if (codigo && productoPorCodigo(inventario, codigo, anterior ? anterior.id : null)) return { ok: false, campo: 'codigo', error: 'codigoRepetido' };
   const joyeria = datosJoyeria(f, anterior);
   if (!joyeria.ok) return joyeria;
   const producto = {
@@ -369,11 +372,13 @@ export function guardarProducto(anterior, f, { hoy, ahora, nuevoId }) {
     stockMinimo: f.stockMinimo === '' ? '' : Number(f.stockMinimo),
     sinAlerta: !!f.sinAlerta,
   };
+  if (codigo) producto.codigo = codigo;
   // Datos de joyería escritos en el formulario (los vaciados a propósito no se guardan).
   for (const [clave, dato] of Object.entries(joyeria.datos)) if (dato !== undefined) producto[clave] = dato;
   // Campos que el formulario no maneja: se copian del producto anterior al final, sin tocar los del formulario
   // (así el registro queda idéntico al de siempre cuando el producto no tiene campos adicionales).
-  if (anterior) for (const [clave, dato] of Object.entries(anterior)) if (!(clave in producto) && !(clave in joyeria.datos)) producto[clave] = dato;
+  // El código lo maneja el formulario: vaciado a propósito no se copia (si el formulario no lo envía, se conserva).
+  if (anterior) for (const [clave, dato] of Object.entries(anterior)) if (!(clave in producto) && !(clave in joyeria.datos) && !(clave === 'codigo' && codigo !== undefined)) producto[clave] = dato;
   let movimiento = null;
   if (anterior) {
     const stockOriginal = (anterior.stock !== '' && anterior.stock !== null) ? Number(anterior.stock) : null;
@@ -388,17 +393,45 @@ export function guardarProducto(anterior, f, { hoy, ahora, nuevoId }) {
   return { ok: true, producto, movimiento };
 }
 
+/** Código tal como se guarda: sin espacios a los lados ni repetidos por dentro. */
+export function limpiarCodigo(t) {
+  return String(t == null ? '' : t).trim().replace(/\s+/g, ' ');
+}
+
+/** Producto con ese código exacto (sin distinguir mayúsculas), salvo el de `exceptoId`. */
+export function productoPorCodigo(inventario, codigo, exceptoId = null) {
+  const c = limpiarCodigo(codigo).toLowerCase();
+  if (!c) return null;
+  return (inventario || []).find((p) => p.id !== exceptoId && p.codigo && String(p.codigo).toLowerCase() === c) || null;
+}
+
+/**
+ * Búsqueda de productos por nombre o por código (Etapa 4, RF-N11). Un código exacto va primero; luego los demás en
+ * el orden de la lista. `termino` se compara sin distinguir mayúsculas; vacío devuelve todos.
+ */
+export function buscarProductos(inventario, termino) {
+  const t = String(termino || '').trim().toLowerCase();
+  if (!t) return inventario.slice();
+  const coincide = inventario.filter((p) => contiene(p.nombre, t) || contiene(p.codigo, t));
+  const exacto = coincide.filter((p) => p.codigo && String(p.codigo).toLowerCase() === t);
+  return [...exacto, ...coincide.filter((p) => !exacto.includes(p))];
+}
+
 /** RI-06 · Movimiento de baja al eliminar un producto (L2161). */
 export function movimientoBaja(p, { hoy, ahora, nuevoId }) {
   return { id: nuevoId(), tipo: 'baja', ts: ahora, productoId: p.id, productoNombre: p.nombre, stockAnterior: p.stock, fecha: hoy };
 }
 
 /** Historial de compras de un producto (L1999–2002). */
-export function comprasDeProducto(p, gastos, ventas) {
-  const compras = gastos.filter((g) => g.tipo === 'compra' && g.productoId === p.id).sort((a, b) => compararTexto(b.fecha, a.fecha));
+export function comprasDeProducto(p, gastos, ventas, movimientos = []) {
+  // Etapa 6 (bloque 3): lo recibido de compras a proveedor también es compra del producto (al costo de la línea).
+  const recibidas = movimientos.filter((m) => m.tipo === 'recepcion' && m.productoId === p.id)
+    .map((m) => ({ fecha: m.fecha, cantidad: num(m.cantidad), monto: num(m.cantidad) * num(m.costoUnitario), compraId: m.compraId }));
+  const compras = gastos.filter((g) => g.tipo === 'compra' && g.productoId === p.id).concat(recibidas).sort((a, b) => compararTexto(b.fecha, a.fecha));
   const unidades = compras.reduce((s, g) => s + num(g.cantidad), 0);
   const invertido = compras.reduce((s, g) => s + num(g.monto), 0);
-  const vendidas = ventas.filter((v) => v.estadoRegistro !== 'anulado').reduce((s, v) => s + (v.items || []).filter((it) => it.productoId === p.id).reduce((a, it) => a + num(it.cantidad), 0), 0);
+  const devueltas = (v) => (v.devoluciones || []).reduce((a, d) => a + (d.lineas || []).filter((l) => l.productoId === p.id).reduce((b, l) => b + num(l.cantidad), 0), 0);
+  const vendidas = ventas.filter((v) => v.estadoRegistro !== 'anulado').reduce((s, v) => s + (v.items || []).filter((it) => it.productoId === p.id).reduce((a, it) => a + num(it.cantidad), 0) - devueltas(v), 0);
   return { compras, unidades, invertido, costoPromedio: unidades ? invertido / unidades : 0, vendidas };
 }
 
@@ -443,7 +476,9 @@ export function historialInventario(ventas, gastos, movimientos, inventario) {
     tipo: 'venta', fecha: v.fecha, ts: v.creadoTs || 0, nombre: it.nombre, cantidad: num(it.cantidad),
     cliente: v.clienteNombre, folio: v.folio || null, precio: it.precio,
   })));
-  gastos.filter((g) => g.tipo === 'compra').forEach((g) => {
+  // Etapa 6: las compras de material (con lote) tienen su propio historial en Materiales; aquí solo productos.
+  // Bloque 3: los pagos a proveedores (compraId) no son unidades; lo recibido llega como movimiento 'recepcion'.
+  gastos.filter((g) => g.tipo === 'compra' && !g.loteId && !g.compraId && !g.ordenId).forEach((g) => {
     const prod = inventario.find((p) => p.id === g.productoId);
     ev.push({ tipo: 'compra', fecha: g.fecha, ts: 0, nombre: prod ? prod.nombre : (g.descripcion || 'Producto'), cantidad: num(g.cantidad), unitario: g.cantidad ? g.monto / g.cantidad : 0, total: g.monto });
   });
@@ -457,7 +492,7 @@ export function historialInventario(ventas, gastos, movimientos, inventario) {
 /** Variación de unidades que muestra el historial para cada evento (qty, L691–698). */
 export function variacionHistorial(e) {
   if (e.tipo === 'venta') return { texto: `-${e.cantidad}`, signo: 'neg' };
-  if (e.tipo === 'devolucion' || e.tipo === 'compra') return { texto: `+${e.cantidad}`, signo: 'pos' };
+  if (e.tipo === 'devolucion' || e.tipo === 'compra' || e.tipo === 'recepcion' || e.tipo === 'fabricacion') return { texto: `+${e.cantidad}`, signo: 'pos' };
   if (e.tipo === 'ajuste') { const d = num(e.stockNuevo) - num(e.stockAnterior); return { texto: `${d > 0 ? '+' : ''}${d}`, signo: d >= 0 ? 'pos' : 'neg' }; }
   if (e.tipo === 'alta') return { texto: (e.stockNuevo !== undefined && e.stockNuevo !== '') ? `Stock ${e.stockNuevo}` : '', signo: '' };
   return { texto: '', signo: 'neg' };

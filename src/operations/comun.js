@@ -8,7 +8,8 @@ import { rolActual, sesionActual } from '../core/sesion.js';
 
 /** Si una regla devolvió { ok: false, campo }, lanza el error con el mensaje para ese campo. */
 export function exigir(resultado) {
-  if (!resultado.ok) throw new ErrorDeValidacion(MENSAJES[resultado.campo || resultado.error] || 'Revisa los datos.', resultado.campo || null);
+  // `mensaje` (opcional) elige otro texto para el mismo campo (p. ej. valorMetal: vacío o mayor que el saldo).
+  if (!resultado.ok) throw new ErrorDeValidacion(MENSAJES[resultado.mensaje || resultado.campo || resultado.error] || 'Revisa los datos.', resultado.campo || null);
   return resultado;
 }
 

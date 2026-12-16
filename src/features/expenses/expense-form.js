@@ -1,9 +1,10 @@
 // Gastos: nuevo (general o compra de inventario de un producto existente o nuevo) y edición (L2277–2582).
 
-import { coleccion, obtenerAjustes } from '../../core/state.js';
+import { obtenerAjustes } from '../../core/state.js';
+import { listar } from '../../operations/consultas.js';
 import { hoy } from '../../core/clock.js';
 import { html, montar } from '../../ui/html.js';
-import { dinero } from '../../ui/format.js';
+import { dinero, OPCIONES_MEDIO } from '../../ui/format.js';
 import { abrirHoja } from '../../ui/overlays/sheet.js';
 import { confirmar } from '../../ui/overlays/dialog.js';
 import { notificar } from '../../ui/notifications/toast.js';
@@ -13,19 +14,18 @@ import { banner } from '../../ui/components/cards.js';
 import { operar } from '../../ui/operar.js';
 import { crearGasto, editarGasto, eliminarGasto } from '../../operations/expenses.js';
 import { comprarDesdeGastos } from '../../operations/purchases.js';
-import { sincronizarCompra, tieneControlStock } from '../../business/inventory-rules.js';
-import { contiene } from '../../business/text.js';
+import { sincronizarCompra, tieneControlStock, buscarProductos } from '../../business/inventory-rules.js';
 
-const MEDIOS = [['efectivo', 'Efectivo'], ['tarjeta', 'Tarjeta']];
+const MEDIOS = OPCIONES_MEDIO;
 
 export function abrirEditarGasto(id) {
-  const g = coleccion('gastos').find((x) => x.id === id);
+  const g = listar('gastos').find((x) => x.id === id);
   if (!g) return;
   const aj = obtenerAjustes();
   const capa = abrirHoja({
     titulo: 'Editar gasto',
     cuerpo: html`
-      ${g.tipo === 'compra' ? banner('info', 'Este gasto viene de una compra de inventario.', ' Editar el monto aquí no ajusta el stock ni el costo del producto: eso se hace desde Inventario.') : ''}
+      ${g.compraId ? banner('info', 'Este gasto es un pago a un proveedor.', ' Si cambias el monto o lo eliminas, cambia lo que falta por pagar de esa compra (Más › Proveedores); el monto no puede pasar de lo que falta. El stock no cambia.') : g.ordenId ? banner('info', 'Este gasto es la mano de obra de una orden de trabajo.', ' Editar el monto aquí no cambia el costo de la pieza: la orden se ve en Más › Materiales › Taller.') : g.loteId ? banner('info', 'Este gasto viene de una compra de material.', ' Editar el monto aquí no cambia el costo del lote: el lote se ve en Más › Materiales.') : g.tipo === 'compra' ? banner('info', 'Este gasto viene de una compra de inventario.', ' Editar el monto aquí no ajusta el stock ni el costo del producto: eso se hace desde Inventario.') : ''}
       ${campo({ id: 'f_descripcion', etiqueta: 'Descripción', valor: g.descripcion, placeholder: '¿En qué se gastó?' })}
       ${filaCampos(campo({ id: 'f_monto', etiqueta: `Monto (${aj.moneda})`, tipo: 'number', dinero: true, valor: g.monto }), campo({ id: 'f_fecha', etiqueta: 'Fecha', tipo: 'date', valor: g.fecha }))}
       ${campo({ id: 'f_categoria', etiqueta: 'Categoría (opcional)', valor: g.categoria || '', placeholder: 'Ej. Renta, Insumos, Transporte' })}
@@ -98,13 +98,13 @@ export function abrirNuevoGasto() {
       const t = buscar.value.trim().toLowerCase();
       const res = $('[data-zona="resultados"]');
       if (!t) { res.hidden = true; return; }
-      const encontrados = coleccion('inventario').filter((x) => contiene(x.nombre, t)).slice(0, 8);
+      const encontrados = buscarProductos(listar('inventario'), t).slice(0, 8);
       res.hidden = false;
       montar(res, encontrados.length
         ? html`${encontrados.map((x) => html`<li><button type="button" class="fila" data-producto="${x.id}"><span class="fila-principal"><span class="fila-titulo">${x.nombre}</span></span><span class="fila-valor"><span class="monto">${dinero(x.precio)}</span></span></button></li>`)}`
         : html`<li class="nota">Sin productos con ese nombre</li>`);
       res.querySelectorAll('[data-producto]').forEach((b) => b.addEventListener('click', () => {
-        estado.producto = coleccion('inventario').find((x) => x.id === b.dataset.producto);
+        estado.producto = listar('inventario').find((x) => x.id === b.dataset.producto);
         estado.ultimo = Number(estado.producto.margen) ? 'margen' : 'precio';
         pintar();
       }));
