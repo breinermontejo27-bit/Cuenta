@@ -8,7 +8,7 @@ import { listar } from '../../operations/consultas.js';
 import { hoy } from '../../core/clock.js';
 import { informarError } from '../../core/errors.js';
 import { html, imagenSegura } from '../../ui/html.js';
-import { dinero, iniciales } from '../../ui/format.js';
+import { dinero, iniciales, tarjetaYTransferencia } from '../../ui/format.js';
 import { abrirHoja } from '../../ui/overlays/sheet.js';
 import { notificar } from '../../ui/notifications/toast.js';
 import { campo, acciones, botonTexto, valor } from '../../ui/components/fields.js';
@@ -179,8 +179,7 @@ export function documentoEstado(e, aj) {
           ${fila('Margen bruto', e.margenBruto === null ? '—' : `${e.margenBruto.toLocaleString('es', { maximumFractionDigits: 1 })} %`)}
           ${fila('Margen neto', e.margenNeto === null ? '—' : `${e.margenNeto.toLocaleString('es', { maximumFractionDigits: 1 })} %`)}
           ${fila('Dinero recibido en el mes (efectivo)', dinero(caja.efectivo))}
-          ${fila('Dinero recibido en el mes (tarjeta)', dinero(caja.tarjeta))}
-          ${caja.transferencia ? fila('Dinero recibido en el mes (transferencia)', dinero(caja.transferencia)) : ''}
+          ${fila('Dinero recibido en el mes (tarjeta o transferencia)', dinero(tarjetaYTransferencia(caja)))}
           ${fila('De lo recibido, abonos de créditos', dinero(caja.abonosCred))}
           ${fila('Salidas de dinero del mes (gastos y compras)', dinero(caja.gastosTot))}
         </tbody>

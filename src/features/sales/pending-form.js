@@ -4,7 +4,7 @@ import { obtenerAjustes } from '../../core/state.js';
 import { listar } from '../../operations/consultas.js';
 import { hoy } from '../../core/clock.js';
 import { html, montar } from '../../ui/html.js';
-import { dinero, OPCIONES_MEDIO } from '../../ui/format.js';
+import { dinero, OPCIONES_MEDIO, opcionDeMedio } from '../../ui/format.js';
 import { abrirHoja } from '../../ui/overlays/sheet.js';
 import { notificar } from '../../ui/notifications/toast.js';
 import { campo, filaCampos, valor, acciones, botonTexto, mostrarError, limpiarErrores } from '../../ui/components/fields.js';
@@ -49,7 +49,7 @@ export function abrirFormularioPendiente(id, tipoNuevo) {
       <div${esApa ? html` hidden` : ''}>
         ${campo({ id: 'pd_fecha', etiqueta: esEnc ? 'Llegada estimada (opcional)' : 'Fecha de entrega', tipo: 'date', valor: r ? r.fechaEntrega : hoy() })}
         ${filaCampos(campo({ id: 'pd_anticipo', etiqueta: `Anticipo (${aj.moneda})`, tipo: 'number', dinero: true, valor: r && r.anticipo ? r.anticipo : '', placeholder: '0' }), campo({ id: 'pd_fechaAnt', etiqueta: 'Fecha del anticipo', tipo: 'date', valor: r && r.fechaAnticipo ? r.fechaAnticipo : hoy() }))}
-        <div class="campo"><span class="etiqueta-campo">Forma de pago del anticipo</span>${segmentos('pd-medio', OPCIONES_MEDIO, r && r.anticipoMetodo ? r.anticipoMetodo : 'efectivo')}</div>
+        <div class="campo"><span class="etiqueta-campo">Forma de pago del anticipo</span>${segmentos('pd-medio', OPCIONES_MEDIO, r && r.anticipoMetodo ? opcionDeMedio(r.anticipoMetodo) : 'efectivo')}</div>
       </div>
       ${campo({ id: 'pd_desc', etiqueta: 'Descuento (%)', tipo: 'number', dinero: true, valor: r && r.descuentoPct ? r.descuentoPct : '', placeholder: '0' })}
       <div class="totales" data-zona="resumen"></div>`,

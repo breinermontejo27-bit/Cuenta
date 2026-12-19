@@ -111,7 +111,10 @@ export function faltantesPrenda({ nombre, cantidad, materiales }) {
 /**
  * RV-10, RV-11 · Pagos según el medio (calcPagos, L2836–2852).
  * Etapa 6 (D-61): 'transferencia' como medio de contado y como tercera parte del pago mixto (combinado).
- * @param {'efectivo'|'tarjeta'|'transferencia'|'credito'|'mixto'} medio
+ * Intercambio (decisión del dueño, después de la 2.1.0): el cliente paga con oro o plata, completo o en parte; se cuenta
+ * igual que el mixto (primero el metal; lo que falta en efectivo o tarjeta, o queda a crédito) y la venta guarda
+ * metodoPago 'intercambio'.
+ * @param {'efectivo'|'tarjeta'|'transferencia'|'credito'|'mixto'|'intercambio'} medio
  * @param {{ abonoInicial?, medioAbono?, efectivo?, tarjeta?, transferencia? }} montos
  * @returns {{ fiado: boolean, pagos: Array }}
  */
@@ -131,10 +134,11 @@ export function pagosVenta(medio, total, montos, { hoy, nuevoId }) {
   const tj = Math.min(num(montos.tarjeta), t - me - ef);
   const tr = Math.min(num(montos.transferencia), t - me - ef - tj);
   const pagos = [];
-  if (me > 0) pagos.push({ id: nuevoId(), fecha: hoy, monto: me, metodo: 'metal', nota: 'Mixto' });
-  if (ef > 0) pagos.push({ id: nuevoId(), fecha: hoy, monto: ef, metodo: 'efectivo', nota: 'Mixto' });
-  if (tj > 0) pagos.push({ id: nuevoId(), fecha: hoy, monto: tj, metodo: 'tarjeta', nota: 'Mixto' });
-  if (tr > 0) pagos.push({ id: nuevoId(), fecha: hoy, monto: tr, metodo: 'transferencia', nota: 'Mixto' });
+  const nota = medio === 'intercambio' ? 'Intercambio' : 'Mixto';
+  if (me > 0) pagos.push({ id: nuevoId(), fecha: hoy, monto: me, metodo: 'metal', nota });
+  if (ef > 0) pagos.push({ id: nuevoId(), fecha: hoy, monto: ef, metodo: 'efectivo', nota });
+  if (tj > 0) pagos.push({ id: nuevoId(), fecha: hoy, monto: tj, metodo: 'tarjeta', nota });
+  if (tr > 0) pagos.push({ id: nuevoId(), fecha: hoy, monto: tr, metodo: 'transferencia', nota });
   return { fiado: (t - me - ef - tj - tr) > 0, pagos };
 }
 

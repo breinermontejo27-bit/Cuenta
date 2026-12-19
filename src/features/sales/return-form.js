@@ -7,7 +7,7 @@ import { registro } from '../../operations/consultas.js';
 import { devolverVenta } from '../../operations/sales.js';
 import { cerrarTodasLasHojas } from '../../core/navigation.js';
 import { html, montar } from '../../ui/html.js';
-import { dinero, fecha } from '../../ui/format.js';
+import { dinero, fecha, tarjetaYTransferencia } from '../../ui/format.js';
 import { abrirHoja } from '../../ui/overlays/sheet.js';
 import { notificar } from '../../ui/notifications/toast.js';
 import { acciones, campo, valor } from '../../ui/components/fields.js';
@@ -46,8 +46,7 @@ export function abrirDevolucion(ventaId) {
       ['Valor de lo devuelto', dinero(total), 'fuerte'],
       aDeuda > 0 ? ['Baja la deuda', dinero(aDeuda)] : null,
       reembolso.efectivo > 0 ? ['Se devuelve en efectivo hoy', dinero(reembolso.efectivo)] : null,
-      reembolso.tarjeta > 0 ? ['Se devuelve a tarjeta hoy', dinero(reembolso.tarjeta)] : null,
-      reembolso.transferencia > 0 ? ['Se devuelve por transferencia hoy', dinero(reembolso.transferencia)] : null,
+      tarjetaYTransferencia(reembolso) > 0 ? ['Se devuelve por tarjeta o transferencia hoy', dinero(tarjetaYTransferencia(reembolso))] : null,
     ]));
   };
   el.querySelectorAll('input[id^="dv_"]').forEach((x) => x.addEventListener('input', resumen));

@@ -259,3 +259,7 @@ details.plegable > .nota { padding: 0 var(--e-4) var(--e-3); }
 /* Créditos (dic-2026): acción de abonar visible en las filas de ventas con saldo */
 .fila-sub.enlace { color: var(--marca); font-weight: var(--peso-semi); }
 .cabecera-detalle + [data-accion="abonar"] { margin: calc(var(--e-2) * -1) 0 var(--e-4); }
+
+/* Pago con oro o plata: la cuenta peso × precio por gramo, a la vista (pedido del dueño). */
+.calculo-metal { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--e-2); margin-bottom: var(--e-4); }
+.calculo-metal strong { font-size: 1.25rem; }
