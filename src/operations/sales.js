@@ -47,6 +47,8 @@ export async function registrarVenta({ clienteId, carrito, descuento, notas, med
   exigirPermiso('vender');
   if (!carrito.length) throw new ErrorDeNegocio('Agrega productos primero.');
   verificarCarrito(carrito, descuento);
+  // Intercambio: sin oro o plata no hay intercambio (material, peso y valor acordado se revisan junto a su campo).
+  if (medio === 'intercambio') verificarPagoEnMetal({ carrito, descuento, montos });
   verificarDisponible(carrito);
   const cliente = buscar('clientes', clienteId);
   // Ficha técnica: las joyas guardan en la venta una copia de sus características tal como están al vender.

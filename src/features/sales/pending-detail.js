@@ -6,7 +6,7 @@ import { listar } from '../../operations/consultas.js';
 import { pedirHoja, cerrarTodasLasHojas } from '../../core/navigation.js';
 import { hoy } from '../../core/clock.js';
 import { html, montar, imagenSegura } from '../../ui/html.js';
-import { dinero, fecha, etiquetaMedio, OPCIONES_MEDIO } from '../../ui/format.js';
+import { dinero, fecha, etiquetaMedio, OPCIONES_MEDIO, tarjetaYTransferencia } from '../../ui/format.js';
 import { abrirHoja } from '../../ui/overlays/sheet.js';
 import { notificar } from '../../ui/notifications/toast.js';
 import { campo, filaCampos, valor, acciones, botonTexto, boton } from '../../ui/components/fields.js';
@@ -140,7 +140,7 @@ export function confirmarCancelacion(p) {
     paso: p.clienteNombre,
     cuerpo: html`
       ${tarjetaLineas([[`Total del ${tipoTxt}`, dinero(vista.sumaProductos)], ['A devolver', dinero(vista.total), 'fuerte total']])}
-      ${nota(vista.total > 0 ? `Se devolverán ${dinero(vista.total)}: efectivo ${dinero(vista.porMedio.efectivo)}${vista.porMedio.tarjeta > 0 ? ' · tarjeta ' + dinero(vista.porMedio.tarjeta) : ''}${vista.porMedio.transferencia > 0 ? ' · transferencia ' + dinero(vista.porMedio.transferencia) : ''}. Se registra como devolución: sale de la caja hoy (${fecha(hoy())}) y no resta ganancia, porque el anticipo nunca contó como venta.` : 'No tiene abonos, así que no hay dinero que devolver.')}`,
+      ${nota(vista.total > 0 ? `Se devolverán ${dinero(vista.total)}: efectivo ${dinero(vista.porMedio.efectivo)}${tarjetaYTransferencia(vista.porMedio) > 0 ? ' · tarjeta o transferencia ' + dinero(tarjetaYTransferencia(vista.porMedio)) : ''}. Se registra como devolución: sale de la caja hoy (${fecha(hoy())}) y no resta ganancia, porque el anticipo nunca contó como venta.` : 'No tiene abonos, así que no hay dinero que devolver.')}`,
     pie: acciones([{ texto: 'No, volver', accion: 'no' }, { texto: vista.total > 0 ? 'Sí, cancelar y devolver' : 'Sí, cancelar', accion: 'si', tipo: 'peligro' }]),
   });
   const el = capa.elemento;

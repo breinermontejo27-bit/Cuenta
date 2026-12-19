@@ -58,7 +58,10 @@ test('folio y número de documento con 4 dígitos (RG-04)', () => {
 });
 
 test('etiquetaMedio() recibe el medio y no la venta (corrige D4-04)', () => {
-  assert.equal(etiquetaMedio('tarjeta'), 'Tarjeta');
+  // Decisión del dueño (después de la 2.1.0): tarjeta y transferencia son una sola forma de pago.
+  assert.equal(etiquetaMedio('tarjeta'), 'Tarjeta / Transferencia');
+  assert.equal(etiquetaMedio('transferencia'), 'Tarjeta / Transferencia');
+  assert.equal(etiquetaMedio('intercambio'), 'Intercambio (oro o plata)');
   assert.equal(etiquetaMedio('credito'), 'A crédito');
   assert.equal(etiquetaMedio('otro'), '');
   assert.equal(etiquetaMedio(undefined), '');
