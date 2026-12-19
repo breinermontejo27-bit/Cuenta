@@ -56,7 +56,7 @@ export function pintarPago(zona, est) {
       contenido = html`
         ${nota('El cliente entrega oro o plata como pago, completo o en parte.')}
         ${camposMetal('vm', materiales, m.metal)}
-        <p class="nota">Falta por pagar: <strong data-falta></strong></p>
+        <div class="totales" data-cuenta-intercambio></div>
         <div class="campo"><span class="etiqueta-campo">¿Cómo paga lo que falta?</span>${segmentos('resto-medio', OPCIONES_RESTO, m.restoMedio || 'efectivo')}</div>
         ${nota('El metal entra como un lote nuevo de materiales; no entra a la caja. Si la venta se anula o se devuelve, esa parte se le devuelve en efectivo.')}
         <p class="nota" data-linea-credito>Queda a crédito: <strong data-resto></strong></p>`;
@@ -92,8 +92,16 @@ export function leerMontosPago(e, est) {
 export function actualizarResto(zona, est) {
   const t = totalesVenta(est.carrito, est.descuento, obtenerAjustes().impuesto).total;
   const pago = pagoAGuardar(est);
-  const falta = zona.querySelector('[data-falta]');
-  if (falta) falta.textContent = dinero(Math.max(0, t - valorMetalEscrito(pago.montos, t)));
+  // Intercambio (pedido del dueño): total de la venta − valor del oro o la plata = lo que falta por pagar.
+  const cuenta = zona.querySelector('[data-cuenta-intercambio]');
+  if (cuenta) {
+    const oro = Number(est.montos.metal && est.montos.metal.valor) || 0;
+    montar(cuenta, html`${lineas([
+      ['Total de la venta', dinero(t)],
+      ['Menos el oro o la plata', '−' + dinero(oro)],
+      oro > t ? ['El oro o la plata vale más que la venta', dinero(oro - t), '', 'neg'] : ['Falta por pagar', dinero(Math.max(0, t - oro)), 'fuerte total'],
+    ])}${oro > t ? nota('No se puede recibir más de lo que vale la venta: baja el peso o el precio por gramo, o agrega otro producto.') : ''}`);
+  }
   const linea = zona.querySelector('[data-linea-credito]');
   if (linea) linea.hidden = (est.montos.restoMedio || 'efectivo') !== 'credito';
   const el = zona.querySelector('[data-resto]');

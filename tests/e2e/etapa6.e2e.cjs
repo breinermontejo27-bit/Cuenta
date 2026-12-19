@@ -355,16 +355,22 @@ const DATOS = {
     afirmar((await errorEn('vm_pesoNeto')).includes('peso neto'), 'sin error de peso: ' + await errorEn('vm_pesoNeto'));
     await p.fill(`${ULT} #vm_pesoNeto`, '0.25'); await p.fill(`${ULT} #vm_quilates`, '18');
     afirmar(await p.inputValue(`${ULT} #vm_ley`) === '750', 'ley ' + await p.inputValue(`${ULT} #vm_ley`));
-    // Fino redondeado a miligramos (0,188 g) × 320.000 = 60.160 (valor calculado); el acordado se escribe a mano: 60.000.
-    afirmar(await p.inputValue(`${ULT} #vm_valorMetal`) === '60160', 'valor ' + await p.inputValue(`${ULT} #vm_valorMetal`));
+    // Pedido del dueño: precio por gramo de lo que entrega (referencia 320.000 por gramo fino × 750/1000 = 240.000) y
+    // la cuenta a la vista: 0,25 g × 240.000 = 60.000, que se resta del total (90.000) → falta 30.000.
+    afirmar(await p.inputValue(`${ULT} #vm_precioGramo`) === '240000', 'precio por gramo ' + await p.inputValue(`${ULT} #vm_precioGramo`));
+    afirmar(await p.inputValue(`${ULT} #vm_valorMetal`) === '60000' && await p.$eval(`${ULT} #vm_valorMetal`, (i) => i.readOnly), 'valor ' + await p.inputValue(`${ULT} #vm_valorMetal`));
+    const cuenta = await p.textContent(`${ULT} [data-metal-cuenta]`);
+    afirmar(cuenta.includes('0,25 g × $ 240.000,00 por gramo') && cuenta.includes('= $ 60.000,00'), cuenta);
     const calc = await p.textContent(`${ULT} [data-metal-calculo]`);
-    afirmar(calc.includes('0,188 g') && calc.includes('320.000,00') && calc.includes('60.160,00'), calc);
-    await p.fill(`${ULT} #vm_valorMetal`, '100000');
+    afirmar(calc.includes('0,188 g') && calc.includes('320.000,00'), calc);
+    // Más que la venta: la cuenta lo avisa y no se guarda.
+    await p.fill(`${ULT} #vm_precioGramo`, '400000');
+    afirmar((await p.textContent(`${ULT} [data-cuenta-intercambio]`)).includes('vale más que la venta'), await p.textContent(`${ULT} [data-cuenta-intercambio]`));
     await p.click(`${ULT} [data-accion="guardar"]`); await p.waitForTimeout(200);
     afirmar((await errorEn('vm_valorMetal')).includes('no puede pasar'), 'sin error de valor: ' + await errorEn('vm_valorMetal'));
-    await p.fill(`${ULT} #vm_valorMetal`, '60000'); await p.fill(`${ULT} #vm_descripcion`, 'Anillo roto');
-    await p.dispatchEvent(`${ULT} #vm_valorMetal`, 'input');
-    afirmar((await p.textContent(`${ULT} [data-falta]`)).includes('30.000,00'), 'falta ' + await p.textContent(`${ULT} [data-falta]`));
+    await p.fill(`${ULT} #vm_precioGramo`, '240000'); await p.fill(`${ULT} #vm_descripcion`, 'Anillo roto');
+    const resta = await p.textContent(`${ULT} [data-cuenta-intercambio]`);
+    afirmar(/Total de la venta\s*\$ 90\.000,00/.test(resta) && /Menos el oro o la plata\s*−\$ 60\.000,00/.test(resta) && /Falta por pagar\s*\$ 30\.000,00/.test(resta), resta);
     afirmar(await p.isHidden(`${ULT} [data-linea-credito]`), 'muestra crédito con el resto en efectivo');
     await p.click(`${ULT} [data-accion="guardar"]`); await p.waitForSelector(`${ULT} [data-accion="confirmar"]`);
     const resumen = await p.textContent(`${ULT} .hoja`);
@@ -391,10 +397,9 @@ const DATOS = {
     await p.click(`${ULT} [data-grupo="medio"] [data-valor="metal"]`);
     afirmar(await p.isHidden(`${ULT} #ab_monto`) && await p.isVisible(`${ULT} #abm_pesoNeto`), 'no cambió a los campos del metal');
     await p.fill(`${ULT} #abm_pesoNeto`, '0.5'); await p.fill(`${ULT} #abm_quilates`, '18');
-    await p.fill(`${ULT} #abm_valorMetal`, '95000');
+    // 0,5 g × 240.000 = 120.000: más que el saldo (90.000).
     await p.click(`${ULT} [data-accion="guardar"]`); await p.waitForTimeout(250);
     afirmar((await errorEn('abm_valorMetal')).includes('no puede pasar'), 'sin error de saldo: ' + await errorEn('abm_valorMetal'));
-    await p.fill(`${ULT} #abm_valorMetal`, '');
     await p.fill(`${ULT} #abm_pesoNeto`, '0.1');
     afirmar(await p.inputValue(`${ULT} #abm_valorMetal`) === '24000', 'valor ' + await p.inputValue(`${ULT} #abm_valorMetal`));
     await p.fill(`${ULT} #ab_nota`, 'Cadena');
@@ -441,7 +446,7 @@ const DATOS = {
     await p.click(`${ULT} [data-grupo="medio"] [data-valor="intercambio"]`);
     await p.waitForSelector(`${ULT} #vm_pesoNeto`);
     await p.fill(`${ULT} #vm_pesoNeto`, '0.1'); await p.fill(`${ULT} #vm_quilates`, '18');
-    await p.fill(`${ULT} #vm_valorMetal`, '20000'); await p.dispatchEvent(`${ULT} #vm_valorMetal`, 'input');
+    await p.fill(`${ULT} #vm_precioGramo`, '200000'); // 0,1 g × 200.000 = 20.000
     await p.click(`${ULT} [data-grupo="resto-medio"] [data-valor="credito"]`);
     afirmar(await p.isVisible(`${ULT} [data-linea-credito]`) && (await p.textContent(`${ULT} [data-resto]`)).includes('70.000,00'), 'crédito ' + await p.textContent(`${ULT} [data-resto]`));
     await p.click(`${ULT} [data-accion="guardar"]`); await p.waitForSelector(`${ULT} [data-accion="confirmar"]`);
