@@ -37,3 +37,14 @@ pago con metal. El intercambio se guarda con `metodoPago: 'intercambio'`.
 - `1-formas-de-pago.png`: los botones y el intercambio.
 - `2-intercambio-resto-credito.png`: falta por pagar y cómo se paga.
 - `3-confirmar-intercambio.png`: confirmación con oro y saldo a crédito.
+
+## Pruebas
+- Unitarias: 226/226.
+- Navegador: las 21 suites en verde.
+- `etapa6` 34/34:
+  - T1–T5: una sola opción, registros anteriores por transferencia sumados, devoluciones, caja y flujo;
+  - M1: intercambio con el resto en efectivo;
+  - M5: intercambio con el resto a crédito, metal mayor que el total rechazado e intercambio sin metal rechazado.
+- Prueba de las pruebas: se rompió el reparto de «lo que falta» y M5 lo detectó; luego se restauró.
+- Actualización real desde la 2.1.0 instalada, con datos que incluyen un gasto por transferencia: datos idénticos,
+  base IndexedDB en 4, historial íntegro y 0 errores.
