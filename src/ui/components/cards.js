@@ -1,7 +1,7 @@
 // Tarjetas: líneas de detalle, cifra destacada, cuadrícula de cifras y avisos (banners).
 
 import { html, icono } from '../html.js';
-import { fecha, dinero } from '../format.js';
+import { fecha, dinero, tarjetaYTransferencia } from '../format.js';
 
 /** Etapa 5: una cifra (dinero, número o porcentaje) no se parte en dos renglones ("$" arriba y el número abajo). */
 const esCifra = (v) => typeof v === 'string' && /^[-+]?[^\d\s]{0,4}\s?-?[\d.,]+\s?%?$/.test(v.trim());
@@ -60,7 +60,6 @@ export function listaDevoluciones(v) {
       [html`<span class="linea-titulo">${fecha(d.fecha)} · ${d.lineas.map((l) => `${l.cantidad} × ${l.nombre}`).join(', ')}</span><span class="linea-sub">${d.motivo}</span>`, '-' + dinero(d.valor), 'fuerte'],
       d.aDeuda > 0 ? ['Bajó la deuda', dinero(d.aDeuda)] : null,
       d.reembolso.efectivo > 0 ? ['Devuelto en efectivo', dinero(d.reembolso.efectivo)] : null,
-      d.reembolso.tarjeta > 0 ? ['Devuelto a tarjeta', dinero(d.reembolso.tarjeta)] : null,
-      d.reembolso.transferencia > 0 ? ['Devuelto por transferencia', dinero(d.reembolso.transferencia)] : null,
+      tarjetaYTransferencia(d.reembolso) > 0 ? ['Devuelto por tarjeta o transferencia', dinero(tarjetaYTransferencia(d.reembolso))] : null,
     ]))}</section>`;
 }

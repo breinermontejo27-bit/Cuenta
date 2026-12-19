@@ -7,17 +7,37 @@ import { html, montar } from '../../ui/html.js';
 import { dinero, fecha, MEDIOS, OPCIONES_MEDIO } from '../../ui/format.js';
 import { abrirHoja } from '../../ui/overlays/sheet.js';
 import { notificar } from '../../ui/notifications/toast.js';
-import { campo, filaCampos, acciones, interruptor } from '../../ui/components/fields.js';
+import { campo, filaCampos, acciones } from '../../ui/components/fields.js';
 import { camposMetal, conectarMetal } from '../../ui/components/metal-payment.js';
 import { listar } from '../../operations/consultas.js';
 import { segmentos, conectarSegmentos } from '../../ui/components/segmented.js';
 import { lineas, seccion, nota } from '../../ui/components/cards.js';
 import { operar } from '../../ui/operar.js';
 import { generarFactura } from '../../operations/invoices.js';
-import { pagosVenta, saldoACredito, totalesVenta } from '../../business/sales-rules.js';
+import { pagosVenta, saldoACredito, totalesVenta, valorMetalEscrito } from '../../business/sales-rules.js';
 import { valorDeMetal, leyDeQuilates } from '../../business/materials-rules.js';
 
-/** Pinta los campos según el medio (crédito: abono inicial; mixto: oro o plata + efectivo + tarjeta + transferencia). */
+/** Cómo paga el cliente lo que falta en un intercambio (lo que no cubre el oro o la plata). */
+const OPCIONES_RESTO = [['efectivo', 'Efectivo'], ['tarjeta', 'Tarjeta / Transferencia'], ['credito', 'Queda a crédito']];
+
+/**
+ * Pago que se guarda según lo elegido en la pantalla. Intercambio: primero el oro o la plata por su valor acordado; lo
+ * que falta se paga en efectivo o tarjeta, o queda a crédito. Mixto: efectivo y tarjeta (sin metal: ahora es
+ * «Intercambio»). Así cada forma de pago solo usa sus propios montos aunque antes se haya escrito en otra.
+ */
+export function pagoAGuardar(est) {
+  const m = est.montos;
+  if (est.medio === 'intercambio') {
+    const total = totalesVenta(est.carrito, est.descuento, obtenerAjustes().impuesto).total;
+    const falta = Math.max(0, total - valorMetalEscrito(m, total));
+    const resto = m.restoMedio || 'efectivo';
+    return { medio: 'intercambio', montos: { metal: m.metal || null, efectivo: resto === 'efectivo' ? falta : 0, tarjeta: resto === 'tarjeta' ? falta : 0 } };
+  }
+  if (est.medio === 'mixto') return { medio: 'mixto', montos: { metal: null, efectivo: m.efectivo, tarjeta: m.tarjeta } };
+  return { medio: est.medio, montos: m };
+}
+
+/** Pinta los campos según el medio (crédito: abono inicial; intercambio: oro o plata y lo que falta; mixto: efectivo + tarjeta). */
 export function pintarPago(zona, est) {
   const aj = obtenerAjustes();
   const m = est.montos;
@@ -27,21 +47,29 @@ export function pintarPago(zona, est) {
       ${campo({ id: 'f_abonoIni', etiqueta: `Abono inicial (${aj.moneda}) · opcional`, tipo: 'number', dinero: true, valor: m.abonoInicial || '', placeholder: '0' })}
       <div class="campo"><span class="etiqueta-campo">Medio del abono inicial</span>${segmentos('medio-abono', OPCIONES_MEDIO, m.medioAbono)}</div>
       <p class="nota">Saldo a crédito: <strong data-resto></strong></p>`;
-  } else if (est.medio === 'mixto') {
-    // Bloque 2b: parte del pago con oro o plata (si hay materiales creados). Se cuenta primero, por su valor acordado.
+  } else if (est.medio === 'intercambio') {
     const materiales = listar('materiales').filter((x) => x.activo !== false);
+    if (!materiales.length) {
+      contenido = nota('Para recibir oro o plata como pago, primero crea el material (por ejemplo «Oro 18 k» o «Plata 925») en Más › Materiales, con su precio de referencia.');
+    } else {
+      if (!m.metal) m.metal = { valor: '' };
+      contenido = html`
+        ${nota('El cliente entrega oro o plata como pago, completo o en parte.')}
+        ${camposMetal('vm', materiales, m.metal)}
+        <div class="totales" data-cuenta-intercambio></div>
+        <div class="campo"><span class="etiqueta-campo">¿Cómo paga lo que falta?</span>${segmentos('resto-medio', OPCIONES_RESTO, m.restoMedio || 'efectivo')}</div>
+        ${nota('El metal entra como un lote nuevo de materiales; no entra a la caja. Si la venta se anula o se devuelve, esa parte se le devuelve en efectivo.')}
+        <p class="nota" data-linea-credito>Queda a crédito: <strong data-resto></strong></p>`;
+    }
+  } else if (est.medio === 'mixto') {
     contenido = html`
-      ${materiales.length ? html`${interruptor('f_conMetal', 'El cliente entrega oro o plata', !!m.metal)}
-        ${m.metal ? html`${camposMetal('vm', materiales, m.metal)}${nota('El metal entra como un lote nuevo de materiales; no entra a la caja. Si la venta se anula o se devuelve, esa parte se le devuelve en efectivo.')}` : ''}` : ''}
-      ${filaCampos(campo({ id: 'f_efectivo', etiqueta: `Efectivo (${aj.moneda})`, tipo: 'number', dinero: true, valor: m.efectivo || '', placeholder: '0' }), campo({ id: 'f_tarjeta', etiqueta: `Tarjeta (${aj.moneda})`, tipo: 'number', dinero: true, valor: m.tarjeta || '', placeholder: '0' }))}
-      ${campo({ id: 'f_transferencia', etiqueta: `Transferencia (${aj.moneda})`, tipo: 'number', dinero: true, valor: m.transferencia || '', placeholder: '0' })}
+      ${filaCampos(campo({ id: 'f_efectivo', etiqueta: `Efectivo (${aj.moneda})`, tipo: 'number', dinero: true, valor: m.efectivo || '', placeholder: '0' }), campo({ id: 'f_tarjeta', etiqueta: `Tarjeta / Transferencia (${aj.moneda})`, tipo: 'number', dinero: true, valor: m.tarjeta || '', placeholder: '0' }))}
       <p class="nota">Lo que quede se registra como saldo a crédito: <strong data-resto></strong></p>`;
   }
   montar(zona, html`${contenido}`);
   conectarSegmentos(zona, 'medio-abono', (v) => { m.medioAbono = v; });
-  const con = zona.querySelector('#f_conMetal');
-  if (con) {
-    con.addEventListener('change', () => { m.metal = con.checked ? { valor: '' } : null; pintarPago(zona, est); });
+  conectarSegmentos(zona, 'resto-medio', (v) => { m.restoMedio = v; actualizarResto(zona, est); });
+  if (zona.querySelector('[data-pago-metal="vm"]')) {
     const materiales = listar('materiales');
     conectarMetal(zona, 'vm', {
       leyDeQuilates,
@@ -58,27 +86,40 @@ export function leerMontosPago(e, est) {
   if (e.target.id === 'f_abonoIni') m.abonoInicial = Number(e.target.value) || 0;
   if (e.target.id === 'f_efectivo') m.efectivo = Number(e.target.value) || 0;
   if (e.target.id === 'f_tarjeta') m.tarjeta = Number(e.target.value) || 0;
-  if (e.target.id === 'f_transferencia') m.transferencia = Number(e.target.value) || 0;
 }
 
-/** Actualiza el saldo a crédito que se muestra (updateRest, L2782–2789). */
+/** Actualiza lo que falta y el saldo a crédito que se muestran (updateRest, L2782–2789). */
 export function actualizarResto(zona, est) {
-  const el = zona.querySelector('[data-resto]');
-  if (!el) return;
   const t = totalesVenta(est.carrito, est.descuento, obtenerAjustes().impuesto).total;
-  el.textContent = dinero(saldoACredito(est.medio, t, est.montos));
+  const pago = pagoAGuardar(est);
+  // Intercambio (pedido del dueño): total de la venta − valor del oro o la plata = lo que falta por pagar.
+  const cuenta = zona.querySelector('[data-cuenta-intercambio]');
+  if (cuenta) {
+    const oro = Number(est.montos.metal && est.montos.metal.valor) || 0;
+    montar(cuenta, html`${lineas([
+      ['Total de la venta', dinero(t)],
+      ['Menos el oro o la plata', '−' + dinero(oro)],
+      oro > t ? ['El oro o la plata vale más que la venta', dinero(oro - t), '', 'neg'] : ['Falta por pagar', dinero(Math.max(0, t - oro)), 'fuerte total'],
+    ])}${oro > t ? nota('No se puede recibir más de lo que vale la venta: baja el peso o el precio por gramo, o agrega otro producto.') : ''}`);
+  }
+  const linea = zona.querySelector('[data-linea-credito]');
+  if (linea) linea.hidden = (est.montos.restoMedio || 'efectivo') !== 'credito';
+  const el = zona.querySelector('[data-resto]');
+  if (el) el.textContent = dinero(saldoACredito(pago.medio, t, pago.montos));
 }
 
 /** Pantalla de confirmación antes de cobrar (openConfirmarVenta, L2791–2834). Llama a `alConfirmar` al aceptar. */
 export function confirmarCobro(est, alConfirmar) {
   const aj = obtenerAjustes();
   const t = totalesVenta(est.carrito, est.descuento, aj.impuesto);
-  const pg = pagosVenta(est.medio, t.total, est.montos, { hoy: hoy(), nuevoId: () => '' });
+  const pago = pagoAGuardar(est);
+  const pg = pagosVenta(pago.medio, t.total, pago.montos, { hoy: hoy(), nuevoId: () => '' });
   const pagado = pg.pagos.reduce((s, a) => s + (Number(a.monto) || 0), 0);
   let pagoTxt;
   if (est.medio === 'credito') pagoTxt = `A crédito · abono inicial ${dinero(pagado)} · saldo ${dinero(t.total - pagado)}`;
-  else if (est.medio === 'mixto') pagoTxt = pg.pagos.map((a) => `${MEDIOS[a.metodo] || 'Efectivo'} ${dinero(a.monto)}`).join(' · ');
-  else pagoTxt = `${MEDIOS[est.medio] || est.medio} · pagado completo`;
+  else if (est.medio === 'mixto' || est.medio === 'intercambio') {
+    pagoTxt = [...pg.pagos.map((a) => `${MEDIOS[a.metodo] || 'Efectivo'} ${dinero(a.monto)}`), t.total - pagado > 0.005 ? `a crédito ${dinero(t.total - pagado)}` : ''].filter(Boolean).join(' · ');
+  } else pagoTxt = `${MEDIOS[est.medio] || est.medio} · pagado completo`;
   const capa = abrirHoja({
     titulo: 'Confirmar venta',
     paso: 'Revisa antes de cobrar',

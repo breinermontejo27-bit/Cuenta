@@ -4,7 +4,7 @@ import { obtenerAjustes } from '../../core/state.js';
 import { listar } from '../../operations/consultas.js';
 import { hoy } from '../../core/clock.js';
 import { html, montar } from '../../ui/html.js';
-import { dinero, OPCIONES_MEDIO } from '../../ui/format.js';
+import { dinero, OPCIONES_MEDIO, opcionDeMedio } from '../../ui/format.js';
 import { abrirHoja } from '../../ui/overlays/sheet.js';
 import { confirmar } from '../../ui/overlays/dialog.js';
 import { notificar } from '../../ui/notifications/toast.js';
@@ -29,7 +29,7 @@ export function abrirEditarGasto(id) {
       ${campo({ id: 'f_descripcion', etiqueta: 'Descripción', valor: g.descripcion, placeholder: '¿En qué se gastó?' })}
       ${filaCampos(campo({ id: 'f_monto', etiqueta: `Monto (${aj.moneda})`, tipo: 'number', dinero: true, valor: g.monto }), campo({ id: 'f_fecha', etiqueta: 'Fecha', tipo: 'date', valor: g.fecha }))}
       ${campo({ id: 'f_categoria', etiqueta: 'Categoría (opcional)', valor: g.categoria || '', placeholder: 'Ej. Renta, Insumos, Transporte' })}
-      <div class="campo"><span class="etiqueta-campo">¿Con qué lo pagaste?</span>${segmentos('medio', MEDIOS, g.metodo || 'efectivo')}</div>
+      <div class="campo"><span class="etiqueta-campo">¿Con qué lo pagaste?</span>${segmentos('medio', MEDIOS, opcionDeMedio(g.metodo) || 'efectivo')}</div>
       ${botonTexto('Eliminar gasto', 'eliminar', true)}`,
     pie: acciones([{ texto: 'Cancelar', accion: 'cancelar' }, { texto: 'Guardar', accion: 'guardar', tipo: 'primario' }]),
   });

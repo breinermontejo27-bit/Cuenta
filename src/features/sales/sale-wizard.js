@@ -20,7 +20,7 @@ import { crearPendienteDesdeAsistente } from '../../operations/orders.js';
 import { totalesVenta, descuentoPorcentaje, descuentoDesdeTotal, costoCarrito, gananciaVenta, margenSobreCosto } from '../../business/sales-rules.js';
 import { disponible, mensajeSinStock, buscarProductos } from '../../business/inventory-rules.js';
 import { abrirServicioLibre, abrirPrendaAMedida } from './sale-items.js';
-import { pintarPago, leerMontosPago, actualizarResto, confirmarCobro, mostrarVentaRegistrada } from './sale-payment.js';
+import { pintarPago, leerMontosPago, actualizarResto, confirmarCobro, mostrarVentaRegistrada, pagoAGuardar } from './sale-payment.js';
 import { contiene } from '../../business/text.js';
 
 const TEXTO_GUARDAR = { venta: 'Registrar venta', pedido: 'Agendar pedido', encargo: 'Registrar encargo', apartado: 'Crear apartado' };
@@ -78,7 +78,7 @@ export function abrirAsistente() {
       <div class="campo"><span class="etiqueta-campo">¿Qué estás registrando?</span>${segmentos('tipo-op', [['venta', 'Venta'], ['pedido', 'Pedido'], ['encargo', 'Encargo'], ['apartado', 'Apartado']], est.tipoOp)}</div>
       <div data-zona="op"></div>
       <div data-zona="pago-bloque">
-        <div class="campo"><span class="etiqueta-campo">Forma de pago</span>${segmentos('medio', [...OPCIONES_MEDIO, ['credito', 'A crédito'], ['mixto', 'Mixto']], est.medio)}</div>
+        <div class="campo"><span class="etiqueta-campo">Forma de pago</span>${segmentos('medio', [...OPCIONES_MEDIO, ['intercambio', 'Intercambio'], ['credito', 'A crédito'], ['mixto', 'Mixto']], est.medio)}</div>
         <div data-zona="pago"></div>
       </div>
       <div class="totales" data-zona="totales"></div>
@@ -202,13 +202,14 @@ export function abrirAsistente() {
     }
     if (!est.carrito.length) return;
     try { verificarDisponible(est.carrito); } catch (e) { informarError(e, 'venta'); return; }
-    // Bloque 2b: el oro o plata se revisa antes de confirmar, para mostrar el error junto a su campo.
-    if (est.medio === 'mixto' && est.montos.metal) {
-      const v = await operar(el, boton, () => verificarPagoEnMetal({ carrito: est.carrito, descuento: est.descuento, montos: est.montos }));
+    // Intercambio: el oro o plata se revisa antes de confirmar, para mostrar el error junto a su campo.
+    const pago = pagoAGuardar(est);
+    if (pago.montos.metal) {
+      const v = await operar(el, boton, () => verificarPagoEnMetal({ carrito: est.carrito, descuento: est.descuento, montos: pago.montos }));
       if (!v.ok) return;
     }
     confirmarCobro(est, async (capaConfirmar, boton2) => {
-      const r = await operar(capaConfirmar.elemento, boton2, () => registrarVenta({ clienteId: est.cliente.id, carrito: est.carrito, descuento: est.descuento, notas: est.notas, medio: est.medio, montos: est.montos }));
+      const r = await operar(capaConfirmar.elemento, boton2, () => registrarVenta({ clienteId: est.cliente.id, carrito: est.carrito, descuento: est.descuento, notas: est.notas, medio: pago.medio, montos: pago.montos }));
       if (r.ok) { await cerrarTodasLasHojas(); mostrarVentaRegistrada(r.valor); }
     });
   }

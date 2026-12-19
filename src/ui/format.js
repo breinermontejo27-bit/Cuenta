@@ -36,13 +36,25 @@ export function iniciales(nombre) {
 }
 
 /** Nombres de los medios de pago (RV-14). */
-export const MEDIOS = Object.freeze({ efectivo: 'Efectivo', tarjeta: 'Tarjeta', transferencia: 'Transferencia', metal: 'Oro o plata', credito: 'A crédito', mixto: 'Mixto' });
+// Decisión del dueño (después de la 2.1.0): tarjeta y transferencia son una sola forma de pago, «Tarjeta / Transferencia».
+// Los registros guardados como 'transferencia' no cambian; se muestran con el mismo nombre y en la misma línea.
+export const MEDIOS = Object.freeze({ efectivo: 'Efectivo', tarjeta: 'Tarjeta / Transferencia', transferencia: 'Tarjeta / Transferencia', metal: 'Oro o plata', intercambio: 'Intercambio (oro o plata)', credito: 'A crédito', mixto: 'Mixto' });
 
 /** Opción del pago con oro o plata (bloque 2b): solo en el pago mixto de una venta y en abonos a créditos. */
-export const OPCION_METAL = Object.freeze(['metal', 'Oro o plata']);
+export const OPCION_METAL = Object.freeze(['metal', 'Intercambio (oro o plata)']);
 
-/** Opciones de los selectores de medio de pago (Etapa 6, D-61: con Transferencia). */
-export const OPCIONES_MEDIO = Object.freeze([['efectivo', 'Efectivo'], ['tarjeta', 'Tarjeta'], ['transferencia', 'Transferencia']]);
+/** Opciones de los selectores de medio de pago: efectivo y «Tarjeta / Transferencia» (una sola, decisión del dueño). */
+export const OPCIONES_MEDIO = Object.freeze([['efectivo', 'Efectivo'], ['tarjeta', 'Tarjeta / Transferencia']]);
+
+/** Opción que se marca al editar un registro: lo guardado como 'transferencia' aparece en «Tarjeta / Transferencia». */
+export function opcionDeMedio(metodo) {
+  return metodo === 'transferencia' ? 'tarjeta' : metodo;
+}
+
+/** Dinero que entra al banco: tarjeta más transferencia (registros anteriores), para mostrarlo en una sola línea. */
+export function tarjetaYTransferencia(r) {
+  return (Number(r && r.tarjeta) || 0) + (Number(r && r.transferencia) || 0);
+}
 
 /** Nombre de un medio de pago; vacío si no se conoce. Recibe el medio (texto), no la venta (corrige D4-04). */
 export function etiquetaMedio(medio) {

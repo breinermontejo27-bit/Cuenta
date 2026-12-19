@@ -7,7 +7,7 @@ import { medioDeDinero, esPagoEnMetal } from '../../business/medios.js';
 import { listar } from '../../operations/consultas.js';
 import { hoy } from '../../core/clock.js';
 import { html } from '../../ui/html.js';
-import { dinero, fecha, folio, etiquetaMedio, OPCIONES_MEDIO, OPCION_METAL } from '../../ui/format.js';
+import { dinero, fecha, folio, etiquetaMedio, OPCIONES_MEDIO, OPCION_METAL, opcionDeMedio } from '../../ui/format.js';
 import { abrirHoja } from '../../ui/overlays/sheet.js';
 import { confirmar } from '../../ui/overlays/dialog.js';
 import { notificar } from '../../ui/notifications/toast.js';
@@ -105,7 +105,7 @@ export function abrirCorreccion(ventaId, abonoId, alVolver) {
         campo({ id: 'ca_monto', etiqueta: 'Monto correcto', tipo: 'number', dinero: true, valor: a.monto, ayuda: `Hasta ${dinero(maximo)}.` }),
         campo({ id: 'ca_fecha', etiqueta: 'Fecha', tipo: 'date', valor: a.fecha }))}
       ${campo({ id: 'ca_nota', etiqueta: 'Nota (opcional)', valor: a.nota || '', placeholder: 'Ej. Nequi, transferencia, número de recibo' })}
-      <div class="campo"><span class="etiqueta-campo">Medio de pago</span>${segmentos('medio-ca', OPCIONES_MEDIO, medioDeDinero(a.metodo))}</div>
+      <div class="campo"><span class="etiqueta-campo">Medio de pago</span>${segmentos('medio-ca', OPCIONES_MEDIO, opcionDeMedio(medioDeDinero(a.metodo)))}</div>
       ${nota('Al guardar, el saldo de la venta y la caja del día del abono se recalculan con el monto correcto.')}
       ${botonTexto('Eliminar este abono', 'eliminar', true)}`,
     pie: acciones([{ texto: 'Volver', accion: 'volver' }, { texto: 'Guardar corrección', accion: 'guardar', tipo: 'primario' }]),
