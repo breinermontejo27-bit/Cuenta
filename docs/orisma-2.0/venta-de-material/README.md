@@ -116,3 +116,16 @@ gramo a «Fundidora Andes», que paga $ 200.000 ahora y el resto después.
   - se quitó la devolución de gramos al anular, y V6–V9 fallaron;
   - se permitió otra forma de pago, y V4 falló;
   - se mezcló lo que deben los proveedores con los créditos de clientes, y V4b falló.
+- Las 22 suites de navegador en verde. `modelo-v2` compara las cifras antes y después de la migración: ahora omite
+  la clave nueva `porProveedores` cuando vale 0, como ya hacía con `transferencia` y `metal`.
+- Actualización real desde la 2.1.1 instalada, en la misma dirección y con el service worker. Los datos incluían una
+  venta, un lote con merma, gastos en efectivo y tarjeta y un proveedor:
+  - datos idénticos;
+  - base IndexedDB en 4 (sin migración);
+  - historial íntegro y respaldo válido;
+  - 0 errores.
+- Sobre esos mismos datos se le vendieron 3 g al proveedor por $ 720.000, con «Paga después» y $ 120.000 en el
+  momento:
+  - quedó debiendo $ 600.000, y los créditos de clientes siguieron en $ 0;
+  - se le cobraron los $ 600.000 con tarjeta y la deuda quedó en $ 0;
+  - quedaron 6,5 g en el lote.
