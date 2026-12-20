@@ -83,3 +83,11 @@ gramo a «Fundidora Andes».
 - Pruebas de las pruebas, cada una restaurada después:
   - se quitó la devolución de gramos al anular, y V6–V9 fallaron;
   - se permitió vender a crédito, y V4 falló.
+- Las 22 suites de navegador en verde (las 21 anteriores sin cambios, más `venta-material`).
+- Actualización real desde la 2.1.1 instalada, en la misma dirección y con el service worker. Los datos incluían una
+  venta, un lote con merma, gastos en efectivo y tarjeta y un proveedor:
+  - datos idénticos;
+  - base IndexedDB en 4 (sin migración);
+  - historial íntegro y respaldo válido;
+  - 0 errores;
+  - sobre esos datos se le vendieron 3 g del lote al proveedor: $ 720.000, y quedaron 6,5 g.
