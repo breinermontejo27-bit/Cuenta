@@ -38,18 +38,15 @@ test('ítem de la venta: gramos y precio válidos, sin pasar de lo que hay', () 
   assert.ok(MENSAJES.pesoVenta && MENSAJES.precioGramo && MENSAJES.pesoDisponible);
 });
 
-test('la venta guarda el ítem con su lote; efectivo entra completo, crédito queda debiendo', () => {
+test('la venta guarda el ítem con su lote y el efectivo entra completo', () => {
   const { item } = itemDeVentaMaterial(lote, material, { peso: 4, precioGramo: 250000 }, movs);
-  const cliente = { id: 'c1', nombre: 'Ana' };
+  const cliente = { id: '', nombre: 'Fundidora Andes' }; // se le vende a un proveedor, sin cliente
   const v = construirVenta({ cliente, carrito: [item], descuento: { tipo: 'monto', valor: 0 }, impuestoPct: 0, notas: '', medio: 'efectivo', montos: {} }, ctx);
   assert.equal(v.total, 1000000);
   assert.equal(v.gananciaEstimada, 200000);
   assert.equal(v.fiado, false);
   assert.deepEqual(v.abonos.map((a) => [a.metodo, a.monto]), [['efectivo', 1000000]]);
   assert.equal(v.items[0].lote.loteId, 'l1');
-  const c = construirVenta({ cliente, carrito: [item], descuento: { tipo: 'monto', valor: 0 }, impuestoPct: 0, notas: '', medio: 'credito', montos: { abonoInicial: 300000, medioAbono: 'tarjeta' } }, ctx);
-  assert.equal(c.fiado, true);
-  assert.deepEqual(c.abonos.map((a) => [a.metodo, a.monto]), [['tarjeta', 300000]]);
 });
 
 test('salida del lote y devolución de los gramos', () => {

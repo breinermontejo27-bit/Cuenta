@@ -136,39 +136,32 @@ export function abrirLote({ id }) {
   el.querySelector('[data-accion="ley"]').addEventListener('click', () => abrirLeyVerificada(lote));
 }
 
-/** Formas de pago de una venta de material (el dinero entra a la caja, o queda a crédito). */
-const OPCIONES_VENTA_MATERIAL = [...OPCIONES_MEDIO, ['credito', 'A crédito']];
-
 /**
- * Venta de material (D-85): gramos × precio por gramo, a un cliente, con su forma de pago. Queda como una venta y el
- * dinero entra a la caja; los gramos salen del lote.
+ * Venta de material (D-85): gramos × precio por gramo, a un proveedor (el material se les vende a los mismos
+ * proveedores), en efectivo o tarjeta / transferencia. Queda como una venta y el dinero entra a la caja; los gramos
+ * salen del lote.
  */
 function abrirVentaMaterial(lote, material, disponible, capaLote) {
-  const clientes = listar('clientes').slice().sort((a, b) => compararTexto(a.nombre, b.nombre));
-  if (!clientes.length) { notificar('Primero registra al menos un cliente en la pestaña Clientes.', { tipo: 'error' }); return; }
+  const proveedores = listar('proveedores').slice().sort((a, b) => compararTexto(a.nombre, b.nombre));
+  if (!proveedores.length) { notificar('Primero registra el proveedor al que le vendes, en Más › Proveedores.', { tipo: 'error' }); return; }
   const sugerido = precioGramoSugerido(material, lote, hoy());
   const capa = abrirHoja({ enviarConEnter: true,
     titulo: 'Vender material',
     paso: `${lote.codigo} · ${material ? material.nombre : 'Material'} · Queda ${gramos(disponible)}`,
     cuerpo: html`
-      ${campo({ id: 'vm_cliente', etiqueta: 'Cliente', tipo: 'select', opciones: [['', 'Elige el cliente'], ...clientes.map((c) => [c.id, c.nombre])] })}
+      ${campo({ id: 'vm_proveedor', etiqueta: 'Proveedor al que le vendes', tipo: 'select', opciones: [['', 'Elige el proveedor'], ...proveedores.map((c) => [c.id, c.nombre])] })}
       ${filaCampos(
         campo({ id: 'vm_pesoVenta', etiqueta: 'Gramos que vendes', tipo: 'number', modo: 'decimal', placeholder: '0', ayuda: `Máximo ${gramos(disponible)}` }),
         campo({ id: 'vm_precioGramo', etiqueta: 'Precio por gramo', tipo: 'number', dinero: true, valor: sugerido || '', placeholder: '0', ayuda: sugerido ? 'Sugerido: precio de referencia × ley.' : 'Escribe el precio acordado.' }))}
       <div class="totales" data-cuenta-venta-material></div>
-      <div class="campo"><span class="etiqueta-campo">Forma de pago</span>${segmentos('medio-venta-material', OPCIONES_VENTA_MATERIAL, 'efectivo')}</div>
-      <div data-zona-credito hidden>
-        ${campo({ id: 'vm_abonoIni', etiqueta: 'Abono inicial · opcional', tipo: 'number', dinero: true, placeholder: '0' })}
-        <div class="campo"><span class="etiqueta-campo">Medio del abono inicial</span>${segmentos('medio-abono-material', OPCIONES_MEDIO, 'efectivo')}</div>
-      </div>
+      <div class="campo"><span class="etiqueta-campo">¿Cómo te paga?</span>${segmentos('medio-venta-material', OPCIONES_MEDIO, 'efectivo')}</div>
       ${campo({ id: 'vm_notas', etiqueta: 'Notas (opcional)', tipo: 'textarea' })}
-      ${nota('Queda registrada como una venta: el dinero entra al flujo de caja y los gramos salen de este lote.')}`,
+      ${nota('Queda registrada como una venta a nombre del proveedor: el dinero entra al flujo de caja y los gramos salen de este lote.')}`,
     pie: acciones([{ texto: 'Cancelar', accion: 'cancelar' }, { texto: 'Registrar venta', accion: 'guardar', tipo: 'primario' }]),
   });
   const el = capa.elemento;
   const $ = (q) => el.querySelector(q);
-  const medioAbono = conectarSegmentos(el, 'medio-abono-material');
-  const medio = conectarSegmentos(el, 'medio-venta-material', (m) => { $('[data-zona-credito]').hidden = m !== 'credito'; calcular(); });
+  const medio = conectarSegmentos(el, 'medio-venta-material');
   const calcular = () => {
     const peso = Number($('#vm_pesoVenta').value) || 0;
     const precio = Number($('#vm_precioGramo').value) || 0;
@@ -190,8 +183,7 @@ function abrirVentaMaterial(lote, material, disponible, capaLote) {
   $('[data-accion="guardar"]').addEventListener('click', async (e) => {
     const m = medio() || 'efectivo';
     const r = await operar(el, e.currentTarget, () => venderMaterial(lote.id, {
-      clienteId: valor(el, 'vm_cliente'), peso: valor(el, 'vm_pesoVenta'), precioGramo: valor(el, 'vm_precioGramo'), medio: m, notas: valor(el, 'vm_notas'),
-      montos: m === 'credito' ? { abonoInicial: valor(el, 'vm_abonoIni'), medioAbono: medioAbono() || 'efectivo' } : {},
+      proveedorId: valor(el, 'vm_proveedor'), peso: valor(el, 'vm_pesoVenta'), precioGramo: valor(el, 'vm_precioGramo'), medio: m, notas: valor(el, 'vm_notas'),
     }));
     if (r.ok) {
       await capa.cerrar();
