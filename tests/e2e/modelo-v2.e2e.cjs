@@ -46,7 +46,8 @@ const foto = (p) => p.evaluate(async ({ SOBRE, COLS }) => {
       caja: ac.resumenCaja({ ...datos }, ac.rangoMes(hoy.slice(0, 7)), hoy), flujo: ac.flujo(datos, hoy),
     // Etapa 6 (D-61 y bloque 2b): la versión nueva agrega `transferencia`, `transferenciaCaja` y `metal`; con datos sin transferencias valen
     // 0 y se omiten para comparar con la versión anterior. Un valor distinto de 0 sí cuenta como diferencia.
-    }, (k, v) => ((k === 'transferencia' || k === 'transferenciaCaja' || k === 'metal') && v === 0 ? undefined : v)),
+    // D-85: también `porProveedores` (lo que deben los proveedores por material vendido), 0 en datos sin esas ventas.
+    }, (k, v) => ((k === 'transferencia' || k === 'transferenciaCaja' || k === 'metal' || k === 'porProveedores') && v === 0 ? undefined : v)),
     conteos: COLS.map((c) => st.coleccion(c).length),
   };
 }, { SOBRE, COLS });
