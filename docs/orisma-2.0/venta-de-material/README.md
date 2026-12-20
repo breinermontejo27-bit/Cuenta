@@ -72,3 +72,11 @@ gramo.
   - lote agotado;
   - persistencia tras recargar y respaldo.
 - Prueba de las pruebas: se quitó la devolución de gramos al anular y V6–V9 fallaron; luego se restauró.
+- Las 22 suites de navegador en verde (las 21 anteriores sin cambios, más `venta-material`).
+- Actualización real desde la 2.1.1 instalada, en la misma dirección y con el service worker. Los datos incluían una
+  venta, un lote con merma y gastos en efectivo y tarjeta:
+  - datos idénticos;
+  - base IndexedDB en 4 (sin migración);
+  - historial íntegro y respaldo válido;
+  - 0 errores;
+  - sobre esos datos se vendieron 3 g del lote: $ 720.000 y quedaron 6,5 g.
