@@ -3,8 +3,10 @@
 
 import { listar } from '../../operations/consultas.js';
 import { hoy } from '../../core/clock.js';
-import { html } from '../../ui/html.js';
+import { html, montar } from '../../ui/html.js';
 import { dinero, fecha, folio, etiquetaMedio, OPCIONES_MEDIO } from '../../ui/format.js';
+import { pedirHoja } from '../../core/navigation.js';
+import { obtenerAjustes } from '../../core/state.js';
 import { abrirHoja } from '../../ui/overlays/sheet.js';
 import { notificar } from '../../ui/notifications/toast.js';
 import { campo, filaCampos, valor, acciones, boton } from '../../ui/components/fields.js';
@@ -13,8 +15,11 @@ import { lineas, seccion, nota } from '../../ui/components/cards.js';
 import { fila, lista } from '../../ui/components/list.js';
 import { operar } from '../../ui/operar.js';
 import { comprarMaterial, moverLote, verificarLeyLote } from '../../operations/materials.js';
+import { venderMaterial } from '../../operations/sales.js';
+import { totalesVenta } from '../../business/sales-rules.js';
 import { estadoMedicion, pesarConGramera } from '../../operations/medicion.js';
-import { situacionLote, movimientosDeLote, leyDeQuilates, finoDe, TIPOS_MOVIMIENTO } from '../../business/materials-rules.js';
+import { situacionLote, movimientosDeLote, leyDeQuilates, finoDe, TIPOS_MOVIMIENTO, precioGramoSugerido, costoDisponible } from '../../business/materials-rules.js';
+import { compararTexto } from '../../business/text.js';
 
 /** Gramos con hasta 3 decimales: 10.5 → "10,5 g". */
 export function gramos(n) {
@@ -118,12 +123,89 @@ export function abrirLote({ id }) {
           valor: `${(TIPOS_MOVIMIENTO[m.tipo] || 0) * m.peso < 0 ? '-' : '+'}${gramos(Math.abs(m.peso))}`,
           valorClase: (TIPOS_MOVIMIENTO[m.tipo] || 0) * m.peso < 0 ? 'neg' : 'pos',
         })))}</section>
-      ${s.disponible > 0 ? boton({ texto: 'Registrar salida, merma o ajuste', accion: 'mover', bloque: true }) : boton({ texto: 'Registrar ajuste', accion: 'mover', bloque: true })}
-      ${boton({ texto: 'Ley verificada', accion: 'ley', bloque: true, tipo: 'texto' })}`,
+      <div class="acciones-lote">
+        ${s.disponible > 0 ? boton({ texto: 'Vender material', accion: 'vender', tipo: 'primario', bloque: true }) : ''}
+        ${s.disponible > 0 ? boton({ texto: 'Registrar salida, merma o ajuste', accion: 'mover', bloque: true }) : boton({ texto: 'Registrar ajuste', accion: 'mover', bloque: true })}
+        ${boton({ texto: 'Ley verificada', accion: 'ley', bloque: true, tipo: 'texto' })}
+      </div>`,
   });
   const el = capa.elemento;
+  const vender = el.querySelector('[data-accion="vender"]');
+  if (vender) vender.addEventListener('click', () => abrirVentaMaterial(lote, material, s.disponible, capa));
   el.querySelector('[data-accion="mover"]').addEventListener('click', () => abrirMovimiento(lote, s.disponible));
   el.querySelector('[data-accion="ley"]').addEventListener('click', () => abrirLeyVerificada(lote));
+}
+
+/** Cómo paga el proveedor el material: ahora (entra a la caja) o después (queda por cobrar). */
+const OPCIONES_VENTA_MATERIAL = [...OPCIONES_MEDIO, ['credito', 'Paga después']];
+
+/**
+ * Venta de material (D-85): gramos × precio por gramo, a un proveedor (el material se les vende a los mismos
+ * proveedores), en efectivo, tarjeta / transferencia o después (queda por cobrar al proveedor). Queda como una venta y el dinero entra a la caja; los gramos
+ * salen del lote.
+ */
+function abrirVentaMaterial(lote, material, disponible, capaLote) {
+  const proveedores = listar('proveedores').slice().sort((a, b) => compararTexto(a.nombre, b.nombre));
+  if (!proveedores.length) { notificar('Primero registra el proveedor al que le vendes, en Más › Proveedores.', { tipo: 'error' }); return; }
+  const sugerido = precioGramoSugerido(material, lote, hoy());
+  const capa = abrirHoja({ enviarConEnter: true,
+    titulo: 'Vender material',
+    paso: `${lote.codigo} · ${material ? material.nombre : 'Material'} · Queda ${gramos(disponible)}`,
+    cuerpo: html`
+      ${campo({ id: 'vm_proveedor', etiqueta: 'Proveedor al que le vendes', tipo: 'select', opciones: [['', 'Elige el proveedor'], ...proveedores.map((c) => [c.id, c.nombre])] })}
+      ${filaCampos(
+        campo({ id: 'vm_pesoVenta', etiqueta: 'Gramos que vendes', tipo: 'number', modo: 'decimal', placeholder: '0', ayuda: `Máximo ${gramos(disponible)}` }),
+        campo({ id: 'vm_precioGramo', etiqueta: 'Precio por gramo', tipo: 'number', dinero: true, valor: sugerido || '', placeholder: '0', ayuda: sugerido ? 'Sugerido: precio de referencia × ley.' : 'Escribe el precio acordado.' }))}
+      <div class="totales" data-cuenta-venta-material></div>
+      <div class="campo"><span class="etiqueta-campo">¿Cómo te paga?</span>${segmentos('medio-venta-material', OPCIONES_VENTA_MATERIAL, 'efectivo')}</div>
+      <div data-zona-despues hidden>
+        ${campo({ id: 'vm_abonoIni', etiqueta: 'Te paga algo ahora · opcional', tipo: 'number', dinero: true, placeholder: '0' })}
+        <div class="campo"><span class="etiqueta-campo">¿Con qué?</span>${segmentos('medio-abono-material', OPCIONES_MEDIO, 'efectivo')}</div>
+        <p class="nota">Queda pendiente: <strong data-pendiente-proveedor></strong>. Lo cobras después desde la ficha del proveedor.</p>
+      </div>
+      ${campo({ id: 'vm_notas', etiqueta: 'Notas (opcional)', tipo: 'textarea' })}
+      ${nota('Queda registrada como una venta a nombre del proveedor: el dinero entra al flujo de caja y los gramos salen de este lote.')}`,
+    pie: acciones([{ texto: 'Cancelar', accion: 'cancelar' }, { texto: 'Registrar venta', accion: 'guardar', tipo: 'primario' }]),
+  });
+  const el = capa.elemento;
+  const $ = (q) => el.querySelector(q);
+  const medioAbono = conectarSegmentos(el, 'medio-abono-material');
+  const medio = conectarSegmentos(el, 'medio-venta-material', (m) => { $('[data-zona-despues]').hidden = m !== 'credito'; calcular(); });
+  const calcular = () => {
+    const peso = Number($('#vm_pesoVenta').value) || 0;
+    const precio = Number($('#vm_precioGramo').value) || 0;
+    const zona = $('[data-cuenta-venta-material]');
+    const pendiente = $('[data-pendiente-proveedor]');
+    if (!(peso > 0 && precio > 0)) { montar(zona, html``); pendiente.textContent = '—'; return; }
+    const subtotal = Math.round(peso * precio * 100) / 100;
+    const total = totalesVenta([{ precioUnit: subtotal, cantidad: 1 }], { tipo: 'monto', valor: 0 }, obtenerAjustes().impuesto).total;
+    const costo = costoDisponible(lote, Math.min(peso, disponible));
+    pendiente.textContent = dinero(Math.max(0, total - Math.min(Math.max(0, Number($('#vm_abonoIni').value) || 0), total)));
+    montar(zona, html`<p class="nota calculo-metal" data-venta-material-cuenta>${gramos(peso)} × ${dinero(precio)} por gramo = ${dinero(subtotal)}</p>
+      ${lineas([
+        ['Total a cobrar', dinero(total), 'fuerte total'],
+        ['Costo de esos gramos', dinero(costo)],
+        ['Ganancia', dinero(subtotal - costo), '', subtotal - costo >= 0 ? 'pos' : 'neg'],
+      ])}${peso > disponible ? nota(`El lote solo tiene ${gramos(disponible)}.`) : ''}`);
+  };
+  ['#vm_pesoVenta', '#vm_precioGramo', '#vm_abonoIni'].forEach((q) => $(q).addEventListener('input', calcular));
+  calcular();
+  $('[data-accion="cancelar"]').addEventListener('click', capa.cerrar);
+  $('[data-accion="guardar"]').addEventListener('click', async (e) => {
+    const m = medio() || 'efectivo';
+    const r = await operar(el, e.currentTarget, () => venderMaterial(lote.id, {
+      proveedorId: valor(el, 'vm_proveedor'), peso: valor(el, 'vm_pesoVenta'), precioGramo: valor(el, 'vm_precioGramo'), medio: m, notas: valor(el, 'vm_notas'),
+      montos: m === 'credito' ? { abonoInicial: valor(el, 'vm_abonoIni'), medioAbono: medioAbono() || 'efectivo' } : {},
+    }));
+    if (r.ok) {
+      await capa.cerrar();
+      if (capaLote) await capaLote.cerrar();
+      const v = r.valor.venta;
+      const debe = v.fiado ? v.total - (v.abonos || []).reduce((s, a) => s + a.monto, 0) : 0;
+      notificar(`Venta registrada: ${dinero(v.total)}${debe > 0 ? ` · te debe ${dinero(debe)}` : ''}. Quedan ${gramos(r.valor.queda)} en el lote.`, { tipo: 'exito' });
+      pedirHoja('venta:ver', { ventaId: r.valor.venta.id });
+    }
+  });
 }
 
 /** Movimiento manual del lote: salida, merma o ajuste (con motivo). */

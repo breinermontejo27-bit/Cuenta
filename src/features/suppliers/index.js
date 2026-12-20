@@ -7,6 +7,7 @@ import { dinero, fecha } from '../../ui/format.js';
 import { estadoVacio, fila, lista, alTocarFila, paginar, botonMostrarMas, conectarMostrarMas, insignia } from '../../ui/components/list.js';
 import { cifras } from '../../ui/components/cards.js';
 import { cuentasPorPagar, saldoCompra, estadoRecepcion, deudaConProveedor } from '../../business/suppliers-rules.js';
+import { porCobrarProveedores } from '../../business/payments.js';
 import { abrirProveedor } from './supplier-form.js';
 import { abrirCompra } from './purchase-form.js';
 import { abrirDetalleCompra, abrirPagoCompra, abrirRecepcion, RECEPCION, PAGO } from './purchase-detail.js';
@@ -51,14 +52,15 @@ function dibujarProveedores(contenedor, busqueda) {
     montar(contenedor, estadoVacio({ icono: 'clientes', titulo: 'Aún no tienes proveedores', texto: 'Crea a quienes les compras mercancía o material.' }));
     return;
   }
-  const compras = listar('compras'), gastos = listar('gastos');
+  const compras = listar('compras'), gastos = listar('gastos'), ventas = listar('ventas');
   const t = String(busqueda || '').trim().toLowerCase();
   const filas = proveedores.filter((p) => !t || coincide(p.nombre, t) || coincide(p.documento, t) || coincide(p.telefono, t))
-    .map((p) => ({ p, deuda: deudaConProveedor(p.id, compras, gastos) }))
-    .sort((a, b) => b.deuda - a.deuda || String(a.p.nombre).localeCompare(String(b.p.nombre)));
-  montar(contenedor, filas.length ? lista(filas.map(({ p, deuda }) => fila({
+    .map((p) => ({ p, deuda: deudaConProveedor(p.id, compras, gastos), teDebe: porCobrarProveedores(ventas, p.id) }))
+    .sort((a, b) => b.deuda - a.deuda || b.teDebe - a.teDebe || String(a.p.nombre).localeCompare(String(b.p.nombre)));
+  montar(contenedor, filas.length ? lista(filas.map(({ p, deuda, teDebe }) => fila({
     datos: { proveedor: p.id }, icono: 'clientes', titulo: p.nombre,
     sub: [p.telefono, p.documento].filter(Boolean).join(' · ') || 'Sin datos de contacto',
+    sub2: teDebe > 0 ? `Te debe ${dinero(teDebe)} por material` : '',
     valor: deuda > 0 ? dinero(deuda) : '', valorClase: deuda > 0 ? 'neg' : '',
     insignias: deuda > 0 ? [insignia('deuda', 'Le debes')] : [],
   }))) : html`<p class="nota">Ningún proveedor coincide.</p>`);
@@ -74,7 +76,7 @@ export default {
   padre: 'mas',
   buscador: (sub) => (sub === 'lista' ? 'Buscar proveedor' : 'Buscar por proveedor o número'),
   subvistas: [{ id: 'compras', titulo: 'Compras' }, { id: 'lista', titulo: 'Proveedores' }],
-  usa: ['proveedores', 'compras', 'gastos', 'inventario', 'materiales', 'lotes'],
+  usa: ['proveedores', 'compras', 'gastos', 'inventario', 'materiales', 'lotes', 'ventas'],
   hojas: {
     'proveedor:nuevo': () => abrirProveedor(null),
     'proveedor:ver': ({ id }) => abrirProveedor(id),

@@ -278,3 +278,63 @@ export function resumenMateriales(materiales, lotes, movimientos, fecha) {
     };
   }).sort((a, b) => compararTexto(a.material.nombre, b.material.nombre));
 }
+
+// ---------------- Venta de material (D-85) ----------------
+
+/** Precio por gramo sugerido para un lote: precio de referencia por gramo fino × ley / 1000 (0 si no hay precio). */
+export function precioGramoSugerido(material, lote, fecha) {
+  const precio = material ? precioVigente(material, fecha) : null;
+  return precio ? redondearDinero((num(precio.precio) * leyDe(lote)) / 1000) : 0;
+}
+
+/**
+ * Venta de gramos de un lote (D-85): devuelve el ítem que se vende (sin producto del inventario) con el vínculo al
+ * lote. Precio = gramos × precio por gramo; costo = la parte proporcional del costo del lote. No guarda nada.
+ * @param {{ peso, precioGramo }} f
+ * @returns {{ ok: false, campo: string } | { ok: true, item: Object }}
+ */
+export function itemDeVentaMaterial(lote, material, f, movimientos) {
+  if (!lote) return { ok: false, campo: 'material' };
+  const peso = redondearPeso(f.peso);
+  if (!(peso > 0)) return { ok: false, campo: 'pesoVenta' };
+  if (peso > disponibleDe(lote.id, movimientos)) return { ok: false, campo: 'pesoVenta', mensaje: 'pesoDisponible' };
+  const precioGramo = redondearDinero(f.precioGramo);
+  if (!(precioGramo > 0)) return { ok: false, campo: 'precioGramo' };
+  const ley = leyDe(lote);
+  const nombre = `${material ? material.nombre : 'Material'} · ${String(peso).replace('.', ',')} g (${lote.codigo})`;
+  return { ok: true, item: {
+    productoId: null, nombre, precioUnit: redondearDinero(peso * precioGramo), cantidad: 1,
+    caracteristicas: `${String(peso).replace('.', ',')} g × ${precioGramo} por gramo · ley ${ley || '—'}`,
+    costo: costoDisponible(lote, peso),
+    lote: { loteId: lote.id, materialId: lote.materialId, codigo: lote.codigo, peso, ley, precioGramo },
+  } };
+}
+
+/** Movimiento de salida del lote por la venta (destino: la venta). */
+export function salidaPorVenta(item, ventaId, { hoy, ahora, nuevoId }, cliente = '') {
+  const l = item.lote;
+  return {
+    id: nuevoId(), loteId: l.loteId, materialId: l.materialId, fecha: hoy, ts: ahora, tipo: 'salida', peso: l.peso,
+    motivo: `Venta de material${cliente ? ' · ' + cliente : ''}`, destino: { tipo: 'venta', id: ventaId },
+  };
+}
+
+/**
+ * Los gramos vendidos vuelven a su lote (venta anulada o devuelta): una entrada por cada ítem de material, en la
+ * proporción devuelta, y el lote vuelve a quedar disponible.
+ * @param {Array<{ item, cantidad }>} lineas
+ * @returns {{ movimientos: Object[], lotes: Object[] }}
+ */
+export function devolverMaterialVendido(lineas, ventaId, lotes, { hoy, ahora, nuevoId }, motivo) {
+  const movimientos = [];
+  let nuevos = lotes;
+  for (const { item, cantidad } of lineas) {
+    const l = item && item.lote;
+    if (!l || !nuevos.some((x) => x.id === l.loteId)) continue;
+    const peso = redondearPeso((num(l.peso) * num(cantidad)) / (num(item.cantidad) || 1));
+    if (!(peso > 0)) continue;
+    movimientos.push({ id: nuevoId(), loteId: l.loteId, materialId: l.materialId, fecha: hoy, ts: ahora, tipo: 'entrada', peso, motivo, destino: { tipo: 'venta', id: ventaId } });
+    nuevos = nuevos.map((x) => (x.id === l.loteId ? { ...x, estado: 'disponible' } : x));
+  }
+  return { movimientos, lotes: nuevos };
+}

@@ -14,7 +14,7 @@ export function dibujarFlujo(contenedor) {
   const f = flujo({ ventas: listar('ventas'), pedidos: listar('pedidos'), gastos: listar('gastos') }, hoy(), obtenerAjustes().impuesto);
   montar(contenedor, html`
     ${destacada({ etiqueta: 'Dinero disponible hoy', valor: dinero(f.disponible), clase: f.disponible < 0 ? 'neg' : 'pos', detalle: `${dinero(f.efectivo)} en efectivo · ${dinero(tarjetaYTransferencia(f))} en tarjeta o transferencia` })}
-    ${seccion('Por cobrar', tarjetaLineas([['Créditos de clientes', dinero(f.porCredito)], ['Saldos de encargos y apartados', dinero(f.porPedidos)], ['Total por cobrar', dinero(f.porCobrar), 'fuerte']]))}
+    ${seccion('Por cobrar', tarjetaLineas([['Créditos de clientes', dinero(f.porCredito)], f.porProveedores > 0 ? ['Proveedores (material vendido)', dinero(f.porProveedores)] : null, ['Saldos de encargos y apartados', dinero(f.porPedidos)], ['Total por cobrar', dinero(f.porCobrar), 'fuerte']]))}
     ${seccion('Flujo por mes', f.filas.length ? tarjetaLineas(f.filas.slice().reverse().map((x) => [
       html`<span class="linea-titulo">${nombreMes(x.mes)}</span><span class="linea-sub">entró ${dinero(x.entradas)} · salió ${dinero(x.salidas)}</span><span class="linea-sub">Efectivo ${dinero(x.efectivo)} · Tarjeta / Transf. ${dinero(tarjetaYTransferencia(x))}</span>`,
       dinero(x.acumulado), '', x.acumulado < 0 ? 'neg' : 'pos',
