@@ -119,30 +119,34 @@ function materialDevuelto(venta, lineas, motivo) {
   return { lotes: r.lotes, movimientosMaterial: [...coleccion('movimientosMaterial'), ...r.movimientos] };
 }
 
-/** Formas de pago de una venta de material: el proveedor paga en el momento y el dinero entra a la caja. */
-const MEDIOS_VENTA_MATERIAL = ['efectivo', 'tarjeta'];
+/**
+ * Formas de pago de una venta de material: el proveedor paga en el momento (el dinero entra a la caja) o después
+ * ('credito': queda por cobrar al proveedor, con un abono inicial opcional).
+ */
+const MEDIOS_VENTA_MATERIAL = ['efectivo', 'tarjeta', 'credito'];
 
 /**
  * Venta de material (D-85): gramos de un lote a un PROVEEDOR (decisión del dueño: el material se les vende a los
  * mismos proveedores). Queda como una venta (caja, flujo, ganancia, anulación y devolución) con un ítem de material,
  * a nombre del proveedor (`proveedorId`, sin cliente), y los gramos salen del lote; todo en una sola transacción.
  * @param {string} loteId
- * @param {{ proveedorId, peso, precioGramo, medio, notas? }} datos
+ * @param {{ proveedorId, peso, precioGramo, medio, montos?: { abonoInicial?, medioAbono? }, notas? }} datos
  */
-export async function venderMaterial(loteId, { proveedorId, peso, precioGramo, medio = 'efectivo', notas = '' }) {
+export async function venderMaterial(loteId, { proveedorId, peso, precioGramo, medio = 'efectivo', montos = {}, notas = '' }) {
   exigirPermiso('vender');
   exigirPermiso('inventario'); // los gramos salen de un lote: lo mismo que pide una salida de material
   const lote = buscar('lotes', loteId);
   const movs = coleccion('movimientosMaterial');
   const material = coleccion('materiales').find((m) => m.id === lote.materialId) || null;
   const { item } = exigir(itemDeVentaMaterial(lote, material, { peso, precioGramo }, movs));
-  if (!MEDIOS_VENTA_MATERIAL.includes(medio)) throw new ErrorDeNegocio('Elige la forma de pago: efectivo o tarjeta / transferencia.');
+  if (!MEDIOS_VENTA_MATERIAL.includes(medio)) throw new ErrorDeNegocio('Elige cómo te paga: efectivo, tarjeta / transferencia o después.');
+  const abono = medio === 'credito' ? { abonoInicial: (montos && montos.abonoInicial) || 0, medioAbono: (montos && montos.medioAbono) === 'tarjeta' ? 'tarjeta' : 'efectivo' } : {};
   const proveedor = proveedorId ? coleccion('proveedores').find((x) => x.id === proveedorId) : null; // sin los eliminados
   if (!proveedor) throw new ErrorDeNegocio('Elige el proveedor al que le vendes.');
   const ctx = contexto();
   // La venta va a nombre del proveedor; sin cliente, así no aparece en el historial ni en las deudas de ningún cliente.
   const comprador = { id: '', nombre: proveedor.nombre, direccion: proveedor.direccion || '', telefono: proveedor.telefono || '', email: proveedor.email || '' };
-  const venta = { ...construirVenta({ cliente: comprador, carrito: [item], descuento: { tipo: 'monto', valor: 0 }, impuestoPct: obtenerAjustes().impuesto, notas: String(notas || '').trim(), medio, montos: {} }, ctx), proveedorId: proveedor.id };
+  const venta = { ...construirVenta({ cliente: comprador, carrito: [item], descuento: { tipo: 'monto', valor: 0 }, impuestoPct: obtenerAjustes().impuesto, notas: String(notas || '').trim(), medio, montos: abono }, ctx), proveedorId: proveedor.id };
   const movimiento = salidaPorVenta(item, venta.id, ctx, proveedor.nombre);
   const queda = disponibleDe(lote.id, [...movs, movimiento]);
   await guardarCambios({ colecciones: {

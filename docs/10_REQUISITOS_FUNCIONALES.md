@@ -138,7 +138,7 @@ funciones y 92 reglas) y en la auditoría `01`. Todos se **conservan**: ninguno 
 |---|---|---|
 | RF-N90 | Una sola forma de pago «Tarjeta / Transferencia» (D-61 cambiada) | P1 · Hecho |
 | RF-N91 | Venta por intercambio: el cliente paga con oro o plata, completo o en parte; el resto en efectivo, tarjeta/transferencia o a crédito; el metal no pasa del total (D-84) | P1 · Hecho |
-| RF-N92 | Vender gramos de un lote a un proveedor, como una venta: el dinero entra a la caja en efectivo o tarjeta/transferencia y los gramos salen del lote; anular o devolver los devuelve (D-85) | P1 · Hecho |
+| RF-N92 | Vender gramos de un lote a un proveedor, como una venta: el dinero entra a la caja (efectivo o tarjeta/transferencia) o queda por cobrar al proveedor y se cobra desde su ficha; los gramos salen del lote y vuelven si se anula o se devuelve (D-85) | P1 · Hecho |
 
 ### Estabilización (Etapa 8) · P1
 

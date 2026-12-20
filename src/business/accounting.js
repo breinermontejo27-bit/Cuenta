@@ -3,7 +3,7 @@
 
 import { num } from './numbers.js';
 import { mesDe, mesAnterior } from './dates.js';
-import { saldoVenta, totalPorCobrar } from './payments.js';
+import { totalPorCobrar, porCobrarProveedores } from './payments.js';
 import { abonosConAnticipo, totalPendiente } from './orders-rules.js';
 import { esPocoStock, stockDe } from './inventory-rules.js';
 import { ventasContables } from './sales-rules.js';
@@ -112,7 +112,8 @@ export function diasConMovimiento({ ventas, gastos }, mes) {
 export function flujo(datos, hoy, impuestoPct = 0) {
   const { ventas, pedidos, gastos } = datos;
   const todo = resumenCaja(datos, () => true, hoy);
-  const porCredito = ventas.reduce((s, v) => s + saldoVenta(v), 0);
+  const porCredito = totalPorCobrar(ventas);
+  const porProveedores = porCobrarProveedores(ventas); // D-85: material vendido a proveedores que pagan después
   const porPedidos = pedidos.filter((p) => p.estado === 'pendiente').reduce((s, p) => {
     const total = totalPendiente(p, impuestoPct);
     const abonado = (p.abonos && p.abonos.length) ? p.abonos.reduce((a, x) => a + num(x.monto), 0) : num(p.anticipo);
@@ -128,7 +129,7 @@ export function flujo(datos, hoy, impuestoPct = 0) {
     acum += C.ingresos - C.gastosTot;
     return { mes: m, entradas: C.ingresos, salidas: C.gastosTot, acumulado: acum, efectivo: C.efectivoCaja, tarjeta: C.tarjetaCaja, transferencia: C.transferenciaCaja };
   });
-  return { disponible: todo.efectivoCaja + todo.tarjetaCaja + todo.transferenciaCaja, efectivo: todo.efectivoCaja, tarjeta: todo.tarjetaCaja, transferencia: todo.transferenciaCaja, porCredito, porPedidos, porCobrar: porCredito + porPedidos, filas };
+  return { disponible: todo.efectivoCaja + todo.tarjetaCaja + todo.transferenciaCaja, efectivo: todo.efectivoCaja, tarjeta: todo.tarjetaCaja, transferencia: todo.transferenciaCaja, porCredito, porProveedores, porPedidos, porCobrar: porCredito + porProveedores + porPedidos, filas };
 }
 
 /**
@@ -171,7 +172,7 @@ export function resumenReportes({ ventas: lista, gastos, inventario }, periodo, 
   if (periodo === 'mes') comparacion = (prev.ventasTot === 0 && prev.gastosTot === 0) ? { sinDatos: true } : { sinDatos: false, diferencia: P.ganancia - prev.ganancia };
   return {
     periodo: P, historico: gananciaDe(ventas, gastos), comparacion,
-    porCobrar: totalPorCobrar(ventas),
+    porCobrar: totalPorCobrar(ventas) + porCobrarProveedores(ventas),
     valorInventario: inventario.reduce((s, p) => s + (stockDe(p) || 0) * num(p.costo), 0),
     pocoStock: inventario.filter((p) => esPocoStock(p, ajustes)).length,
     masVendidos: masVendidos(ventasP),

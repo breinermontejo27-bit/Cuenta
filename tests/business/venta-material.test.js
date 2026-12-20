@@ -65,3 +65,17 @@ test('salida del lote y devolución de los gramos', () => {
   // Un lote que ya no existe no rompe nada.
   assert.deepEqual(devolverMaterialVendido([{ item, cantidad: 1 }], 'v1', [], ctx, 'x').movimientos, []);
 });
+
+test('lo que deben los proveedores va aparte de los créditos de clientes', async () => {
+  const { totalPorCobrar, porCobrarProveedores } = await import('../../src/business/payments.js');
+  const ventas = [
+    { id: 'a', clienteId: 'c1', total: 100, fiado: true, abonos: [{ monto: 30, metodo: 'efectivo' }] },
+    { id: 'b', clienteId: '', proveedorId: 'p1', total: 500, fiado: true, abonos: [{ monto: 200, metodo: 'efectivo' }] },
+    { id: 'c', clienteId: '', proveedorId: 'p2', total: 80, fiado: true, abonos: [] },
+    { id: 'd', clienteId: '', proveedorId: 'p1', total: 50, fiado: false, abonos: [{ monto: 50, metodo: 'tarjeta' }] },
+  ];
+  assert.equal(totalPorCobrar(ventas), 70);
+  assert.equal(porCobrarProveedores(ventas), 380);
+  assert.equal(porCobrarProveedores(ventas, 'p1'), 300);
+  assert.equal(porCobrarProveedores(ventas, 'p2'), 80);
+});

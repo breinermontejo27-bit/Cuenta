@@ -30,9 +30,20 @@ export function deudasPorCliente(ventas) {
   return r;
 }
 
-/** RC-03 · Total por cobrar de todas las ventas (totalPorCobrarAll, L3673). */
+/** D-85: venta de material a un proveedor (no es de ningún cliente). */
+export const esVentaAProveedor = (v) => !!(v && v.proveedorId);
+
+/**
+ * RC-03 · Total por cobrar a los clientes (totalPorCobrarAll, L3673). Desde D-85 no incluye lo que deben los
+ * proveedores por material que se les vendió (eso es porCobrarProveedores).
+ */
 export function totalPorCobrar(ventas) {
-  return ventas.reduce((s, v) => s + saldoVenta(v), 0);
+  return ventas.reduce((s, v) => s + (esVentaAProveedor(v) ? 0 : saldoVenta(v)), 0);
+}
+
+/** D-85 · Lo que deben los proveedores por material vendido (todos, o uno si se da su id). */
+export function porCobrarProveedores(ventas, proveedorId = null) {
+  return ventas.reduce((s, v) => s + (esVentaAProveedor(v) && (!proveedorId || v.proveedorId === proveedorId) ? saldoVenta(v) : 0), 0);
 }
 
 /** Clientes con deuda, de mayor a menor (openCreditosAjustes, L3676). Solo clientes que existen. */

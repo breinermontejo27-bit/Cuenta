@@ -1,6 +1,7 @@
 // D-85 · Venta de material de extremo a extremo en Chromium: Materiales › lote › «Vender material» (gramos × precio
 // por gramo, proveedor al que se le vende y forma de pago); queda como una venta a nombre del proveedor, el dinero
-// entra a la caja por su medio, los gramos salen del lote; anular o devolver la venta devuelve los gramos; permisos, persistencia tras
+// entra a la caja por su medio o queda por cobrar al proveedor (y se cobra después desde su ficha), los gramos salen
+// del lote; anular o devolver la venta devuelve los gramos; permisos, persistencia tras
 // recargar y respaldo. Uso: node tests/e2e/venta-material.e2e.cjs   (requiere playwright). Datos ficticios.
 const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path');
@@ -132,11 +133,11 @@ const DATOS = {
   });
 
   let v2;
-  await caso('V4 · tarjeta / transferencia; no hay crédito; el cliente no queda con la venta', async () => {
+  await caso('V4 · tarjeta / transferencia; validaciones por dentro; el cliente no queda con la venta', async () => {
     const antes = await caja();
     await abrirVender(L);
     const medios = await p.$$eval(`${ULT} [data-grupo="medio-venta-material"] button`, (b) => b.map((x) => x.dataset.valor));
-    afirmar(medios.join() === 'efectivo,tarjeta', medios.join());
+    afirmar(medios.join() === 'efectivo,tarjeta,credito', medios.join());
     await p.selectOption(`${ULT} #vm_proveedor`, prov.b);
     await p.fill(`${ULT} #vm_pesoVenta`, '1');
     await p.fill(`${ULT} #vm_precioGramo`, '230000');
@@ -150,7 +151,7 @@ const DATOS = {
     // Por dentro: a crédito, sin proveedor o con uno eliminado, no se vende.
     const msgs = await p.evaluate(([l, pv]) => import('./src/operations/sales.js').then(async (o) => {
       const intento = (d) => o.venderMaterial(l, { peso: 1, precioGramo: 1000, medio: 'efectivo', ...d }).then(() => 'vendió', (e) => e.message);
-      return [await intento({ proveedorId: pv.a, medio: 'credito' }), await intento({}), await intento({ proveedorId: pv.c }), await intento({ proveedorId: 'c1' })];
+      return [await intento({ proveedorId: pv.a, medio: 'mixto' }), await intento({}), await intento({ proveedorId: pv.c }), await intento({ proveedorId: 'c1' })];
     }), [L, prov]);
     afirmar(!msgs.includes('vendió') && await queda(L) === 5, msgs.join(' | '));
     // La venta no aparece en el historial ni en las deudas de ningún cliente.
@@ -158,18 +159,63 @@ const DATOS = {
     afirmar(deCliente === 0, 'ventas del cliente ' + deCliente);
   });
 
+  let v3;
+  const flujo = () => p.evaluate((d) => Promise.all([import('./src/core/state.js'), import('./src/business/accounting.js'), import('./src/business/payments.js')]).then(([st, a, pg]) => {
+    const f = a.flujo({ ventas: st.coleccion('ventas'), pedidos: [], gastos: st.coleccion('gastos') }, d);
+    return { porCredito: f.porCredito, porProveedores: f.porProveedores, porCobrar: f.porCobrar, clientes: pg.totalPorCobrar(st.coleccion('ventas')) };
+  }), hoy);
+  await caso('V4b · paga después: queda por cobrar al proveedor y se cobra desde su ficha', async () => {
+    const antes = await caja();
+    await abrirVender(L);
+    await p.selectOption(`${ULT} #vm_proveedor`, prov.b);
+    await p.fill(`${ULT} #vm_pesoVenta`, '2');
+    await p.fill(`${ULT} #vm_precioGramo`, '240000');
+    afirmar(!(await p.isVisible(`${ULT} #vm_abonoIni`)), 'abono visible sin elegir después');
+    await medio('credito');
+    await p.fill(`${ULT} #vm_abonoIni`, '100000');
+    afirmar((await p.textContent(`${ULT} [data-pendiente-proveedor]`)).includes('380.000'), await p.textContent(`${ULT} [data-pendiente-proveedor]`));
+    await p.click(`${ULT} [data-accion="guardar"]`); await p.waitForFunction(() => !document.querySelector('#vm_pesoVenta')); await p.waitForTimeout(300);
+    afirmar((await ultimoToast()).includes('te debe $ 380.000'), await ultimoToast());
+    v3 = (await col('ventas'))[2];
+    afirmar(v3.fiado && v3.total === 480000 && v3.proveedorId === prov.b && v3.abonos.length === 1 && v3.abonos[0].monto === 100000 && v3.abonos[0].metodo === 'efectivo', JSON.stringify(v3.abonos));
+    let c = await caja();
+    afirmar(c.efectivo - antes.efectivo === 100000, JSON.stringify([antes, c]));
+    let f = await flujo();
+    afirmar(f.porProveedores === 380000 && f.porCredito === 0 && f.clientes === 0 && f.porCobrar === 380000, JSON.stringify(f));
+    afirmar(await queda(L) === 3, 'queda ' + await queda(L));
+    // Flujo: línea aparte.
+    await cerrar(); await p.goto(BASE + '/index.html#/reportes/flujo'); await p.waitForTimeout(400);
+    const tf = (await p.textContent('#contenido')).replace(/\s+/g, ' ');
+    afirmar(tf.includes('Proveedores (material vendido)$ 380.000,00'), tf.slice(0, 400));
+    // Lista de proveedores y su ficha.
+    await p.goto(BASE + '/index.html#/proveedores/lista'); await p.waitForTimeout(400);
+    afirmar((await p.textContent('#contenido')).includes('Te debe $ 380.000,00 por material'), (await p.textContent('#contenido')).slice(0, 300));
+    await hoja('proveedor:ver', { id: prov.b }); await p.waitForSelector(`${ULT} [data-vendida]`);
+    const th = (await p.textContent(`${ULT} .hoja`)).replace(/\s+/g, ' ');
+    afirmar(th.includes('Te debe $ 380.000') && th.includes('Material que le vendiste') && th.includes('Pagado'), th.slice(0, 500));
+    // Cobrar el resto con tarjeta desde la ficha.
+    await p.click(`${ULT} [data-vendida="${v3.id}"]`); await p.waitForSelector(`${ULT} #ab_monto`);
+    await p.click(`${ULT} [data-grupo="medio"] [data-valor="tarjeta"]`);
+    await p.fill(`${ULT} #ab_monto`, '380000');
+    await p.click(`${ULT} [data-accion="guardar"]`); await p.waitForTimeout(600);
+    f = await flujo(); c = await caja();
+    afirmar(f.porProveedores === 0 && f.porCobrar === 0, JSON.stringify(f));
+    afirmar(c.tarjeta - antes.tarjeta === 380000 && c.efectivo - antes.efectivo === 100000, JSON.stringify([antes, c]));
+    await cerrar();
+  });
+
   await caso('V5 · un vendedor no puede vender material (los gramos salen de un lote)', async () => {
     await p.evaluate(() => import('./src/core/sesion.js').then((m) => m.establecerSesion({ ...m.sesionActual(), rol: 'vendedor' })));
     const msg = await p.evaluate(([id, pv]) => import('./src/operations/sales.js').then((o) => o.venderMaterial(id, { proveedorId: pv, peso: 1, precioGramo: 1000, medio: 'efectivo' }).then(() => 'vendió', (e) => e.message)), [L, prov.a]);
     await p.evaluate(() => import('./src/core/sesion.js').then((m) => m.establecerSesion({ ...m.sesionActual(), rol: 'dueño' })));
-    afirmar(msg !== 'vendió' && await queda(L) === 5, msg);
+    afirmar(msg !== 'vendió' && await queda(L) === 3, msg);
   });
 
   await caso('V6 · anular la venta devuelve los gramos al lote y el dinero sale como devolución', async () => {
     const antes = await caja();
     const r = await p.evaluate((id) => import('./src/operations/sales.js').then((o) => o.anularVenta(id, 'Se arrepintió').then((x) => x.devoluciones.map((g) => `${g.metodo}:${g.monto}`).join(), (e) => 'error ' + e.message)), v1.id);
     afirmar(r === 'efectivo:1000000', r);
-    afirmar(await queda(L) === 9, 'queda ' + await queda(L));
+    afirmar(await queda(L) === 7, 'queda ' + await queda(L));
     const mov = (await col('movimientosMaterial')).filter((m) => m.destino && m.destino.id === v1.id).map((m) => `${m.tipo}:${m.peso}`).join();
     afirmar(mov === 'salida:4,entrada:4', mov);
     const c = await caja();
@@ -179,11 +225,11 @@ const DATOS = {
   await caso('V7 · devolver la venta con tarjeta devuelve sus gramos', async () => {
     const r = await p.evaluate((id) => import('./src/operations/sales.js').then((o) => o.devolverVenta(id, { lineas: [{ indice: 0, cantidad: 1 }], motivo: 'No le sirvió' }).then((x) => x.gastos.map((g) => `${g.metodo}:${g.monto}`).join(), (e) => 'error ' + e.message)), v2.id);
     afirmar(r === 'tarjeta:230000', r);
-    afirmar(await queda(L) === 10, 'queda ' + await queda(L));
+    afirmar(await queda(L) === 8, 'queda ' + await queda(L));
   });
 
   await caso('V8 · vender todo deja el lote agotado y sin el botón de vender', async () => {
-    const r = await p.evaluate(([id, pv]) => import('./src/operations/sales.js').then((o) => o.venderMaterial(id, { proveedorId: pv, peso: 10, precioGramo: 240000, medio: 'efectivo' })), [L, prov.a]);
+    const r = await p.evaluate(([id, pv]) => import('./src/operations/sales.js').then((o) => o.venderMaterial(id, { proveedorId: pv, peso: 8, precioGramo: 240000, medio: 'efectivo' })), [L, prov.a]);
     afirmar(r.queda === 0, JSON.stringify(r.queda));
     afirmar((await col('lotes')).find((l) => l.id === L).estado === 'agotado', 'no agotado');
     await cerrar(); await hoja('lote:detalle', { id: L }); await p.waitForSelector(`${ULT} [data-accion="mover"]`);
@@ -196,7 +242,7 @@ const DATOS = {
   await caso('V9 · tras recargar y en el respaldo la venta conserva su vínculo con el lote', async () => {
     await p.reload(); await p.waitForSelector('.pestanas'); await p.waitForTimeout(500);
     const ventas = await col('ventas');
-    afirmar(ventas.length === 3 && ventas.every((v) => v.items[0].lote && v.items[0].lote.loteId === L && v.proveedorId), JSON.stringify(ventas.map((v) => [v.proveedorId, v.items[0].lote])));
+    afirmar(ventas.length === 4 && ventas.every((v) => v.items[0].lote && v.items[0].lote.loteId === L && v.proveedorId), JSON.stringify(ventas.map((v) => [v.proveedorId, v.items[0].lote])));
     afirmar(await queda(L) === 0, 'queda ' + await queda(L));
     const r = await p.evaluate(() => import('./src/operations/backup.js').then(async (b) => {
       const { texto } = await b.prepararRespaldo(); const a = await b.analizarRespaldo(texto);
