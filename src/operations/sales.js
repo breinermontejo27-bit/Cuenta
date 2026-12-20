@@ -7,11 +7,11 @@ import { construirVenta, unidadesDeVenta, anularVenta as reglaAnular, totalesVen
 import { MENSAJES } from '../business/validation.js';
 import { descontarStock, disponible, mensajeSinStock, validarMateriales, fichaDeProducto } from '../business/inventory-rules.js';
 import { contexto } from './contexto.js';
-import { buscar, exigir, exigirPermiso } from './comun.js';
+import { buscar, exigir, exigirPermiso, reemplazar } from './comun.js';
 import { sesionActual } from '../core/sesion.js';
 import { devolverVenta as reglaDevolver } from '../business/returns-rules.js';
 import { saldoVenta } from '../business/payments.js';
-import { pagoConMetal } from '../business/materials-rules.js';
+import { pagoConMetal, itemDeVentaMaterial, salidaPorVenta, devolverMaterialVendido, disponibleDe, estadoLote } from '../business/materials-rules.js';
 import { esPagoEnMetal } from '../business/medios.js';
 
 /** Comprueba que el carrito quepa en el disponible (RI-16). Lanza ErrorDeNegocio con el mensaje de la original. */
@@ -87,6 +87,7 @@ export async function anularVenta(id, motivo = '') {
     ventas: r.ventas, inventario: r.inventario,
     movimientos: [...coleccion('movimientos'), ...r.movimientos],
     gastos: [...coleccion('gastos'), ...r.devoluciones],
+    ...materialDevuelto(venta, (venta.items || []).map((item) => ({ item, cantidad: item.cantidad })), `Venta anulada · ${venta.clienteNombre}`),
   }, motivo: String(motivo).trim() });
   return r;
 }
@@ -105,6 +106,46 @@ export async function devolverVenta(id, datos) {
     inventario: r.inventario,
     movimientos: [...coleccion('movimientos'), ...r.movimientos],
     gastos: [...coleccion('gastos'), ...r.gastos],
+    ...materialDevuelto(venta, r.devolucion.lineas.map((l) => ({ item: venta.items[l.indice], cantidad: l.cantidad })), `Devolución de venta · ${venta.clienteNombre}`),
   }, motivo: String(datos.motivo || '').trim() });
   return r;
+}
+
+/** D-85: si la venta llevaba material de un lote, los gramos devueltos vuelven a su lote (cambios para guardarCambios). */
+function materialDevuelto(venta, lineas, motivo) {
+  if (!lineas.some((l) => l.item && l.item.lote)) return {};
+  const r = devolverMaterialVendido(lineas, venta.id, coleccion('lotes'), contexto(), motivo);
+  if (!r.movimientos.length) return {};
+  return { lotes: r.lotes, movimientosMaterial: [...coleccion('movimientosMaterial'), ...r.movimientos] };
+}
+
+/** Formas de pago de una venta de material: el dinero entra a la caja (o queda a crédito). */
+const MEDIOS_VENTA_MATERIAL = ['efectivo', 'tarjeta', 'credito'];
+
+/**
+ * Venta de material (D-85): gramos de un lote a un cliente. Queda como una venta normal (caja, ganancia, créditos,
+ * anulación y devolución) con un ítem de material, y los gramos salen del lote; todo en una sola transacción.
+ * @param {string} loteId
+ * @param {{ clienteId, peso, precioGramo, medio, montos?, notas? }} datos
+ */
+export async function venderMaterial(loteId, { clienteId, peso, precioGramo, medio = 'efectivo', montos = {}, notas = '' }) {
+  exigirPermiso('vender');
+  exigirPermiso('inventario'); // los gramos salen de un lote: lo mismo que pide una salida de material
+  const lote = buscar('lotes', loteId);
+  const movs = coleccion('movimientosMaterial');
+  const material = coleccion('materiales').find((m) => m.id === lote.materialId) || null;
+  const { item } = exigir(itemDeVentaMaterial(lote, material, { peso, precioGramo }, movs));
+  if (!MEDIOS_VENTA_MATERIAL.includes(medio)) throw new ErrorDeNegocio('Elige la forma de pago.');
+  if (!clienteId) throw new ErrorDeNegocio('Elige el cliente.');
+  const cliente = buscar('clientes', clienteId);
+  const ctx = contexto();
+  const venta = construirVenta({ cliente, carrito: [item], descuento: { tipo: 'monto', valor: 0 }, impuestoPct: obtenerAjustes().impuesto, notas: String(notas || '').trim(), medio, montos }, ctx);
+  const movimiento = salidaPorVenta(item, venta.id, ctx, cliente.nombre);
+  const queda = disponibleDe(lote.id, [...movs, movimiento]);
+  await guardarCambios({ colecciones: {
+    ventas: [...coleccion('ventas'), venta],
+    lotes: reemplazar(coleccion('lotes'), { ...lote, estado: estadoLote(queda) }),
+    movimientosMaterial: [...movs, movimiento],
+  }, motivo: 'venta de material' });
+  return { venta, queda };
 }

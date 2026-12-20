@@ -67,6 +67,8 @@ const FICHA_JOYA = { ...JOYA, foto: 'imagen' };
 const ITEM = {
   productoId: 'textoONulo', nombre: 'texto', precio: 'numero', cantidad: 'numero', caracteristicas: 'texto',
   foto: 'imagen', materiales: { lista: MATERIAL }, costo: 'numero', joya: { objeto: FICHA_JOYA },
+  // D-85: gramos vendidos de un lote de material (venta de material).
+  lote: { objeto: { loteId: 'texto', materialId: 'texto', codigo: 'texto', peso: 'numero', ley: 'numero', precioGramo: 'numero' } },
 };
 
 // Envoltorio v2 (data/envoltorio.js), común a todos los registros de negocio.

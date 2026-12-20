@@ -11,6 +11,7 @@
 | Rendimiento (`npm run rendimiento`) | 5.000 ventas: carga en 0,3 s; pantallas en menos de 30 ms |
 | Rendimiento, Etapa 8 (`node tests/rendimiento/rendimiento.cjs 20000`) | 20.000 ventas (mediana de 3): carga en 0,9 s; cada pantalla en 47 ms o menos (Flujo 47, historial de inventario 46); búsqueda por tecla menos de 20 ms; 0 errores |
 | Navegador, Etapa 8 (`etapa8`) | Día completo que cruza ventas, créditos, devoluciones, gastos, pedidos y proveedores con cifras calculadas a mano (`modernizacion-etapa8/README.md` §2); restauración completa en un teléfono vacío; frase equivocada y respaldo alterado rechazados; trabajo sin conexión con la app instalada; entradas imposibles, doble toque, texto peligroso, error interno y fallo del almacenamiento |
+| Navegador, venta de material (`venta-material`) | Vender gramos de un lote (D-85): precio sugerido y cuenta a la vista, validaciones, efectivo, tarjeta y crédito en la caja, permiso, anular y devolver devuelven los gramos, lote agotado, persistencia y respaldo |
 
 **Regla:** cada etapa termina con **toda** la batería en verde. Una prueba nunca se declara aprobada sin haberla
 ejecutado.

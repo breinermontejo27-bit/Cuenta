@@ -42,6 +42,8 @@ export const MENSAJES = Object.freeze({
   motivoMaterial: 'Escribe el motivo (queda en el historial del lote).',
   pesoMovimiento: 'Escribe los gramos (en un ajuste, con − si se resta).',
   pesoDisponible: 'El lote no tiene tantos gramos.',
+  pesoVenta: 'Escribe cuántos gramos vendes (más de 0).',
+  precioGramo: 'Escribe el precio por gramo (mayor que 0).',
   proveedor: 'Elige el proveedor.',
   proveedorRepetido: 'Ya hay un proveedor con ese nombre.',
   lineasCompra: 'Agrega al menos una línea (producto o material).',
