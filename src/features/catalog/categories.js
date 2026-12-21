@@ -37,7 +37,7 @@ export function abrirCategorias() {
           <button type="button" class="boton-icono" data-accion="subir" aria-label="Subir ${c.nombre}"${i === 0 ? html` disabled` : ''}>${icono('abajo', 'sm girado')}</button>
           <button type="button" class="boton-icono" data-accion="bajar" aria-label="Bajar ${c.nombre}"${i === n - 1 ? html` disabled` : ''}>${icono('abajo', 'sm')}</button>
           <button type="button" class="boton-icono" data-accion="editar" aria-label="Cambiar el nombre de ${c.nombre}">${icono('editar', 'sm')}</button>
-          <button type="button" class="boton-icono" data-accion="archivar" aria-label="Archivar ${c.nombre}">${icono('borrar', 'sm')}</button>
+          <button type="button" class="boton-icono" data-accion="archivar" aria-label="Archivar ${c.nombre}">${icono('archivar', 'sm')}</button>
         </span>`}
     </li>`;
     montar(zona, html`

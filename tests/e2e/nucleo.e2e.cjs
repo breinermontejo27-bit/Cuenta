@@ -234,7 +234,8 @@ async function ir(page, selector, hashEsperado, tituloEsperado) {
   });
   await caso('computador: barra lateral agrupada en "Día a día" y "Negocio", sin "Más"', async () => {
     const t = await d.$$eval('.lateral nav > *', (x) => x.map((e) => e.dataset.modulo || e.textContent.trim()).join());
-    afirmar(t === 'inicio,Día a día,ventas,facturas,clientes,Negocio,inventario,materiales,proveedores,gastos,reportes', t);
+    // Catálogo (2.2.0) va en «Negocio», después de Inventario.
+    afirmar(t === 'inicio,Día a día,ventas,facturas,clientes,Negocio,inventario,catalogo,materiales,proveedores,gastos,reportes', t);
     afirmar(!(await d.isVisible('#botonVolver')), 'Volver visible en el computador');
   });
   await caso('computador: Ajustes al pie de la barra lateral', async () => {
