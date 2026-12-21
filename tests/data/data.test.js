@@ -22,8 +22,8 @@ const datosBase = () => ({
 test('esquema: datos correctos no tienen errores', () => {
   const r = revisarDatos(datosBase(), 'estricto');
   assert.deepEqual(r.errores, []);
-  // Etapa 6: las colecciones nuevas, ausentes en datos antiguos, cuentan como vacías.
-  assert.deepEqual(r.conteos, { clientes: 1, inventario: 1, ventas: 1, gastos: 0, movimientos: 0, pedidos: 0, materiales: 0, lotes: 0, movimientosMaterial: 0, proveedores: 0, compras: 0, transformaciones: 0, ordenesTrabajo: 0 });
+  // Etapa 6 y catálogo (2.2.0): las colecciones nuevas, ausentes en datos antiguos, cuentan como vacías.
+  assert.deepEqual(r.conteos, { clientes: 1, inventario: 1, ventas: 1, gastos: 0, movimientos: 0, pedidos: 0, materiales: 0, lotes: 0, movimientosMaterial: 0, proveedores: 0, compras: 0, transformaciones: 0, ordenesTrabajo: 0, modelos: 0, categoriasCatalogo: 0 });
 });
 
 test('esquema: ids repetidos o ausentes son errores en cualquier modo', () => {

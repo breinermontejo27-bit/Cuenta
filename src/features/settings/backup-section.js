@@ -16,7 +16,7 @@ import { notificar } from '../../ui/notifications/toast.js';
 import { interruptor, campo, valor, acciones, boton } from '../../ui/components/fields.js';
 import { operar } from '../../ui/operar.js';
 
-const NOMBRES = { clientes: 'Clientes', inventario: 'Productos', ventas: 'Ventas', gastos: 'Gastos', pedidos: 'Pendientes', movimientos: 'Movimientos de inventario' };
+const NOMBRES = { clientes: 'Clientes', inventario: 'Productos', ventas: 'Ventas', gastos: 'Gastos', pedidos: 'Pendientes', movimientos: 'Movimientos de inventario', modelos: 'Modelos del catálogo', categoriasCatalogo: 'Categorías del catálogo' };
 const MOTIVOS = {
   legado: 'Copia original de Cuentas (antes de importar)', 'antes de restaurar': 'Antes de restaurar un respaldo', 'antes de traer de nuevo': 'Antes de traer de nuevo los datos anteriores',
   diaria: 'Copia diaria automática', 'antes de migrar a v2': 'Antes de actualizar la estructura de los datos (v2)',
@@ -26,6 +26,7 @@ const fechaHora = (iso) => new Date(iso).toLocaleString('es', { day: '2-digit', 
 const etiquetaRegistro = (c, r) => ({
   clientes: r.nombre, inventario: r.nombre, ventas: `${r.fecha} · ${r.clienteNombre} · $${r.total}`, gastos: `${r.fecha} · ${r.descripcion} · $${r.monto}`,
   pedidos: `${r.clienteNombre} · ${(r.items || []).map((i) => i.nombre).join(', ')}`, movimientos: `${r.fecha} · ${r.productoNombre || ''} · ${r.tipo}`,
+  modelos: r.nombre, categoriasCatalogo: r.nombre,
 }[c] || r.id);
 
 function lineasConteo(conteos) {

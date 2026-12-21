@@ -108,8 +108,19 @@ export function cantidadesNecesarias(items) {
   return need;
 }
 
-/** RI-16 · Valida que alcance el disponible para los materiales (validarMateriales, L3057). Devuelve '' o el mensaje. */
+/**
+ * RI-16 · Valida que alcance el disponible para los materiales (validarMateriales, L3057). Devuelve '' o el mensaje.
+ * Corrección (catálogo 2.2.0, aprobada): un material de una prenda que ya no está en el inventario (se eliminó) no se
+ * trata como disponible sin límite: antes la venta pasaba sin descontarlo y sin avisar. `inventario` va sin eliminados.
+ */
 export function validarMateriales(items, pedidos, inventario) {
+  for (const it of items) {
+    for (const m of it.materiales || []) {
+      if (m.productoId && !inventario.some((x) => x.id === m.productoId)) {
+        return `El material ${m.nombre ? m.nombre + ' ' : ''}ya no está en el inventario (se eliminó). Quítalo de la prenda o recupéralo en Ajustes › Elementos eliminados.`;
+      }
+    }
+  }
   const need = {};
   items.forEach((it) => {
     if (it.productoId) need[it.productoId] = (need[it.productoId] || 0) + it.cantidad;

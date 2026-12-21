@@ -18,7 +18,12 @@ export const COLECCIONES_ORIGINALES = Object.freeze(['clientes', 'inventario', '
 // Etapa 6 (materiales, lotes, proveedores, compras y fabricación). Un respaldo o unos datos sin ellas valen igual
 // (se toman como listas vacías).
 export const COLECCIONES_ETAPA6 = Object.freeze(['materiales', 'lotes', 'movimientosMaterial', 'proveedores', 'compras', 'transformaciones', 'ordenesTrabajo']);
-export const COLECCIONES = Object.freeze([...COLECCIONES_ORIGINALES, ...COLECCIONES_ETAPA6]);
+// Catálogo de exhibición (2.2.0): modelos y sus categorías. Igual que las de la Etapa 6, un respaldo o unos datos
+// sin ellas valen igual (se toman como listas vacías).
+export const COLECCIONES_CATALOGO = Object.freeze(['modelos', 'categoriasCatalogo']);
+// Colecciones que pueden faltar en datos o respaldos anteriores (se toman como listas vacías).
+export const COLECCIONES_OPCIONALES = Object.freeze([...COLECCIONES_ETAPA6, ...COLECCIONES_CATALOGO]);
+export const COLECCIONES = Object.freeze([...COLECCIONES_ORIGINALES, ...COLECCIONES_ETAPA6, ...COLECCIONES_CATALOGO]);
 
 // Valores por defecto de los ajustes. Copia exacta de la versión original:
 // configuración inicial (index.html L465) + CONFIG_DEFAULTS (L474).

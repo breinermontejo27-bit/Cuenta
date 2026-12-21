@@ -13,7 +13,8 @@ const S = { negocioId: 'neg-1', usuarioId: 'usr-1', ahora: '2026-12-14T15:00:00.
 
 test('el envoltorio tiene los 7 campos acordados (estadoRegistro, no "estado", que ya usan los pedidos)', () => {
   assert.deepEqual([...CAMPOS_ENVOLTORIO], ['negocioId', 'creadoEn', 'creadoPor', 'modificadoEn', 'modificadoPor', 'version', 'estadoRegistro']);
-  assert.equal(VERSION_ESQUEMA, 3); // 3 desde la Etapa 6 (colecciones de materiales, proveedores y fabricación)
+  // 3 desde la Etapa 6 (materiales, proveedores y fabricación); 4 desde el catálogo de exhibición (2.2.0).
+  assert.equal(VERSION_ESQUEMA, 4);
 });
 
 test('sellar un registro nuevo: negocio y usuario de la sesión, versión 1, activo; los campos de siempre no cambian ni de orden', () => {
