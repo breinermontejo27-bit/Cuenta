@@ -6,7 +6,8 @@ Web pública de catálogo, independiente de la app Orisma. No la modifica, no le
 |---|---|
 | `identidad/` | Etapa 2: identidad visual aprobada |
 | `sitio/` | Etapa 3: la web. Se abre con `sitio/index.html` |
-| `pruebas/` | `node orisma-web/pruebas/reglas.js` |
+| `admin/` | Etapa 4: la administración. **No se sube con la web pública** |
+| `pruebas/` | `node orisma-web/pruebas/reglas.js` y `node orisma-web/pruebas/admin.js` |
 
 **Este repositorio es público.** No subas piezas, precios, fotos ni teléfonos reales. Las carpetas `logo/` son privadas y git las ignora; sin ellas, la web muestra el nombre escrito.
 
@@ -33,6 +34,28 @@ Reglas:
 - Precio vacío, 0, negativo o ilegible: «Consultar precio». Va al final al ordenar por precio.
 - `enlace` se asigna una vez y no cambia, aunque cambien el nombre o la referencia.
 - Cualquier campo fuera del contrato (costo, existencias, proveedor, composición…) se descarta. Aun así, **no debe enviarse**: lo que llega al navegador se puede leer.
+
+## Administración (`admin/`)
+
+Usa los estilos y las reglas de `sitio/`. Necesita servidor (por ejemplo `python3 -m http.server` en `orisma-web/`) para que funcione la vista previa.
+
+| Archivo | Responsabilidad |
+|---|---|
+| `js/reglas.js` | Modelos, categorías, estados, precios, publicación, copias y lectura de respaldos. Sin página |
+| `js/almacen.js` | Único archivo que guarda. Hoy: IndexedDB de este navegador |
+| `js/demo.js` | Inventario y costos inventados |
+| `js/app.js` | Pantallas |
+
+- **Modelo:** misma forma que `modelos` de Orisma (`id`, `tipo`, `nombre`, `codigo`, `categoriaId`, `etiquetas`, `descripcion`, `fotos`, `productoId` o `composicion` + `precio` + `ficha`), más lo propio de la web: `estado`, `enlace`, `enlaceFijo`, `disponibilidad`, `destacada`, `actualizado`.
+- **Pieza:** no guarda precio ni características; se leen siempre del producto. Un producto tiene como máximo un modelo.
+- **Fabricado:** precio propio o vacío. El costo de la composición es informativo y no descuenta nada.
+- **Publicar** exige nombre, categoría activa, una foto y, en las piezas, que el producto exista. El enlace queda fijo al publicar por primera vez.
+- **Archivar** no borra. Al recuperar vuelve como borrador.
+- **Ley y quilataje** solo salen si están verificados; los declarados se quedan aquí.
+- **Orden en la web:** destacadas, luego categoría y nombre.
+- **Sin accesos:** no hay usuarios ni contraseñas. Llegarán con los de Orisma en la integración.
+- **Dos espacios:** `demo` y `real` se guardan aparte.
+- **Dos pestañas:** si otra guardó antes, no se pisa su cambio.
 
 ## Antes de publicar
 

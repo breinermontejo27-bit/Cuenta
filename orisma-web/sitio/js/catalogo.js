@@ -9,7 +9,7 @@
 
   const DISPONIBILIDAD = { disponible: 'Disponible', encargo: 'Por encargo', agotada: 'No disponible por ahora' };
   // Características que se muestran, en este orden. Lo que no esté en la lista no llega a la página.
-  const CARACTERISTICAS = [['material', 'Material'], ['color', 'Color'], ['ley', 'Ley'], ['peso', 'Peso', 'g'], ['talla', 'Talla'], ['largo', 'Largo', 'cm'],
+  const CARACTERISTICAS = [['material', 'Material'], ['color', 'Color'], ['quilataje', 'Quilataje'], ['ley', 'Ley'], ['peso', 'Peso', 'g'], ['talla', 'Talla'], ['largo', 'Largo', 'cm'],
     ['ancho', 'Ancho', 'mm'], ['alto', 'Alto', 'mm'], ['diametro', 'Diámetro', 'mm'], ['tejido', 'Tejido o diseño'], ['piedras', 'Piedras'], ['broche', 'Broche']];
 
   /** Precio mostrable: número mayor que 0. Vacío, 0, negativo o ilegible → null («Consultar precio»). */
@@ -84,5 +84,5 @@
   /** Contorno del dedo (mm) → tallas. US: diámetro interior = 11,63 + 0,8128 × talla. Europea (ISO 8653): el contorno. */
   const tallaAnillo = (contorno) => { const d = contorno / Math.PI; return { diametro: d, us: Math.round((d - 11.63) / 0.8128 * 2) / 2, eu: Math.round(contorno) }; };
 
-  window.Orisma = Object.assign(window.Orisma || {}, { reglas: { DISPONIBILIDAD, preparar, precio, buscar, opciones, mensaje, total, tallaAnillo, numero, slug } });
+  window.Orisma = Object.assign(window.Orisma || {}, { reglas: { DISPONIBILIDAD, preparar, precio, buscar, opciones, mensaje, total, tallaAnillo, numero, slug, plano, precioValido, fotoSegura } });
 }
