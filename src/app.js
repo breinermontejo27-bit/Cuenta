@@ -18,6 +18,7 @@ import { instantaneaDiaria } from './operations/backup.js';
 
 import clientes from './features/clients/index.js';
 import inventario from './features/inventory/index.js';
+import catalogo from './features/catalog/index.js';
 import ventas from './features/sales/index.js';
 import facturas from './features/invoices/index.js';
 import gastos from './features/expenses/index.js';
@@ -29,7 +30,7 @@ import creditos from './features/credits/index.js';
 import inicio from './features/home/index.js';
 import mas from './features/more/index.js';
 
-const MODULOS = [inicio, clientes, inventario, ventas, facturas, gastos, materiales, proveedores, reportes, ajustes, mas];
+const MODULOS = [inicio, clientes, inventario, catalogo, ventas, facturas, gastos, materiales, proveedores, reportes, ajustes, mas];
 // Módulos sin pestaña propia que solo aportan hojas (se abren desde otros módulos).
 const MODULOS_DE_HOJAS = [creditos];
 

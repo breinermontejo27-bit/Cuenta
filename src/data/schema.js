@@ -7,9 +7,11 @@
 // 2 = modelo v2 (envoltorio con negocio, usuario, fechas, versión y estado; negocios y usuarios). Un respaldo con un
 // esquema mayor que este se rechaza (es de una versión más nueva de la app).
 // 3 = Etapa 6 (materiales, lotes, proveedores, compras y fabricación).
-export const VERSION_ESQUEMA = 3;
+// 4 = catálogo de exhibición (modelos y categorías del catálogo). Una versión anterior de la app rechaza estos
+//     respaldos en vez de restaurarlos sin el catálogo.
+export const VERSION_ESQUEMA = 4;
 
-import { COLECCIONES, COLECCIONES_ETAPA6, AJUSTES_INICIALES, CONFIG_DEFAULTS } from '../core/config.js';
+import { COLECCIONES, COLECCIONES_OPCIONALES, AJUSTES_INICIALES, CONFIG_DEFAULTS } from '../core/config.js';
 
 export { COLECCIONES };
 
@@ -19,6 +21,7 @@ export const CAMPOS_IMAGEN = {
   ventas: [['items', '*', 'foto'], ['items', '*', 'joya', 'foto']],
   pedidos: [['items', '*', 'foto']],
   ajustes: [['logo'], ['fotoPerfil'], ['firmaImg']],
+  modelos: [['fotos', '*', 'foto']],
 };
 
 // ----- Tipos de campo -----
@@ -64,6 +67,8 @@ const JOYA = {
   tejido: 'texto', broche: 'texto', piedras: 'texto', observacionesTecnicas: 'texto',
 };
 const FICHA_JOYA = { ...JOYA, foto: 'imagen' };
+// Ficha técnica propia de un modelo fabricado del catálogo (los mismos campos de la joya, sin la marca).
+const FICHA_MODELO = Object.fromEntries(Object.entries(JOYA).filter(([campo]) => campo !== 'esJoya'));
 const ITEM = {
   productoId: 'textoONulo', nombre: 'texto', precio: 'numero', cantidad: 'numero', caracteristicas: 'texto',
   foto: 'imagen', materiales: { lista: MATERIAL }, costo: 'numero', joya: { objeto: FICHA_JOYA },
@@ -170,6 +175,22 @@ export const FORMAS = {
     pesoFinal: 'numeroONulo', merma: 'numeroONulo', cancelacion: { objeto: { fecha: 'fecha', motivo: 'texto' } }, notas: 'texto',
     ...ENVOLTORIO,
   },
+  // ----- Catálogo de exhibición (2.2.0; docs/orisma-2.0/catalogo) -----
+  // Un modelo NO es un producto: no tiene existencias propias ni cambia el inventario. «pieza» apunta a un producto
+  // (precio y existencias se leen de él); «fabricado» guarda su composición (productos del inventario) y su precio.
+  modelos: {
+    _requeridos: ['id', 'tipo', 'nombre'], id: 'texto', tipo: 'texto', nombre: 'texto', codigo: 'texto',
+    categoriaId: 'texto', etiquetas: 'lista', descripcion: 'texto', fotos: { lista: { foto: 'imagen' } },
+    productoId: 'texto',
+    composicion: { lista: { productoId: 'texto', cantidad: 'numero', nota: 'texto' } },
+    precio: 'numero', ficha: { objeto: FICHA_MODELO },
+    activo: 'booleano',
+    ...ENVOLTORIO,
+  },
+  categoriasCatalogo: {
+    _requeridos: ['id', 'nombre'], id: 'texto', nombre: 'texto', orden: 'numero', activo: 'booleano',
+    ...ENVOLTORIO,
+  },
   ajustes: {
     _requeridos: [], nombre: 'texto', moneda: 'texto', impuesto: 'numero', siguienteFolio: 'numero', siguienteComprobante: 'numero',
     direccion: 'texto', telefono: 'texto', email: 'texto', logo: 'imagen', fotoPerfil: 'imagen', margenDefault: 'numeroOVacio',
@@ -230,8 +251,8 @@ export function revisarRegistro(coleccion, registro, ruta = coleccion) {
 export function revisarDatos(datos, modo = 'legado') {
   const errores = [], forma = [], huerfanas = [], conteos = {};
   for (const c of COLECCIONES) {
-    // Datos y respaldos anteriores a la Etapa 6 no traen sus colecciones: equivalen a listas vacías.
-    const lista = datos.colecciones[c] === undefined && COLECCIONES_ETAPA6.includes(c) ? [] : datos.colecciones[c];
+    // Datos y respaldos anteriores a la Etapa 6 (o al catálogo) no traen sus colecciones: equivalen a listas vacías.
+    const lista = datos.colecciones[c] === undefined && COLECCIONES_OPCIONALES.includes(c) ? [] : datos.colecciones[c];
     if (!Array.isArray(lista)) { errores.push(`${c}: no es una lista`); continue; }
     conteos[c] = lista.length;
     const vistos = new Set();
