@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Publicación de Orisma Web, contrato 1",
+  "description": "Todo lo que la web pública puede recibir. Es una lista cerrada: un campo que no está aquí no se publica.",
+  "type": "object", "additionalProperties": false,
+  "required": ["contrato", "demostracion", "config", "categorias", "joyas"],
+  "properties": {
+    "contrato": { "const": 1 },
+    "demostracion": { "type": "boolean" },
+    "config": {
+      "type": "object", "additionalProperties": false, "required": ["nombre", "moneda"],
+      "properties": {
+        "nombre": { "type": "string" }, "moneda": { "const": "COP" },
+        "whatsapp": { "type": "string", "pattern": "^(\\d{11,15})?$" }, "sitio": { "type": "string", "pattern": "^(https://\\S+)?$" },
+        "correo": { "type": "string" }, "direccion": { "type": "string" }, "horario": { "type": "string" }, "instagram": { "type": "string", "pattern": "^[\\w.]{0,30}$" }
+      }
+    },
+    "categorias": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["id", "nombre", "orden"], "properties": { "id": { "$ref": "#/$defs/id" }, "nombre": { "type": "string" }, "orden": { "type": "number" } } } },
+    "joyas": { "type": "array", "items": { "$ref": "#/$defs/joya" } }
+  },
+  "$defs": {
+    "id": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,64}$" },
+    "joya": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "enlace", "nombre", "categoriaId", "estado", "precio", "fotos", "caracteristicas"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" }, "enlace": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+        "nombre": { "type": "string" }, "referencia": { "type": "string" }, "descripcion": { "type": "string" }, "categoriaId": { "type": "string" },
+        "estado": { "const": "publicado" }, "precio": { "description": "COP. null significa «Consultar precio». Nunca 0.", "type": ["number", "null"], "exclusiveMinimum": 0 },
+        "disponibilidad": { "enum": ["", "disponible", "encargo", "agotada"] }, "destacada": { "type": "boolean" },
+        "fotos": { "type": "array", "maxItems": 8, "items": { "type": "object", "additionalProperties": false, "required": ["src"], "properties": { "src": { "$ref": "#/$defs/foto" }, "pequena": { "type": "string" }, "alt": { "type": "string" } } } },
+        "caracteristicas": {
+          "type": "object", "additionalProperties": false,
+          "properties": {
+            "material": { "type": "string" }, "color": { "type": "string" }, "quilataje": { "description": "Solo el verificado.", "type": "string" }, "ley": { "description": "Solo la verificada.", "type": "string" },
+            "peso": { "description": "Gramos", "type": "number", "exclusiveMinimum": 0 }, "talla": { "type": "string" }, "largo": { "description": "Centímetros", "type": "number", "exclusiveMinimum": 0 },
+            "ancho": { "description": "Milímetros", "type": "number", "exclusiveMinimum": 0 }, "alto": { "description": "Milímetros", "type": "number", "exclusiveMinimum": 0 }, "diametro": { "description": "Milímetros", "type": "number", "exclusiveMinimum": 0 },
+            "tejido": { "type": "string" }, "broche": { "type": "string" }, "piedras": { "type": "string" }
+          }
+        }
+      }
+    },
+    "foto": { "type": "string", "pattern": "^(img/|https://|data:image/(jpeg|png|webp);base64,)" }
+  }
+}

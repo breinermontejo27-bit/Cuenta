@@ -7,7 +7,8 @@ Web pública de catálogo, independiente de la app Orisma. No la modifica, no le
 | `identidad/` | Etapa 2: identidad visual aprobada |
 | `sitio/` | Etapa 3: la web. Se abre con `sitio/index.html` |
 | `admin/` | Etapa 4: la administración. **No se sube con la web pública** |
-| `pruebas/` | `node orisma-web/pruebas/reglas.js` y `node orisma-web/pruebas/admin.js` |
+| `docs/` | Etapa 5: [plan de integración](docs/INTEGRACION.md) y esquema del contrato |
+| `pruebas/` | `reglas.js`, `admin.js` y `compatibilidad.mjs` (se ejecutan con `node`) |
 
 **Este repositorio es público.** No subas piezas, precios, fotos ni teléfonos reales. Las carpetas `logo/` son privadas y git las ignora; sin ellas, la web muestra el nombre escrito.
 
