@@ -1,11 +1,11 @@
 // Más (ajuste visual final, Estilo 1 aprobado): en el teléfono reúne lo que no cabe en la barra de abajo:
-// Facturas, Gastos, Materiales (Etapa 6), Reportes, Créditos, Pendientes y Ajustes. En el computador no aparece: todo está en la barra lateral.
+// Catálogo (2.2.0), Facturas, Gastos, Materiales (Etapa 6), Reportes, Créditos, Pendientes y Ajustes. En el computador no aparece: todo está en la barra lateral.
 
 import { irA, pedirHoja } from '../../core/navigation.js';
 import { html, icono, montar } from '../../ui/html.js';
 
 const DESTINOS = [
-  ['facturas', 'Facturas', 'facturas'], ['gastos', 'Gastos', 'gastos'], ['materiales', 'Materiales', 'inventario'], ['proveedores', 'Proveedores', 'clientes'], ['reportes', 'Reportes', 'reportes'],
+  ['catalogo', 'Catálogo', 'catalogo'], ['facturas', 'Facturas', 'facturas'], ['gastos', 'Gastos', 'gastos'], ['materiales', 'Materiales', 'inventario'], ['proveedores', 'Proveedores', 'clientes'], ['reportes', 'Reportes', 'reportes'],
   ['creditos', 'Créditos', 'caja'], ['pendientes', 'Pendientes', 'calendario'], ['ajustes', 'Ajustes', 'ajustes'],
 ];
 

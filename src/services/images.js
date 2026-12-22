@@ -3,10 +3,11 @@
 export const MAX_BYTES = 15 * 1024 * 1024;
 
 /**
- * Reduce una imagen a `maxLado` píxeles en su lado mayor y la devuelve como data URL JPEG (calidad 0,85).
+ * Reduce una imagen a `maxLado` píxeles en su lado mayor y la devuelve como data URL JPEG (calidad 0,85, o la que se
+ * pida: el catálogo usa fotos más grandes con un poco más de compresión).
  * @returns {Promise<string>}  rechaza con un mensaje entendible si no se puede
  */
-export function prepararImagen(archivo, maxLado) {
+export function prepararImagen(archivo, maxLado, calidad = 0.85) {
   return new Promise((ok, ko) => {
     if (!archivo) { ko(new Error('No elegiste ninguna imagen.')); return; }
     if (archivo.size > MAX_BYTES) { ko(new Error('La imagen es muy pesada. Elige una de menos de 15 MB.')); return; }
@@ -22,7 +23,7 @@ export function prepararImagen(archivo, maxLado) {
         const lienzo = document.createElement('canvas');
         lienzo.width = w; lienzo.height = h;
         lienzo.getContext('2d').drawImage(img, 0, 0, w, h);
-        ok(lienzo.toDataURL('image/jpeg', 0.85));
+        ok(lienzo.toDataURL('image/jpeg', calidad));
       };
       img.src = e.target.result;
     };

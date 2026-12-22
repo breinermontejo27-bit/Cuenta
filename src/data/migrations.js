@@ -2,7 +2,7 @@
 // el navegador los ejecuta en orden al abrir una base más antigua. Nunca se edita un paso ya publicado:
 // los cambios futuros se agregan como pasos nuevos.
 
-import { COLECCIONES_ORIGINALES, COLECCIONES_ETAPA6 } from '../core/config.js';
+import { COLECCIONES_ORIGINALES, COLECCIONES_ETAPA6, COLECCIONES_CATALOGO } from '../core/config.js';
 
 export const PASOS = [
   {
@@ -53,6 +53,18 @@ export const PASOS = [
         almacen.createIndex('n', 'n');
         almacen.createIndex('negocio', 'r.negocioId');
         if (CON_FECHA_ETAPA6.includes(c)) almacen.createIndex('negocio_fecha', ['r.negocioId', 'r.fecha']);
+      }
+    },
+  },
+  {
+    version: 5,
+    descripcion: 'Catálogo de exhibición (2.2.0): modelos y categorías del catálogo. Solo crea almacenes vacíos; no toca los datos existentes',
+    aplicar(db) {
+      for (const c of COLECCIONES_CATALOGO) {
+        if (db.objectStoreNames.contains(c)) continue;
+        const almacen = db.createObjectStore(c, { keyPath: 'k' });
+        almacen.createIndex('n', 'n');
+        almacen.createIndex('negocio', 'r.negocioId');
       }
     },
   },
