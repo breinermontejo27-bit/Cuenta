@@ -1,5 +1,5 @@
 // Pantallas de la administración. Las reglas están en reglas.js y el guardado en almacen.js.
-// Rutas (#): modelos, nuevo, modelo-<id>, categorias, comercial, copias, ver-web.
+// Rutas (#): modelos, nuevo, modelo-<id>, categorias, comercial, copias, ver-web, publicar.
 {
   const { reglas: A, almacen, demo } = window.OrismaAdmin; const W = window.Orisma.reglas; const BASE = document.body.dataset.sitio;
   const $ = (s, en = document) => en.querySelector(s); const $$ = (s, en = document) => [...en.querySelectorAll(s)];
@@ -133,30 +133,29 @@
   // ---------- Datos comerciales
   function pintarComercial() {
     const c = { ...A.CONFIG, ...datos.config };
-    main.innerHTML = `<div class="cabeza"><h1 tabindex="-1">Datos comerciales</h1></div><p class="guia">Son públicos: aparecen en la web. Lo que dejes vacío no se muestra.</p><br><form id="comercial" novalidate><div class="rejilla">${campo('whatsapp', 'WhatsApp', c.whatsapp, 'inputmode="tel" placeholder="57 300 000 0000"', 'Con indicativo del país. Aquí llegarán los mensajes.')}${campo('correo', 'Correo', c.correo, 'inputmode="email"')}${campo('instagram', 'Instagram', c.instagram, 'placeholder="usuario"')}${campo('direccion', 'Dirección', c.direccion)}${campo('horario', 'Horario', c.horario)}${campo('sitio', 'Dirección de la web', c.sitio, 'inputmode="url" placeholder="https://"', 'Cuando exista, los mensajes llevarán el enlace de cada joya.')}</div><br><label class="casilla"><input type="checkbox" name="mostrarPrecios"${c.mostrarPrecios !== false ? ' checked' : ''}><span>Mostrar precios en la web<small>Si lo quitas, todas dirán «Consultar precio». Los precios no se borran.</small></span></label><br><button type="submit" class="boton">Guardar</button></form>`;
+    main.innerHTML = `<div class="cabeza"><h1 tabindex="-1">Datos comerciales</h1></div><p class="guia">Son públicos: aparecen en la web. Lo que dejes vacío no se muestra.</p><br><form id="comercial" novalidate><div class="rejilla">${campo('whatsapp', 'WhatsApp', c.whatsapp, 'inputmode="tel" placeholder="57 300 000 0000"', 'Con indicativo del país. Aquí llegarán los mensajes.')}${campo('correo', 'Correo', c.correo, 'inputmode="email"')}${campo('instagram', 'Instagram', c.instagram, 'placeholder="usuario"')}${campo('direccion', 'Dirección', c.direccion)}${campo('horario', 'Horario', c.horario)}${campo('sitio', 'Dirección de la web', c.sitio, 'inputmode="url" placeholder="https://"', 'Cuando exista, los mensajes llevarán el enlace de cada joya.')}</div><br><label class="casilla"><input type="checkbox" name="mostrarPrecios"${c.mostrarPrecios !== false ? ' checked' : ''}><span>Mostrar precios en la web<small>Si lo quitas, todas dirán «Consultar precio». Los precios no se borran.</small></span></label><br><h2>Condiciones</h2><p class="ayuda">Escribe solo lo que Orisma cumple. Lo vacío no aparece en la página Condiciones.</p><br><div class="rejilla">${W.CONDICIONES.map(([k, n]) => `<label class="campo"><span>${n}</span><textarea name="c-${k}" rows="4" maxlength="2000">${esc(c.condiciones?.[k])}</textarea></label>`).join('')}</div><br><button type="submit" class="boton">Guardar</button></form>`;
   }
 
   async function guardarComercial() {
-    const f = $('#comercial'); const r = A.guardarConfig(datos, { ...Object.fromEntries(new FormData(f)), mostrarPrecios: f.elements.mostrarPrecios.checked }); marcarError(r);
+    const f = $('#comercial'); const v = Object.fromEntries(new FormData(f)); const r = A.guardarConfig(datos, { ...v, condiciones: Object.fromEntries(W.CONDICIONES.map(([k]) => [k, v['c-' + k]])), mostrarPrecios: f.elements.mostrarPrecios.checked }); marcarError(r);
     if (!r.ok || !(await aplicar(r.datos, 'Datos guardados.'))) return false; sucio = false; pintarComercial(); $('h1').focus({ preventScroll: true }); return true;
   }
 
   // ---------- Copias
   function pintarCopias() {
-    const n = datos.modelos.length; const pub = A.publicar(datos).joyas.length; const archivo = (id, t, clase = '') => `<label class="boton ${clase} archivo">${t}<input type="file" id="${id}" accept=".json,application/json"></label>`;
+    const n = datos.modelos.length; const archivo = (id, t, clase = '') => `<label class="boton ${clase} archivo">${t}<input type="file" id="${id}" accept=".json,application/json"></label>`;
     main.innerHTML = `<div class="cabeza"><h1 tabindex="-1">Copias</h1></div><p class="guia">Este trabajo se guarda solo en este navegador. Descarga una copia con frecuencia: si borras los datos del navegador, se pierde.</p><br><div class="bloques">
       <section class="bloque"><h2>Copia de seguridad</h2><p>Todo tu trabajo: ${n === 1 ? '1 modelo' : n + ' modelos'}, fotos, costos y datos comerciales. Es privada, no la compartas.</p><div class="acciones"><button type="button" class="boton" data-bajar="copia">Descargar copia</button>${archivo('subirCopia', 'Restaurar una copia', 'linea')}</div><div data-error="copia"></div></section>
       <section class="bloque"><h2>Traer de Orisma</h2><p>Carga un respaldo sin frase. Trae productos, categorías y modelos nuevos como borradores a «Mi catálogo». No cambia lo que ya editaste ni toca la app.</p>${archivo('subirOrisma', 'Cargar respaldo')}<p class="ayuda">Es una ayuda temporal; la conexión definitiva se hará en la integración.</p><div data-error="orisma"></div></section>
-      <section class="bloque"><h2>Archivo para la web</h2><p>Solo lo público: ${pub === 1 ? '1 joya publicada' : pub + ' joyas publicadas'}. Sin costos, composición, inventario ni borradores.</p><button type="button" class="boton linea" data-bajar="publicacion">Descargar publicación</button></section>
       ${espacio === 'demo' ? '<section class="bloque"><h2>Demostración</h2><p>Vuelve a los ejemplos originales. No afecta «Mi catálogo».</p><button type="button" class="boton linea" data-reiniciar>Reiniciar demostración</button></section>' : ''}</div>`;
   }
   async function bajar(nombre, objeto) {
-    const texto = JSON.stringify(objeto);
+    const texto = objeto instanceof Blob ? objeto : JSON.stringify(objeto);
     try {
       if (window.claude?.use) { const d = await window.claude.use('downloads'); if (!d) throw new Error('sin descargas'); await d.save({ filename: nombre, data: texto }); }
       else { const u = URL.createObjectURL(new Blob([texto], { type: 'application/json' })); const a = document.createElement('a'); a.href = u; a.download = nombre; a.click(); setTimeout(() => URL.revokeObjectURL(u), 10000); }
-      avisar('Descarga preparada.');
-    } catch (_) { avisar('No se descargó el archivo.'); }
+      avisar('Descarga preparada.'); return true;
+    } catch (_) { avisar('No se descargó el archivo.'); return false; }
   }
   async function subirCopia(f) {
     const r = A.leerCopia(await f.text()); marcarError(r); if (!r.ok) return;
@@ -168,6 +167,27 @@
     const partes = [`${s.productos} productos`, `${s.nuevos} modelos nuevos`, s.yaEstaban ? `${s.yaEstaban} ya estaban y no cambian` : '', s.omitidos.length ? `${s.omitidos.length} no se pueden traer (${s.omitidos.slice(0, 3).join(' ')})` : ''].filter(Boolean).join(', ');
     if (!(await preguntar('Traer a «Mi catálogo»', partes + '.', [['si', 'Traer'], ['', 'Cancelar']]))) return;
     try { const nueva = await almacen.guardar('real', r.datos, base.rev); ponerEspacio('real'); datos = r.datos; rev = nueva; filtro = { texto: '', estado: 'borrador' }; avisar('Listo. Los modelos nuevos están en borradores.'); pintarEspacio(); if (location.hash === '#modelos') ir(); else location.hash = 'modelos'; } catch (_) { avisar(NO_GUARDO); }
+  }
+
+  // ---------- Publicar: paquete completo de la web
+  function pintarPublicar() {
+    const p = A.publicar(datos, { demostracion: espacio === 'demo' }); const d = A.diferencia(p, datos.ultima); const c = p.config; const n = p.joyas.length;
+    const falta = [!c.whatsapp && 'WhatsApp: el cliente tendrá que copiar el mensaje.', !c.sitio && 'Dirección de la web: al compartir una joya no saldrá su foto, y Google no la mostrará.', !(c.correo || c.direccion || c.instagram) && 'Otro dato de contacto.', !Object.keys(c.condiciones).length && 'Condiciones: garantía, cambios, envíos.'].filter(Boolean);
+    const li = (l) => `<ul class="puntos">${l.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`; const bloque = (t, l) => (l.length ? `<h3>${t} (${l.length})</h3>${li(l)}` : '');
+    main.innerHTML = `<div class="cabeza"><h1 tabindex="-1">Publicar</h1></div><p class="guia">Prepara un archivo ZIP con la web completa para subirla a tu alojamiento. Nada llega a internet desde aquí.</p><br><div class="bloques">
+      <section class="bloque"><h2>${datos.ultima ? 'Qué cambia' : 'Primera publicación'}</h2><p>${n === 1 ? '1 joya' : n + ' joyas'} en total.${datos.ultima ? ` Último paquete: ${new Date(datos.ultima.fecha).toLocaleDateString('es-CO', { dateStyle: 'long' })}.` : ''}</p>${datos.ultima ? bloque('Nuevas', d.nuevas.map((j) => j.nombre)) + bloque('Salen de la web', d.retiradas.map((j) => j.nombre)) + bloque('Precios que cambian', d.precios.map((x) => `${x.nombre}: ${W.precio(x.antes)} → ${W.precio(x.ahora)}`)) || '<p class="ayuda">Mismas joyas y precios. Pueden cambiar textos, fotos o datos comerciales.</p>' : ''}</section>
+      <section class="bloque"><h2>Antes de publicar</h2>${falta.length ? `<p>Falta completar:</p>${li(falta)}<a class="enlace" href="#comercial">Ir a datos comerciales</a>` : '<p>Los datos comerciales están completos.</p>'}${espacio === 'demo' ? '<p class="error">Estás en la demostración. El paquete sirve para probar; los buscadores no lo mostrarán.</p>' : ''}</section>
+      <section class="bloque"><h2>Paquete</h2><p>Incluye solo lo público. Sin costos, composición, inventario, borradores ni esta administración.</p><button type="button" class="boton" data-paquete${n ? '' : ' disabled'}>Descargar paquete</button>${n ? '' : '<p class="error">Publica al menos una joya.</p>'}</section></div>`;
+  }
+  async function descargarPaquete(b) {
+    const p = A.publicar(datos, { demostracion: espacio === 'demo' }); const d = A.diferencia(p, datos.ultima); const enEspacio = espacio;
+    if (d.riesgo && !(await preguntar('Saldrán muchas joyas de la web', `${d.retiradas.length} de ${datos.ultima.joyas.length} joyas dejarán de verse. ¿Es lo que quieres?`, [['si', 'Continuar'], ['', 'Cancelar']]))) return;
+    b.disabled = true; b.textContent = 'Preparando…';
+    try {
+      const zip = await window.OrismaAdmin.paquete.armar(p, BASE);
+      if (await bajar(`orisma-web-${enEspacio === 'demo' ? 'demo-' : ''}${new Date().toLocaleDateString('sv')}.zip`, zip) && espacio === enEspacio) await aplicar({ ...datos, ultima: A.huella(p, ahora()) });
+    } catch (_) { avisar('No se pudo preparar el paquete. Abre la administración desde un servidor e inténtalo otra vez.'); }
+    if (location.hash === '#publicar') pintarPublicar();
   }
 
   // ---------- Vista previa de la web
@@ -198,7 +218,7 @@
   }
   function ir(primera) {
     const h = location.hash.slice(1) || 'modelos'; actual = location.hash; ed = null; sucio = false; const m = h.startsWith('modelo-') ? datos.modelos.find((x) => x.id === h.slice(7)) : null;
-    const v = { modelos: pintarModelos, nuevo: () => abrirEditor(null), categorias: pintarCategorias, comercial: pintarComercial, copias: pintarCopias, 'ver-web': pintarVista }; const vista = Object.hasOwn(v, h) ? h : 'modelos';
+    const v = { modelos: pintarModelos, nuevo: () => abrirEditor(null), categorias: pintarCategorias, comercial: pintarComercial, copias: pintarCopias, publicar: pintarPublicar, 'ver-web': pintarVista }; const vista = Object.hasOwn(v, h) ? h : 'modelos';
     if (m) abrirEditor(m); else v[vista]();
     if (primera === true && caliente?.data?.ed && caliente.data.hash === actual && (m || h === 'nuevo')) { abrirEditor(m, caliente.data.ed); refrescar(); }
     $$('.barra nav a').forEach((a) => { if (a.getAttribute('href') === '#' + (m || h === 'nuevo' ? 'modelos' : vista)) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
@@ -222,7 +242,8 @@
       if (!d.valor && n && !(await preguntar('Archivar esta categoría', `${n === 1 ? 'Una joya publicada quedará' : n + ' joyas publicadas quedarán'} visible${n === 1 ? '' : 's'} en la web, pero sin categoría, hasta que elijas otra.`, [['si', 'Archivar'], ['', 'Cancelar']]))) return;
       if (await aplicar(A.activarCategoria(datos, d.activar, !!d.valor), d.valor ? 'Categoría recuperada.' : 'Categoría archivada.')) pintarCategorias();
     } else if ('sugeridas' in d) { let x = datos; for (const nombre of A.CATEGORIAS_SUGERIDAS) { const r = A.guardarCategoria(x, { nombre }, nuevoId); if (r.ok) x = r.datos; } if (await aplicar(x, 'Categorías agregadas.')) pintarCategorias(); }
-    else if (d.bajar) { const dia = new Date().toLocaleDateString('sv'); if (d.bajar === 'copia') bajar(`orisma-web-copia-${espacio}-${dia}.json`, { tipo: 'orisma-web-copia', fecha: ahora(), datos }); else bajar(`orisma-web-publicacion-${dia}.json`, A.publicar(datos, { demostracion: espacio === 'demo' })); }
+    else if (d.bajar) { const dia = new Date().toLocaleDateString('sv'); if (d.bajar === 'copia') bajar(`orisma-web-copia-${espacio}-${dia}.json`, { tipo: 'orisma-web-copia', fecha: ahora(), datos }); }
+    else if ('paquete' in d) descargarPaquete(b);
     else if ('reiniciar' in d) { if (await preguntar('Reiniciar la demostración', 'Se pierden los cambios que hiciste en los ejemplos.', [['si', 'Reiniciar'], ['', 'Cancelar']]) && await aplicar(demo(), 'Demostración reiniciada.')) pintarCopias(); }
     else if (d.espacio) { if (await puedeSalir()) { ponerEspacio(d.espacio); filtro = { texto: '', estado: d.espacio === 'demo' ? 'publicado' : '' }; if (/^#modelo-/.test(location.hash)) history.replaceState(null, '', '#modelos'); await cargar(); $('[data-espacio]')?.focus(); } }
     else if ('ancho' in d) { celular = !!d.ancho; $('.marco').classList.toggle('celular', celular); $$('[data-ancho]').forEach((x) => x.setAttribute('aria-pressed', x === b)); }

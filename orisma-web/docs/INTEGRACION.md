@@ -36,7 +36,7 @@ inventario + modelos + categorías  ──►  publicacion.json + fotos  ──�
 | Nombre comercial, referencia, descripción, fotos | Modelo | Igual |
 | Categorías y su orden | `categoriasCatalogo` | Solo las activas con joyas publicadas |
 | Estado, enlace, disponibilidad, destacada | Modelo, bloque nuevo `web` | Igual |
-| WhatsApp, contacto, mostrar precios | Bloque nuevo `web` en los ajustes | Lo vacío no se muestra |
+| WhatsApp, contacto, condiciones, mostrar precios | Bloque nuevo `web` en los ajustes | Lo vacío no se muestra |
 | Existencias | Inventario | **No salen**, y no cambian la disponibilidad por sí solas |
 | Selección del cliente | Navegador del cliente | No llega a Orisma ni reserva nada |
 
@@ -59,7 +59,7 @@ Son aditivos y se harán en una versión nueva, con respaldo previo.
 ```js
 modelo.web  = { estado, enlace, enlaceFijo, disponibilidad, destacada, publicadoEn }
 modelo.fotos = [{ foto, alt }]                       // se agrega alt
-ajustes.web = { whatsapp, sitio, correo, direccion, horario, instagram, mostrarPrecios }
+ajustes.web = { whatsapp, sitio, correo, direccion, horario, instagram, condiciones, mostrarPrecios }
 ```
 
 1. **Subir el esquema de 4 a 5**, para que una versión anterior rechace estos respaldos en vez de perder el bloque `web`.
@@ -93,7 +93,7 @@ La pantalla `admin/` es un modelo funcional. Al integrar, sus reglas y pantallas
 1. Se revisa el permiso y se genera la publicación con los datos de ese momento.
 2. Se valida contra el esquema. Si algo falla, no se publica nada.
 3. Se muestra la diferencia: joyas nuevas, retiradas y **precios que cambian**. La persona confirma.
-4. Se suben primero las fotos, cada una con un nombre según su contenido (`img/<huella>.webp`), y **al final** `publicacion.json`. Así la web nunca ve una publicación a medias.
+4. Se suben primero las fotos, cada una con un nombre según su contenido (`img/<huella>`), y **al final** `publicacion.json`. Así la web nunca ve una publicación a medias.
 5. Se guarda la publicación anterior para poder volver atrás.
 
 Reglas de protección:
@@ -126,6 +126,8 @@ El respaldo JSON sirve para la carga inicial y para emergencias. **No es la sinc
 - `admin/` no se sube con la web pública.
 
 ## 9. Decisiones
+
+El dueño aprobó las cuatro recomendaciones el 22 de diciembre de 2026. La 1A y la 4B ya están construidas en `admin/js/paquete.js`.
 
 | # | Decisión | Alternativas | Recomendación |
 |---|---|---|---|

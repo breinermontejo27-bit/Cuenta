@@ -12,7 +12,8 @@
       "properties": {
         "nombre": { "type": "string" }, "moneda": { "const": "COP" },
         "whatsapp": { "type": "string", "pattern": "^(\\d{11,15})?$" }, "sitio": { "type": "string", "pattern": "^(https://\\S+)?$" },
-        "correo": { "type": "string" }, "direccion": { "type": "string" }, "horario": { "type": "string" }, "instagram": { "type": "string", "pattern": "^[\\w.]{0,30}$" }
+        "correo": { "type": "string" }, "direccion": { "type": "string" }, "horario": { "type": "string" }, "instagram": { "type": "string", "pattern": "^[\\w.]{0,30}$" },
+        "condiciones": { "description": "Textos informativos que escribe el negocio. Lo vacío no se muestra.", "type": "object", "additionalProperties": false, "properties": { "garantia": { "type": "string" }, "cambios": { "type": "string" }, "fabricacion": { "type": "string" }, "envios": { "type": "string" }, "pagos": { "type": "string" }, "datos": { "type": "string" } } }
       }
     },
     "categorias": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["id", "nombre", "orden"], "properties": { "id": { "$ref": "#/$defs/id" }, "nombre": { "type": "string" }, "orden": { "type": "number" } } } },

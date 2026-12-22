@@ -12,6 +12,8 @@
   const CARACTERISTICAS = [['material', 'Material'], ['color', 'Color'], ['quilataje', 'Quilataje'], ['ley', 'Ley'], ['peso', 'Peso', 'g'], ['talla', 'Talla'], ['largo', 'Largo', 'cm'],
     ['ancho', 'Ancho', 'mm'], ['alto', 'Alto', 'mm'], ['diametro', 'Diámetro', 'mm'], ['tejido', 'Tejido o diseño'], ['piedras', 'Piedras'], ['broche', 'Broche']];
 
+  const CONDICIONES = [['garantia', 'Garantía'], ['cambios', 'Cambios y devoluciones'], ['fabricacion', 'Tiempos de fabricación'], ['envios', 'Envíos'], ['pagos', 'Formas de pago'], ['datos', 'Tratamiento de datos personales']];
+
   /** Precio mostrable: número mayor que 0. Vacío, 0, negativo o ilegible → null («Consultar precio»). */
   function precioValido(x) {
     const n = typeof x === 'number' ? x : texto(x) === '' ? NaN : Number(x);
@@ -47,7 +49,8 @@
     });
     return {
       demostracion: d.demostracion === true, categorias, joyas,
-      config: { whatsapp: texto(c.whatsapp).replace(/\D/g, ''), sitio: /^https:\/\/[^\s#]+$/.test(texto(c.sitio)) ? texto(c.sitio) : '', correo: texto(c.correo), direccion: texto(c.direccion), horario: texto(c.horario), instagram: texto(c.instagram).replace(/^@/, '') },
+      config: { whatsapp: texto(c.whatsapp).replace(/\D/g, ''), sitio: /^https:\/\/[^\s#]+$/.test(texto(c.sitio)) ? texto(c.sitio) : '', correo: texto(c.correo), direccion: texto(c.direccion), horario: texto(c.horario), instagram: texto(c.instagram).replace(/^@/, ''),
+        condiciones: CONDICIONES.map(([k, n]) => [n, texto((c.condiciones || {})[k])]).filter(([, v]) => v) },
     };
   }
 
@@ -72,10 +75,12 @@
     return { material: u('material').map((x) => [x, x]), color: u('color').map((x) => [x, x]), disponibilidad: Object.entries(DISPONIBILIDAD).filter(([k]) => joyas.some((j) => j.disponibilidad === k)) };
   };
 
+  /** Dirección para compartir una joya. `paginas`: la web publicada tiene una página propia por joya. */
+  const direccion = (j, sitio, paginas) => (paginas ? `${sitio.replace(/\/?$/, '/')}joya/${j.enlace}/` : `${sitio}#joya-${j.enlace}`);
   /** Mensaje para WhatsApp: [[joya, cantidad]…]. `sitio` vacío: sin enlaces. No vende, reserva ni descuenta nada. */
-  function mensaje(items, sitio) {
+  function mensaje(items, sitio, paginas = false) {
     const una = items.length === 1 && items[0][1] === 1;
-    const lineas = items.map(([j, n]) => [`${una ? '' : `${n} × `}${j.nombre}${j.referencia ? ` (${j.referencia})` : ''}`, j.precio === null ? 'Precio por consultar' : `${precio(j.precio)} COP${n > 1 ? ' cada una' : ''}`, sitio ? `${sitio}#joya-${j.enlace}` : ''].filter(Boolean).join('\n'));
+    const lineas = items.map(([j, n]) => [`${una ? '' : `${n} × `}${j.nombre}${j.referencia ? ` (${j.referencia})` : ''}`, j.precio === null ? 'Precio por consultar' : `${precio(j.precio)} COP${n > 1 ? ' cada una' : ''}`, sitio ? direccion(j, sitio, paginas) : ''].filter(Boolean).join('\n'));
     return [una ? 'Hola, Orisma. Me interesa esta joya:' : 'Hola, Orisma. Me interesan estas joyas:', ...lineas, una ? '¿Está disponible?' : '¿Están disponibles?'].join('\n\n');
   }
   /** Suma de lo que tiene precio, y si quedó algo por consultar. */
@@ -84,5 +89,5 @@
   /** Contorno del dedo (mm) → tallas. US: diámetro interior = 11,63 + 0,8128 × talla. Europea (ISO 8653): el contorno. */
   const tallaAnillo = (contorno) => { const d = contorno / Math.PI; return { diametro: d, us: Math.round((d - 11.63) / 0.8128 * 2) / 2, eu: Math.round(contorno) }; };
 
-  window.Orisma = Object.assign(window.Orisma || {}, { reglas: { DISPONIBILIDAD, preparar, precio, buscar, opciones, mensaje, total, tallaAnillo, numero, slug, plano, precioValido, fotoSegura } });
+  window.Orisma = Object.assign(window.Orisma || {}, { reglas: { DISPONIBILIDAD, CONDICIONES, direccion, preparar, precio, buscar, opciones, mensaje, total, tallaAnillo, numero, slug, plano, precioValido, fotoSegura } });
 }

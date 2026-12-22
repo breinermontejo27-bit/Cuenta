@@ -19,7 +19,7 @@
     ['peso', 'Peso (g)', 'numero', 'peso'], ['longitud', 'Largo (cm)', 'numero', 'largo'], ['talla', 'Talla', 'texto', 'talla'], ['anchoMm', 'Ancho (mm)', 'numero', 'ancho'], ['altoMm', 'Alto (mm)', 'numero', 'alto'], ['diametroMm', 'Diámetro (mm)', 'numero', 'diametro'],
     ['tejido', 'Tejido o diseño', 'texto', 'tejido'], ['broche', 'Broche', 'texto', 'broche'], ['piedras', 'Piedras', 'texto', 'piedras'], ['observacionesTecnicas', 'Observaciones internas', 'texto']];
   const CATEGORIAS_SUGERIDAS = ['Pulseras', 'Cadenas', 'Anillos', 'Aretes', 'Dijes', 'Conjuntos'];
-  const CONFIG = { whatsapp: '', sitio: '', correo: '', direccion: '', horario: '', instagram: '', mostrarPrecios: true };
+  const CONFIG = { whatsapp: '', sitio: '', correo: '', direccion: '', horario: '', instagram: '', condiciones: {}, mostrarPrecios: true };
 
   /** «1.980.000», «$ 1980000» → 1980000. Vacío → null. Lo dudoso → NaN (nunca se adivina). */
   function dinero(x) {
@@ -130,7 +130,7 @@
 
   // ---------- Configuración comercial
   function guardarConfig(datos, f) {
-    const c = { whatsapp: t(f.whatsapp).replace(/[\s()+-]/g, ''), sitio: t(f.sitio).split('#')[0], correo: t(f.correo), direccion: t(f.direccion), horario: t(f.horario), instagram: t(f.instagram).replace(/^(https:\/\/)?(www\.)?instagram\.com\//i, '').replace(/^@|\/.*$/g, ''), mostrarPrecios: f.mostrarPrecios !== false };
+    const c = { whatsapp: t(f.whatsapp).replace(/[\s()+-]/g, ''), sitio: t(f.sitio).split(/[?#]/)[0].replace(/index\.html$/, '').replace(/([^/])$/, '$1/'), correo: t(f.correo), direccion: t(f.direccion), horario: t(f.horario), instagram: t(f.instagram).replace(/^(https:\/\/)?(www\.)?instagram\.com\//i, '').replace(/^@|\/.*$/g, ''), condiciones: Object.fromEntries(R.CONDICIONES.map(([k]) => [k, t((f.condiciones || {})[k]).slice(0, 2000)]).filter(([, v]) => v)), mostrarPrecios: f.mostrarPrecios !== false };
     if (c.whatsapp && !/^\d{11,15}$/.test(c.whatsapp)) return mal('whatsapp', 'Escribe el número con el indicativo del país. En Colombia: 57 y los 10 dígitos.');
     if (c.sitio && !/^https:\/\/[^\s"'<>]+\.[^\s"'<>]+$/.test(c.sitio)) return mal('sitio', 'Debe empezar por https://');
     if (c.correo && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c.correo)) return mal('correo', 'Revisa el correo.');
@@ -146,7 +146,15 @@
       .map(([m, v]) => ({ id: m.id, enlace: m.enlace, nombre: m.nombre, referencia: m.codigo, descripcion: m.descripcion, categoriaId: pos.has(m.categoriaId) ? m.categoriaId : '', estado: 'publicado',
         precio: con.mostrarPrecios === false ? null : v.precio, disponibilidad: m.disponibilidad, destacada: m.destacada === true, fotos: lista(m.fotos).map((x) => ({ src: x.foto, pequena: x.pequena || '', alt: x.alt || '' })),
         caracteristicas: Object.fromEntries(FICHA.filter(([k, , , pub]) => pub && v.ficha[k]).map(([k, , , pub]) => [pub, v.ficha[k]])) }));
-    return { contrato: 1, demostracion, config: { nombre: 'Orisma', moneda: 'COP', whatsapp: con.whatsapp, sitio: con.sitio, correo: con.correo, direccion: con.direccion, horario: con.horario, instagram: con.instagram }, categorias: cats.map((c, i) => ({ id: c.id, nombre: c.nombre, orden: i + 1 })), joyas };
+    return { contrato: 1, demostracion, config: { nombre: 'Orisma', moneda: 'COP', whatsapp: con.whatsapp, sitio: con.sitio, correo: con.correo, direccion: con.direccion, horario: con.horario, instagram: con.instagram, condiciones: con.condiciones || {} }, categorias: cats.map((c, i) => ({ id: c.id, nombre: c.nombre, orden: i + 1 })), joyas };
+  }
+
+  /** Lo mínimo para comparar con la próxima publicación. */
+  const huella = (p, fecha) => ({ fecha, joyas: p.joyas.map((j) => ({ id: j.id, nombre: j.nombre, precio: j.precio })) });
+  /** Qué cambia frente a la última: joyas nuevas, retiradas y precios distintos. `riesgo`: retira más de la mitad. */
+  function diferencia(p, ultima) {
+    const antes = new Map(lista(ultima && ultima.joyas).map((j) => [j.id, j])); const ahora = new Set(p.joyas.map((j) => j.id)); const retiradas = [...antes.values()].filter((j) => !ahora.has(j.id));
+    return { nuevas: p.joyas.filter((j) => !antes.has(j.id)), retiradas, precios: p.joyas.filter((j) => antes.has(j.id) && antes.get(j.id).precio !== j.precio).map((j) => ({ nombre: j.nombre, antes: antes.get(j.id).precio, ahora: j.precio })), riesgo: antes.size > 0 && retiradas.length > antes.size / 2 };
   }
 
   // ---------- Copias y respaldo de Orisma
@@ -156,7 +164,7 @@
     if (!d || d.esquema !== 1 || ![d.modelos, d.categorias, d.productos].every(Array.isArray)) return mal('copia', 'Ese archivo no es una copia de esta administración.');
     const conId = (l) => l.filter((x) => x && t(x.id) && t(x.nombre));
     const modelos = conId(d.modelos).filter((m) => Object.hasOwn(TIPOS, t(m.tipo))).map((m) => ({ ...m, estado: Object.hasOwn(ESTADOS, t(m.estado)) ? m.estado : 'borrador', enlace: slug(m.enlace) || slug(m.id), fotos: lista(m.fotos).filter((x) => x && fotoSegura(t(x.foto))).map((x) => ({ foto: x.foto, pequena: fotoSegura(t(x.pequena)), alt: t(x.alt) })), composicion: lista(m.composicion), etiquetas: lista(m.etiquetas).map(t) }));
-    return { ok: true, datos: { esquema: 1, modelos, categorias: conId(d.categorias), productos: conId(d.productos), config: { ...CONFIG, ...(d.config || {}) } } };
+    return { ok: true, datos: { esquema: 1, modelos, categorias: conId(d.categorias), productos: conId(d.productos), config: { ...CONFIG, ...(d.config || {}) }, ...(d.ultima && Array.isArray(d.ultima.joyas) ? { ultima: d.ultima } : {}) } };
   }
   /** Trae de un respaldo de Orisma productos, categorías y modelos nuevos (como borrador). No cambia modelos que ya están aquí. */
   function traerDeOrisma(datos, texto, ahora) {
@@ -182,5 +190,5 @@
     return { ok: true, datos: r, resumen: { productos: productos.length, nuevos, yaEstaban, omitidos } };
   }
 
-  window.OrismaAdmin = Object.assign(window.OrismaAdmin || {}, { reglas: { ESTADOS, TIPOS, TIPOS_JOYA, FICHA, MAX_FOTOS, CATEGORIAS_SUGERIDAS, CONFIG, vacio, dinero, medida, ordenadas, guardarCategoria, moverCategoria, activarCategoria, vista, guardarModelo, cambiarEstado, guardarConfig, publicar, leerCopia, traerDeOrisma } });
+  window.OrismaAdmin = Object.assign(window.OrismaAdmin || {}, { reglas: { ESTADOS, TIPOS, TIPOS_JOYA, FICHA, MAX_FOTOS, CATEGORIAS_SUGERIDAS, CONFIG, vacio, dinero, medida, ordenadas, guardarCategoria, moverCategoria, activarCategoria, vista, guardarModelo, cambiarEstado, guardarConfig, publicar, huella, diferencia, leerCopia, traerDeOrisma } });
 }

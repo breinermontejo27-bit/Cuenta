@@ -2,15 +2,16 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
+<!--CABEZA: el paquete para publicar reemplaza este bloque (admin/js/paquete.js)-->
 <title>Orisma, joyería</title>
 <meta name="claude:search" content="Web de catálogo de la joyería Orisma, con piezas de demostración: anillos, cadenas, pulseras, aretes y dijes. Permite buscar y filtrar joyas, ver fotos y características, armar una selección, preparar un mensaje de WhatsApp y consultar guías de tallas, largos, metales y cuidados. Estilo editorial en borgoña, champagne y marfil. Vitrina, lookbook, tienda.">
 <meta name="description" content="Joyas en oro y plata: fotos de cerca, características y precio. Arma tu selección y escríbenos por WhatsApp.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<!-- Quitar al publicar (Etapa 6), junto con añadir og:image y og:url con la dirección definitiva. -->
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#3c0110">
 <meta property="og:type" content="website"><meta property="og:locale" content="es_CO"><meta property="og:site_name" content="Orisma">
 <meta property="og:title" content="Orisma, joyería"><meta property="og:description" content="lo que eres, en cada detalle">
+<!--/CABEZA-->
 <link rel="icon" type="image/png" href="logo/icono.png">
 <link rel="preload" as="font" type="font/woff2" href="fuentes/cormorant-garamond-latin-wght-normal.woff2" crossorigin>
 <link rel="stylesheet" href="css/orisma.css"><link rel="stylesheet" href="css/sitio.css">
@@ -34,7 +35,7 @@
     <div class="texto"><h1 tabindex="-1">lo que eres, en cada detalle</h1><p class="acciones"><a class="boton" href="#joyas">Ver las joyas</a><a class="enlace" href="#marca">Nuestra marca</a></p></div>
   </div>
   <div class="banda"><div class="indice"><div id="indiceFoto"></div><ul id="indice"></ul></div></div>
-  <div class="banda arena"><div class="escogidas"><div data-escogida></div><header><h2>Míralas como si las tuvieras en la mano</h2><p class="guia">Fotos de cerca, material, medidas y precio. Lo que necesitas saber antes de escribirnos.</p><a class="boton" href="#joyas">Ver todas las joyas</a></header><div data-escogida></div><div data-escogida></div></div></div>
+  <div class="banda arena"><div class="escogidas"><header><h2>Míralas como si las tuvieras en la mano</h2><p class="guia">Fotos de cerca, material, medidas y precio. Lo que necesitas saber antes de escribirnos.</p><a class="boton" href="#joyas">Ver todas las joyas</a></header><div data-escogida></div><div data-escogida></div><div data-escogida></div></div></div>
   <div class="banda"><div class="ayudas"><h2>Que te quede bien desde el primer día</h2><ul><li><a href="#guia-anillos"><h3>Talla de anillo</h3><p>Mídela en casa con una tira de papel.</p></a></li><li><a href="#guia-cadenas"><h3>Largo de cadena</h3><p>Mira dónde cae cada medida.</p></a></li><li><a href="#guia-metales"><h3>Leyes y metales</h3><p>Qué dicen los números 750 y 925.</p></a></li><li><a href="#guia-cuidados"><h3>Cuidados</h3><p>Cómo limpiarlas y guardarlas.</p></a></li></ul></div></div>
   <div class="banda oscuro"><div class="cita"><h2>Una joya guarda una fecha, una persona, una promesa</h2><div><p class="guia">Cuéntanos qué quieres guardar tú y te ayudamos a encontrar la pieza.</p><p class="acciones"><a class="boton linea" href="#marca">Conocer Orisma</a></p></div></div></div>
 </section>
@@ -47,6 +48,7 @@
     <label class="campo" for="f-material"><span>Metal</span><select id="f-material"></select></label><label class="campo" for="f-color"><span>Color</span><select id="f-color"></select></label><label class="campo" for="f-disponibilidad"><span>Disponibilidad</span><select id="f-disponibilidad"></select></label>
     <label class="campo" for="f-orden"><span>Ordenar</span><select id="f-orden"><option value="">Orden del catálogo</option><option value="menor">Menor precio</option><option value="mayor">Mayor precio</option><option value="nombre">Nombre</option></select></label></div></details>
   <button type="button" class="enlace" id="limpiar" data-limpiar hidden>Quitar filtros</button></form>
+  <h2 class="oculto">Resultados</h2>
   <ul class="galeria" id="galeria"></ul>
   <p class="centro"><button type="button" class="boton linea" id="verMas" hidden>Ver más joyas</button></p></div>
 </section>
@@ -83,25 +85,26 @@
     <li><h3>Cada cierto tiempo</h3><p>Revisa broches y uñas. Si una piedra se mueve o un cierre no ajusta, deja de usarla y llévala a revisar.</p></li></ul></div></article>
 </section>
 
-<section id="v-contacto" class="banda" hidden><div class="tema"><div><h1 tabindex="-1">Hablemos de tu joya</h1><p class="guia">Si ya viste piezas que te gustan, agrégalas a tu selección: llegará un solo mensaje con todas y será más fácil ayudarte.</p><p class="acciones"><a class="boton" href="#seleccion">Ir a mi selección</a><a class="enlace" href="#joyas">Ver las joyas</a></p></div><div><dl class="datos" id="contactoDatos"></dl><p class="nota" data-demo>Los datos de contacto se completarán antes de publicar la web.</p></div></div></section>
+<section id="v-contacto" class="banda" hidden><div class="tema"><div><h1 tabindex="-1">Hablemos de tu joya</h1><p class="guia">Si ya viste piezas que te gustan, agrégalas a tu selección: llegará un solo mensaje con todas y será más fácil ayudarte.</p><p class="acciones"><a class="boton" href="#seleccion">Ir a mi selección</a><a class="enlace" href="#joyas">Ver las joyas</a></p></div><div><dl class="datos" id="contactoDatos"></dl><p class="nota" data-demo hidden>Los datos de contacto se completarán antes de publicar la web.</p></div></div></section>
 
 <section id="v-politicas" class="banda" hidden><div class="principios"><h1 tabindex="-1">Condiciones</h1><ul>
   <li><h2>Esta web es un catálogo</h2><p>Aquí no se compra ni se paga. Elegir joyas o enviar un mensaje no es un pedido y no aparta ninguna pieza.</p></li>
   <li><h2>Precios y disponibilidad</h2><p>Los precios están en pesos colombianos (COP). Donde dice «Consultar precio», te lo damos al escribirnos. Confirmamos el precio y la disponibilidad antes de cualquier compra.</p></li>
   <li><h2>Fotos y medidas</h2><p>El color puede variar según tu pantalla. En piezas hechas a mano o a la medida, el peso y las medidas pueden cambiar un poco.</p></li>
   <li><h2>Tus datos</h2><p>Tu selección y tus filtros se guardan solo en este navegador. No los recibimos. Lo que nos envíes por WhatsApp lo recibimos por ese medio.</p></li>
-  <li data-demo><h2>Por definir con Orisma</h2><p>Garantía, cambios y devoluciones, tiempos de fabricación, envíos, formas de pago y tratamiento de datos personales.</p></li></ul></div></section>
+  <li id="condiciones" hidden></li>
+  <li data-demo hidden><h2>Por definir con Orisma</h2><p>Garantía, cambios y devoluciones, tiempos de fabricación, envíos, formas de pago y tratamiento de datos personales.</p></li></ul></div></section>
 
 <section id="v-nada" class="banda" hidden><div class="vacia"><h1 tabindex="-1">Esta página no está</h1><p class="guia">Puede que la joya ya no esté publicada o que el enlace esté incompleto.</p><a class="boton" href="#joyas">Ver las joyas</a></div></section>
 </main>
 
 <footer><a class="nombre cierre" href="#inicio"><img src="logo/orisma-slogan.webp" alt="Orisma joyería. lo que eres, en cada detalle" loading="lazy"></a>
   <nav aria-label="Pie de página"><a href="#joyas">Joyas</a><a href="#marca">Nuestra marca</a><a href="#guias">Guías</a><a href="#contacto">Contacto</a><a href="#politicas">Condiciones</a></nav>
-  <p class="nota" data-demo>Versión de demostración: piezas, precios e imágenes de ejemplo.</p></footer>
+  <p class="nota" data-demo hidden>Versión de demostración: piezas, precios e imágenes de ejemplo.</p></footer>
 
 <div id="aviso" role="status"></div>
 <dialog id="visor" aria-label="Foto ampliada"></dialog>
-<dialog id="carta" aria-labelledby="cartaTitulo"><h2 id="cartaTitulo">Tu mensaje está listo</h2><p>Cópialo y pégalo en WhatsApp.</p><p class="mensaje" id="cartaTexto"></p><p class="nota" data-demo>Aquí se abrirá WhatsApp directamente cuando esté configurado el número de Orisma.</p><div class="acciones"><button type="button" class="boton" id="cartaCopiar">Copiar mensaje</button><button type="button" class="enlace" data-cerrar>Cerrar</button></div></dialog>
+<dialog id="carta" aria-labelledby="cartaTitulo"><h2 id="cartaTitulo">Tu mensaje está listo</h2><p>Cópialo y pégalo en WhatsApp.</p><p class="mensaje" id="cartaTexto"></p><p class="nota" data-demo hidden>Aquí se abrirá WhatsApp directamente cuando esté configurado el número de Orisma.</p><div class="acciones"><button type="button" class="boton" id="cartaCopiar">Copiar mensaje</button><button type="button" class="enlace" data-cerrar>Cerrar</button></div></dialog>
 
 <script src="js/datos-demo.js"></script><script src="js/catalogo.js"></script><script src="js/fuente.js"></script><script src="js/app.js"></script>
 </body>

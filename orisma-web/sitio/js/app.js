@@ -6,6 +6,9 @@
   const $$ = (s, en = document) => [...en.querySelectorAll(s)];
   const esc = (x) => String(x ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
   const PASO = 24;
+  // Web publicada: cada joya tiene su página (/joya/<enlace>/), que es esta misma con la joya ya elegida.
+  const PAGINAS = 'paginas' in document.body.dataset; const PROPIA = document.body.dataset.joya || '';
+  const aqui = () => location.hash || (PROPIA ? `#joya-${PROPIA}` : document.body.dataset.ruta || '#inicio');
   const memoria = (donde) => ({
     leer(k, d) { try { return JSON.parse(donde().getItem('orisma-web:' + k)) ?? d; } catch (_) { return d; } },
     poner(k, v) { try { donde().setItem('orisma-web:' + k, JSON.stringify(v)); } catch (_) { /* navegador sin almacenamiento */ } },
@@ -20,7 +23,7 @@
   if (!seleccion || typeof seleccion !== 'object' || Array.isArray(seleccion)) seleccion = {};
 
   const elegidas = () => datos.joyas.filter((j) => seleccion[j.id] > 0).map((j) => [j, seleccion[j.id]]);
-  const sitio = () => datos.config.sitio || (self === top && /^https?:$/.test(location.protocol) ? location.href.split('#')[0] : '');
+  const sitio = () => datos.config.sitio || (self === top && /^https?:$/.test(location.protocol) ? document.baseURI.split('#')[0] : '');
   const foto = (f, sizes, extra = '') => `<img src="${esc(f.src)}"${f.pequena ? ` srcset="${esc(f.pequena)} 480w, ${esc(f.src)} 800w" sizes="${sizes}"` : ''} alt="${esc(f.alt)}" width="800" height="1000" ${extra}>`;
   const sinFoto = '<span class="sin-foto">Foto en preparación</span>';
   const tarjeta = (j, sizes) => `<a class="pieza" href="#joya-${j.enlace}">${j.fotos[0] ? foto(j.fotos[0], sizes, 'loading="lazy"') : sinFoto}<h3>${esc(j.nombre)}</h3><p class="nota">${esc([j.material, j.disponibilidad && j.disponibilidad !== 'disponible' ? R.DISPONIBILIDAD[j.disponibilidad] : ''].filter(Boolean).join(' · '))}</p><p class="precio">${esc(R.precio(j.precio))}</p></a>`;
@@ -90,7 +93,7 @@
   // ---------- Selección y WhatsApp
   // Con número configurado es un enlace directo; sin él, abre el mensaje para copiarlo.
   function botonWhats(items, titulo, clase = '') {
-    const t = R.mensaje(items, sitio());
+    const t = R.mensaje(items, sitio(), PAGINAS);
     return datos.config.whatsapp ? `<a class="boton ${clase}" target="_blank" rel="noopener" href="https://wa.me/${datos.config.whatsapp}?text=${encodeURIComponent(t)}">${titulo}</a>` : `<button type="button" class="boton ${clase}" data-mensaje="${esc(t)}">${titulo}</button>`;
   }
   const carta = $('#carta');
@@ -116,7 +119,7 @@
     const foco = zona.contains(document.activeElement) ? document.activeElement.getAttribute('aria-label') : '';
     zona.innerHTML = items.length ? `<div class="seleccion"><ul>${items.map(([j, n]) => `<li><a class="mini" href="#joya-${j.enlace}" tabindex="-1" aria-hidden="true">${j.fotos[0] ? foto({ ...j.fotos[0], alt: '' }, '120px') : ''}</a><div><h2><a href="#joya-${j.enlace}">${esc(j.nombre)}</a></h2><p class="nota">${esc([j.referencia, j.material].filter(Boolean).join(' · '))}</p><p class="precio">${esc(R.precio(j.precio))}</p>
         <div class="cantidad"><button type="button" data-cantidad="-1" data-id="${esc(j.id)}" aria-label="Una menos de ${esc(j.nombre)}">−</button><output>${n}</output><button type="button" data-cantidad="1" data-id="${esc(j.id)}" aria-label="Una más de ${esc(j.nombre)}">+</button><button type="button" class="enlace" data-quitar="${esc(j.id)}" aria-label="Quitar ${esc(j.nombre)}">Quitar</button></div></div></li>`).join('')}</ul>
-      <div class="envio">${suma ? `<p class="suma"><span>${faltan ? 'Total de las que tienen precio' : 'Total'}</span><span class="precio">${esc(R.precio(suma))} COP</span></p>` : ''}<h2>Así llegará tu mensaje</h2><p class="mensaje" id="mensaje">${esc(R.mensaje(items, sitio()))}</p>
+      <div class="envio">${suma ? `<p class="suma"><span>${faltan ? 'Total de las que tienen precio' : 'Total'}</span><span class="precio">${esc(R.precio(suma))} COP</span></p>` : ''}<h2>Así llegará tu mensaje</h2><p class="mensaje" id="mensaje">${esc(R.mensaje(items, sitio(), PAGINAS))}</p>
       <div class="acciones">${datos.config.whatsapp ? botonWhats(items, 'Abrir en WhatsApp') : ''}<button type="button" class="boton${datos.config.whatsapp ? ' linea' : ''}" data-copiar>Copiar mensaje</button><button type="button" class="enlace" data-vaciar>Vaciar</button></div>
       <p class="nota">Tú revisas y envías el mensaje. Preparar la selección no es una compra ni aparta las piezas.</p></div></div>`
       : '<div class="vacia"><p class="guia">Aún no has elegido ninguna. Abre una joya, agrégala y aquí se arma un solo mensaje con todas.</p><a class="boton" href="#joyas">Ver las joyas</a></div>';
@@ -142,6 +145,7 @@
     const c = datos.config;
     const filas = [['WhatsApp', c.whatsapp && `<a href="https://wa.me/${c.whatsapp}" target="_blank" rel="noopener">+${c.whatsapp}</a>`], ['Correo', c.correo && `<a href="mailto:${esc(c.correo)}">${esc(c.correo)}</a>`], ['Dirección', esc(c.direccion)], ['Horario', esc(c.horario)], ['Instagram', c.instagram && `<a href="https://instagram.com/${encodeURIComponent(c.instagram)}" target="_blank" rel="noopener">@${esc(c.instagram)}</a>`]];
     $('#contactoDatos').innerHTML = filas.map(([n, v]) => (v ? `<div><dt>${n}</dt><dd>${v}</dd></div>` : datos.demostracion ? `<div><dt>${n}</dt><dd class="falta">Por definir</dd></div>` : '')).join('');
+    const cs = c.condiciones; $('#condiciones').hidden = !cs.length; $('#condiciones').innerHTML = cs.map(([n, t]) => `<h2>${n}</h2><p class="desc">${esc(t)}</p>`).join('');
     $$('[data-demo]').forEach((e) => { e.hidden = !datos.demostracion; });
   }
 
@@ -149,8 +153,8 @@
   const NOMBRES = { inicio: 'Orisma, joyería', joyas: 'Joyas', seleccion: 'Mi selección', marca: 'Nuestra marca', guias: 'Guías', contacto: 'Contacto', politicas: 'Condiciones', nada: 'No encontrada' };
   const alturas = new Map(); let actual = null; let desdeEnlace = false; let joyaActual = null;
   function leerRuta() {
-    const h = location.hash.slice(1);
-    if (!h || h === 'inicio') return { vista: 'inicio' };
+    const h = aqui().slice(1);
+    if (h === 'inicio') return { vista: 'inicio' };
     if (h.startsWith('joya-')) { const j = datos.joyas.find((x) => x.enlace === h.slice(5)); return j ? { vista: 'joya', joya: j } : { vista: 'nada' }; }
     if (h === 'joyas') return { vista: 'joyas', categoria: '' };
     if (h.startsWith('joyas-')) return datos.categorias.some((c) => c.ruta === h.slice(6)) ? { vista: 'joyas', categoria: h.slice(6) } : { vista: 'nada' };
@@ -158,8 +162,7 @@
     return { vista: Object.hasOwn(NOMBRES, h) ? h : 'nada' };
   }
   function ir({ primera = false } = {}) {
-    if (location.hash === '#contenido') return; // enlace para saltar el menú
-    const ruta = leerRuta(); const antes = actual; actual = location.hash || '#inicio';
+    const ruta = leerRuta(); const antes = actual; actual = aqui();
     if (visor.open) visor.close(); if (carta.open) carta.close(); $('.menu').open = false; aviso.classList.remove('ver');
     joyaActual = ruta.joya || null;
     if (ruta.vista === 'joyas') { if (categoria !== ruta.categoria || primera) cuantas = PASO; categoria = ruta.categoria; pintarFiltros(); pintarJoyas(); }
@@ -180,7 +183,8 @@
     if (e.target === visor || e.target === carta) { e.target.close(); return; }
     const b = e.target.closest('a,button'); if (!b || !datos) return; const d = b.dataset;
     const h = b.tagName === 'A' ? b.getAttribute('href') : '';
-    if (h.startsWith('#') && h !== '#contenido') { if (h === (location.hash || '#inicio')) { e.preventDefault(); $('.menu').open = false; if (h.startsWith('#guia-')) $(h).scrollIntoView(); else scrollTo(0, 0); } else desdeEnlace = true; }
+    if (h === '#contenido') { e.preventDefault(); $('#contenido').focus(); $('#contenido').scrollIntoView(); return; }
+    if (h.startsWith('#')) { if (h === aqui()) { e.preventDefault(); $('.menu').open = false; if (h.startsWith('#guia-')) $(h).scrollIntoView(); else scrollTo(0, 0); } else desdeEnlace = true; }
     if ('cerrar' in d) b.closest('dialog').close();
     else if (d.ampliar) ampliar(joyaActual, Number(d.ampliar));
     else if (d.foto) { ampliar(joyaActual, Number(visor.dataset.i) + Number(d.foto)); $(`[data-foto="${d.foto}"]`, visor).focus(); }
@@ -201,7 +205,7 @@
   for (const k of ['material', 'color', 'disponibilidad', 'orden']) $('#f-' + k).addEventListener('change', (e) => filtrar({ [k]: e.target.value }));
   $('#contorno').addEventListener('input', pintarAnillo);
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') $('.menu').open = false; const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d && visor.open && joyaActual.fotos.length > 1) ampliar(joyaActual, Number(visor.dataset.i) + d); });
-  addEventListener('scroll', () => { if (actual === (location.hash || '#inicio')) alturas.set(actual, scrollY); }, { passive: true });
+  addEventListener('scroll', () => { if (actual === aqui()) alturas.set(actual, scrollY); }, { passive: true });
   addEventListener('hashchange', () => { if (datos) ir(); });
   addEventListener('storage', (e) => { if (e.key === 'orisma-web:seleccion' && datos) { seleccion = local.leer('seleccion', {}); marcarElegidas(); if (actual === '#seleccion') pintarSeleccion(); } });
 

@@ -14,7 +14,8 @@ img{height:auto}.nombre img{width:auto}
 .hero .texto{position:absolute;inset:auto auto clamp(40px,7vw,96px) var(--margen);width:min(48%,680px);display:grid;gap:var(--e5)}.hero h1{font-size:var(--t-portada);line-height:.94;letter-spacing:-.025em}
 .indice{display:grid;grid-template-columns:5fr 6fr;gap:var(--e8);align-items:center}.indice img{width:100%;aspect-ratio:4/5;object-fit:cover;background:var(--arena)}
 .indice a{display:block;padding:var(--e4) 0;border-top:1px solid var(--linea);text-decoration:none;font:500 var(--t-1)/1 var(--editorial)}.indice li:last-child a{border-bottom:1px solid var(--linea)}.indice a:hover{color:var(--borgona);font-style:italic}
-.escogidas{display:grid;grid-template-columns:7fr 5fr;gap:var(--e8) clamp(20px,5vw,88px);align-items:end}.escogidas header{align-self:center;display:grid;gap:var(--e5);justify-items:start}
+.escogidas{display:grid;grid-template-columns:7fr 5fr;gap:var(--e8) clamp(20px,5vw,88px);align-items:end}.oculto{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.escogidas header{grid-column:2;grid-row:1;align-self:center;display:grid;gap:var(--e5);justify-items:start}
 .ayudas{display:grid;gap:var(--e7)}.ayudas ul{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--e5)}.ayudas a{display:block;height:100%;padding-top:var(--e4);border-top:1px solid currentColor;text-decoration:none}.ayudas a:hover h3{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:6px}.ayudas h3{margin-bottom:var(--e2)}
 .cita{display:grid;grid-template-columns:1fr 1fr;gap:var(--e6) var(--e7);align-items:end}.cita h2{font-size:var(--t-1);line-height:1}.cita .acciones{margin-top:var(--e5)}
 /* Joyas */
@@ -39,7 +40,7 @@ img{height:auto}.nombre img{width:auto}
 .cantidad{display:flex;flex-wrap:wrap;align-items:center;gap:var(--e2);margin-top:var(--e3)}.cantidad button:not(.enlace){width:44px;height:44px;border:1px solid var(--linea);background:none;font-size:20px;line-height:1;cursor:pointer}.cantidad button:not(.enlace):hover{border-color:currentColor}.cantidad output{min-width:32px;text-align:center;font-weight:600}.cantidad .enlace{margin-left:var(--e3)}
 .envio{display:grid;gap:var(--e5)}.envio h2{font-size:var(--t-3)}.suma{display:flex;justify-content:space-between;gap:var(--e4);padding:var(--e4) 0;border-block:1px solid currentColor;font-size:18px}
 /* Marca, guías, contacto y condiciones */
-.principios{display:grid;grid-template-columns:5fr 7fr;gap:var(--e7);align-items:start}.principios li{padding:var(--e5) 0;border-top:1px solid var(--linea);max-width:66ch}.principios li h2{font-size:var(--t-3)}.principios li p{margin-top:var(--e2)}
+.principios{display:grid;grid-template-columns:5fr 7fr;gap:var(--e7);align-items:start}.principios li{padding:var(--e5) 0;border-top:1px solid var(--linea);max-width:66ch}.principios li h2{font-size:var(--t-3)}.principios li p{margin-top:var(--e2)}#condiciones h2:not(:first-child){margin-top:var(--e5);padding-top:var(--e5);border-top:1px solid var(--linea)}
 .temas a{display:block;padding:var(--e3) 0;border-top:1px solid var(--linea);text-decoration:none;font:500 var(--t-3)/1.2 var(--editorial)}.temas a:hover{color:var(--champagne)}
 .tema{display:grid;grid-template-columns:1fr 1fr;gap:var(--e7) clamp(24px,6vw,96px);align-items:center}.tema>div{display:grid;gap:var(--e5)}.dibujo svg{width:100%;height:auto;max-height:460px}
 svg text{font:600 17px var(--funcional);fill:var(--tinta)}.aro{fill:none;stroke:var(--champagne)}.cota{fill:none;stroke:var(--tinta);stroke-width:1.2}.busto{fill:var(--marfil)}.hueso{fill:none;stroke:var(--arena);stroke-width:3;stroke-linecap:round}.caida{fill:none;stroke:var(--borgona);stroke-opacity:.2;stroke-width:1.5}.caida.on{stroke-opacity:1;stroke-width:3.5}.dije{fill:var(--bronce)}
@@ -52,7 +53,7 @@ progress{appearance:none;display:block;width:100%;height:4px;margin:var(--e5) 0 
 footer{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:var(--e6) var(--e7);padding:var(--e7) var(--margen);background:var(--borgona-hondo);color:var(--marfil)}footer .nombre img{height:150px}footer nav{display:flex;flex-wrap:wrap;gap:0 var(--e5)}footer nav a{display:flex;align-items:center;min-height:44px;text-decoration:none}footer nav a:hover{text-decoration:underline;text-underline-offset:6px}footer .nota{flex-basis:100%;color:var(--velo)}
 @media(max-width:820px){
   .hero{display:flex;flex-direction:column;padding-top:92px}.hero picture{order:2}.hero picture img{height:auto;aspect-ratio:1/1.02;object-position:50%}.hero .texto{position:static;order:1;width:auto;padding:var(--e5) var(--margen)}
-  .indice,.escogidas,.cita,.principios,.tema,.seleccion,.ficha{grid-template-columns:minmax(0,1fr)}.indice{gap:var(--e6)}.escogidas{gap:var(--e7)}.ayudas ul{grid-template-columns:1fr 1fr}
+  .indice,.escogidas,.cita,.principios,.tema,.seleccion,.ficha{grid-template-columns:minmax(0,1fr)}.indice{gap:var(--e6)}.escogidas{gap:var(--e7)}.escogidas header{grid-column:auto}.ayudas ul{grid-template-columns:1fr 1fr}
   .galeria{grid-template-columns:1fr 1fr;gap:var(--e6) var(--e3)}.galeria h3{margin-top:var(--e3)}.invita:not(.vacia){aspect-ratio:auto;height:100%;padding:var(--e4)}
   .fotos{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}.fotos>*{flex:0 0 92%;scroll-snap-align:start}.fotos>:only-child{flex-basis:100%}.info{position:static;padding:var(--e5) var(--margen) var(--e7)}.info .principal{display:none}
   #v-joya .galeria li:nth-child(3){display:none}
