@@ -6,7 +6,7 @@
 :root{
   color-scheme:light;
   /* Color */
-  --borgona:#4a0f1c;--borgona-hondo:#310910;--champagne:#d9bf97;--marfil:#f5eee1;
+  --borgona:#3c0110;--borgona-hondo:#250009;--champagne:#e4bf90;--marfil:#f8f1e2; /* tomados del logotipo original */
   --arena:#e9dfce;--tinta:#2b1a1c;--piedra:#6f5d57;--bronce:#7d5a2b;--velo:#d5c3bd;--aviso:#a3272f;
   /* Tipografía */
   --editorial:"Cormorant Garamond","Palatino Linotype",Georgia,serif;--funcional:"Hanken Grotesk","Segoe UI",system-ui,sans-serif;
@@ -16,7 +16,7 @@
   --e1:4px;--e2:8px;--e3:12px;--e4:16px;--e5:24px;--e6:32px;--e7:48px;--e8:72px;--e9:clamp(64px,9vw,136px);
   --margen:clamp(18px,5vw,80px);--ancho:1360px;--linea:color-mix(in srgb,currentColor 22%,transparent)}
 *{box-sizing:border-box;min-width:0}
-html{-webkit-text-size-adjust:100%;scroll-padding-top:84px}
+html{-webkit-text-size-adjust:100%;scroll-padding-top:24px}
 body{margin:0;background:var(--marfil);color:var(--tinta);font:400 var(--t-base)/1.6 var(--funcional);overflow-x:clip}
 h1,h2,h3,p,ul,dl,dd,figure{margin:0}ul{padding:0;list-style:none}img,svg{display:block;max-width:100%}
 h1,h2,h3,.editorial{font-family:var(--editorial);font-weight:500;font-feature-settings:"lnum";text-wrap:balance}
@@ -26,8 +26,8 @@ a{color:inherit}button,input,select{font:inherit;color:inherit}
 :focus-visible{outline:2px solid currentColor;outline-offset:4px}
 .oscuro{background:var(--borgona);color:var(--marfil)}.oscuro .nota{color:var(--velo)}.oscuro h1,.oscuro h2{color:var(--marfil)}
 .banda{padding:var(--e9) var(--margen)}.banda>*{max-width:var(--ancho);margin-inline:auto}
-/* Nombre escrito: ocupa el lugar del logotipo aprobado hasta tener el archivo original */
-.nombre{font:500 32px/1 var(--editorial);color:var(--champagne);text-decoration:none;letter-spacing:.01em}
+/* Logotipo original, siempre sobre borgoña. Los archivos de logo/ son privados: si faltan, se lee el nombre. */
+.nombre{flex:none;font:500 32px/1 var(--editorial);color:var(--champagne);text-decoration:none}.nombre img{height:84px;width:auto}
 /* Botones */
 .boton{display:inline-flex;align-items:center;justify-content:center;gap:var(--e2);min-height:52px;padding:0 28px;border:1px solid var(--borgona);border-radius:0;background:var(--borgona);color:var(--marfil);font-weight:600;text-decoration:none;cursor:pointer;transition:background .2s,color .2s}
 .boton:hover{background:var(--borgona-hondo)}
@@ -46,9 +46,9 @@ a{color:inherit}button,input,select{font:inherit;color:inherit}
 /* Características */
 .datos div{display:grid;grid-template-columns:minmax(110px,2fr) 3fr;gap:var(--e4);padding:var(--e3) 0;border-top:1px solid var(--linea)}.datos div:last-child{border-bottom:1px solid var(--linea)}.datos dt{color:var(--piedra)}
 /* Navegación */
-.barra{display:flex;align-items:center;gap:var(--e6);padding:var(--e4) var(--margen);min-height:76px}.barra .nombre{margin-right:auto}
+.barra{display:flex;align-items:center;gap:var(--e6);padding:var(--e4) var(--margen);min-height:116px}.barra .nombre{margin-right:auto}
 .barra nav{display:flex;gap:var(--e6)}.barra nav a,.barra>a:last-child{display:flex;align-items:center;min-height:44px;text-decoration:none;font-weight:500}.barra a:hover{text-decoration:underline;text-underline-offset:8px;text-decoration-thickness:1px}
 .menu{display:none}.menu summary{display:flex;align-items:center;min-height:44px;font-weight:600;cursor:pointer;list-style:none}.menu summary::-webkit-details-marker{display:none}
-.menu ul{position:absolute;z-index:5;inset:76px 0 auto;padding:var(--e4) var(--margen) var(--e6);background:var(--borgona-hondo);color:var(--marfil)}.menu li a{display:block;padding:10px 0;font:500 34px/1.1 var(--editorial);text-decoration:none}
-@media(max-width:820px){.barra nav{display:none}.menu{display:block}.barra{gap:var(--e5)}}
+.menu ul{position:absolute;z-index:5;inset:92px 0 auto;padding:var(--e4) var(--margen) var(--e6);background:var(--borgona-hondo);color:var(--marfil)}.menu li a{display:block;padding:10px 0;font:500 34px/1.1 var(--editorial);text-decoration:none}
+@media(max-width:820px){.barra nav{display:none}.menu{display:block}.barra{gap:var(--e5);min-height:92px;padding-block:var(--e3)}.nombre img{height:68px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
