@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Catálogo de joyas Orisma</title>
+<meta name="claude:search" content="Catálogo de joyas en español, con cadenas, pulseras, anillos, aretes y dijes de muestra. Permite buscar y filtrar piezas, ver fotos y ficha técnica, armar una selección y preparar el pedido por WhatsApp. Incluye guía de tallas y largos. Colores vino y rosa con fotografía de oro. También: lookbook, vitrina, tienda de joyería.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Forum&display=swap">
+<link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+<a class="saltar" href="#coleccion">Ir a la colección</a>
+<header class="barra">
+  <a class="marca" href="#inicio"><svg viewBox="0 0 32 40" aria-hidden="true"><circle cx="16" cy="25" r="12" fill="none" stroke="currentColor" stroke-width="3"/><path d="M9.500 5.500 12.500 1.500h7l3 4L16 13z" fill="currentColor"/></svg><span data-negocio>Orisma</span></a>
+  <nav aria-label="Secciones"><a href="#coleccion">Colección</a><a href="#medidas">Medidas</a><a href="#metales">Metales</a></nav>
+  <button type="button" class="boton" id="verSeleccion">Mi selección <span id="cuenta">0</span></button>
+</header>
+
+<main>
+<section class="portada" id="inicio">
+  <picture><source media="(max-width: 760px)" srcset="img/portada-movil.jpg"><img src="img/portada.jpg" alt="Cadena cubana, cordón, anillo solitario, argolla, balines y perlas sobre fondo rosa" width="1920" height="1080"></picture>
+  <div>
+    <h1>Catálogo de joyas</h1>
+    <p>Mira cada pieza de cerca, guarda las que te gustan y envía tu selección en un solo mensaje.</p>
+    <p class="fila"><a class="boton" href="#coleccion">Ver la colección</a><a class="enlace" href="#medidas">Encontrar mi talla</a></p>
+  </div>
+</section>
+
+<nav class="franjas" id="franjas" aria-label="Categorías"></nav>
+
+<section class="banda" id="coleccion">
+  <header class="titulo"><h2>Colección</h2><p id="resumen" role="status"></p></header>
+  <div class="filtros">
+    <div class="chips" id="chips" role="group" aria-label="Categoría"></div>
+    <label class="buscar"><span class="oculto">Buscar</span><input id="buscar" type="search" placeholder="Buscar pieza, tejido, piedra…" autocomplete="off"></label>
+    <label><span class="oculto">Material</span><select id="material"></select></label>
+    <label><span class="oculto">Ordenar</span><select id="orden"><option value="">Orden del catálogo</option><option value="menor" data-precio>Menor precio</option><option value="mayor" data-precio>Mayor precio</option><option value="nombre">Nombre</option></select></label>
+  </div>
+  <ul class="galeria" id="galeria"></ul>
+</section>
+
+<section class="banda rosa" id="medidas">
+  <header class="titulo"><h2>Encuentra tu medida</h2></header>
+  <div class="medidas">
+    <article>
+      <h3>Talla de anillo</h3>
+      <p>Rodea tu dedo con una tira de papel, marca donde se junta y mide el largo en milímetros. Hazlo en la tarde, cuando el dedo está en su tamaño normal.</p>
+      <svg viewBox="0 0 320 220" id="dibujoAnillo" role="img" aria-label="Aro con el diámetro interior indicado"></svg>
+      <label class="control" for="contorno"><span>Contorno del dedo</span><output id="contornoValor" for="contorno"></output></label>
+      <input id="contorno" type="range" min="44" max="70" step="0.5" value="54.5">
+      <dl class="cifras"><div><dt>Talla US</dt><dd id="tallaUS"></dd></div><div><dt>Talla europea</dt><dd id="tallaEU"></dd></div><div><dt>Diámetro interior</dt><dd id="diametro"></dd></div></dl>
+      <p class="nota">Es una guía. Antes de fabricar, confirma la talla con un anillero.</p>
+    </article>
+    <article>
+      <h3>Largo de cadena</h3>
+      <p>El mismo dije cambia mucho según el largo. Toca una medida para ver dónde cae.</p>
+      <svg viewBox="0 0 320 300" id="dibujoCadena" role="img" aria-label="Busto con la caída de la cadena elegida"></svg>
+      <div class="chips" id="largos" role="group" aria-label="Largo de la cadena"></div>
+      <p id="largoTexto" class="largo" role="status"></p>
+      <p class="nota">Referencia para un cuello de contorno medio; en un cuello ancho cae más arriba.</p>
+    </article>
+  </div>
+</section>
+
+<section class="banda vino" id="metales">
+  <header class="titulo"><h2>Lee el sello de tu joya</h2><p>El número grabado dice cuántas partes de cada mil son metal precioso. El resto son otros metales que le dan dureza y color.</p></header>
+  <div class="sellos" id="sellos"></div>
+  <ul class="cuidados"><li><b>Guárdalas separadas.</b> El oro se raya con otras joyas y la plata se oscurece con el aire: usa una bolsita cerrada para cada una.</li><li><b>Lávalas con suavidad.</b> Agua tibia, jabón neutro y un cepillo blando. Sécalas con un paño que no suelte pelusa.</li><li><b>Quítatelas antes.</b> El cloro, el perfume y los productos de limpieza dañan el metal, las perlas y las piedras.</li></ul>
+</section>
+</main>
+
+<footer class="banda">
+  <div><p class="firma" data-negocio>Orisma</p><p id="contacto"></p></div>
+  <div><button type="button" class="boton claro" id="abrirAjustes">Preparar el catálogo</button><p class="nota" id="avisoMuestra">Las piezas, los precios y las imágenes son de muestra.</p></div>
+</footer>
+
+<dialog id="ficha" aria-labelledby="fichaNombre"></dialog>
+
+<dialog id="seleccion" class="lateral" aria-labelledby="tituloSeleccion"></dialog>
+
+<dialog id="ajustes" aria-labelledby="tituloAjustes">
+  <header><h2 id="tituloAjustes">Preparar el catálogo</h2><button type="button" class="cerrar" data-cerrar aria-label="Cerrar">×</button></header>
+  <div class="cuerpo">
+    <label class="interruptor" for="conPrecios"><span><b>Mostrar precios</b>Si lo apagas, cada pieza dice «Consultar precio».</span><input type="checkbox" id="conPrecios"></label>
+    <label class="campo" for="whatsapp"><b>WhatsApp para recibir pedidos</b><input id="whatsapp" type="tel" inputmode="tel" placeholder="57 300 555 0123"><span>Con el indicativo del país. Sin número, el cliente copia el mensaje.</span></label>
+    <div class="campo"><b>Tus joyas</b><span>En Orisma abre Ajustes y crea un respaldo sin frase. Aquí solo se leen los modelos del catálogo y tus datos de contacto; todo queda en este navegador.</span>
+      <p class="fila"><label class="boton" for="respaldo">Cargar respaldo<input type="file" id="respaldo" accept=".json,application/json"></label><button type="button" class="enlace" id="volverMuestra" hidden>Volver a la muestra</button></p>
+      <p id="estadoCarga" role="status"></p></div>
+  </div>
+</dialog>
+
+<script src="datos.js"></script>
+<script src="orisma.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
