@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Orisma, joyería</title>
+<meta name="claude:search" content="Web de catálogo de la joyería Orisma, con piezas de demostración: anillos, cadenas, pulseras, aretes y dijes. Permite buscar y filtrar joyas, ver fotos y características, armar una selección, preparar un mensaje de WhatsApp y consultar guías de tallas, largos, metales y cuidados. Estilo editorial en borgoña, champagne y marfil. Vitrina, lookbook, tienda.">
+<meta name="description" content="Joyas en oro y plata: fotos de cerca, características y precio. Arma tu selección y escríbenos por WhatsApp.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Quitar al publicar (Etapa 6), junto con añadir og:image y og:url con la dirección definitiva. -->
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#3c0110">
+<meta property="og:type" content="website"><meta property="og:locale" content="es_CO"><meta property="og:site_name" content="Orisma">
+<meta property="og:title" content="Orisma, joyería"><meta property="og:description" content="lo que eres, en cada detalle">
+<link rel="icon" type="image/png" href="logo/icono.png">
+<link rel="preload" as="font" type="font/woff2" href="fuentes/cormorant-garamond-latin-wght-normal.woff2" crossorigin>
+<link rel="stylesheet" href="css/orisma.css"><link rel="stylesheet" href="css/sitio.css">
+</head>
+<body data-vista="inicio">
+<a class="saltar" href="#contenido">Saltar al contenido</a>
+<header class="barra oscuro">
+  <a class="nombre" href="#inicio"><img src="logo/orisma.webp" alt="Orisma joyería"></a>
+  <nav aria-label="Principal"><a href="#joyas">Joyas</a><a href="#marca">Nuestra marca</a><a href="#guias">Guías</a><a href="#contacto">Contacto</a></nav>
+  <details class="menu"><summary>Menú</summary><ul><li><a href="#joyas">Joyas</a></li><li><a href="#marca">Nuestra marca</a></li><li><a href="#guias">Guías</a></li><li><a href="#contacto">Contacto</a></li></ul></details>
+  <a href="#seleccion">Selección (<span data-cuenta>0</span>)</a>
+</header>
+
+<main id="contenido" tabindex="-1">
+<noscript><p class="banda">Para ver el catálogo activa JavaScript en tu navegador.</p></noscript>
+<div class="banda" id="fallo" hidden role="alert"><h2>No pudimos cargar las joyas</h2><p>Revisa tu conexión e inténtalo otra vez.</p><button type="button" class="boton" id="reintentar">Reintentar</button></div>
+
+<section id="v-inicio">
+  <div class="hero oscuro">
+    <picture><source media="(max-width:820px)" srcset="img/portada-movil.webp"><img src="img/portada.webp" alt="Anillo solitario junto a una cadena cubana, sobre fondo borgoña" width="1920" height="1080" fetchpriority="high"></picture>
+    <div class="texto"><h1 tabindex="-1">lo que eres, en cada detalle</h1><p class="acciones"><a class="boton" href="#joyas">Ver las joyas</a><a class="enlace" href="#marca">Nuestra marca</a></p></div>
+  </div>
+  <div class="banda"><div class="indice"><div id="indiceFoto"></div><ul id="indice"></ul></div></div>
+  <div class="banda arena"><div class="escogidas"><div data-escogida></div><header><h2>Míralas como si las tuvieras en la mano</h2><p class="guia">Fotos de cerca, material, medidas y precio. Lo que necesitas saber antes de escribirnos.</p><a class="boton" href="#joyas">Ver todas las joyas</a></header><div data-escogida></div><div data-escogida></div></div></div>
+  <div class="banda"><div class="ayudas"><h2>Que te quede bien desde el primer día</h2><ul><li><a href="#guia-anillos"><h3>Talla de anillo</h3><p>Mídela en casa con una tira de papel.</p></a></li><li><a href="#guia-cadenas"><h3>Largo de cadena</h3><p>Mira dónde cae cada medida.</p></a></li><li><a href="#guia-metales"><h3>Leyes y metales</h3><p>Qué dicen los números 750 y 925.</p></a></li><li><a href="#guia-cuidados"><h3>Cuidados</h3><p>Cómo limpiarlas y guardarlas.</p></a></li></ul></div></div>
+  <div class="banda oscuro"><div class="cita"><h2>Una joya guarda una fecha, una persona, una promesa</h2><div><p class="guia">Cuéntanos qué quieres guardar tú y te ayudamos a encontrar la pieza.</p><p class="acciones"><a class="boton linea" href="#marca">Conocer Orisma</a></p></div></div></div>
+</section>
+
+<section id="v-joyas" class="banda" hidden>
+  <div><header class="cabeza"><h1 id="joyasTitulo" tabindex="-1">Todas las joyas</h1><p id="resumen" role="status"></p></header>
+  <nav class="categorias" id="categorias" aria-label="Categorías"></nav>
+  <form id="buscador" role="search"><label class="campo" for="f-texto"><span>Buscar</span><input id="f-texto" type="search" placeholder="Nombre, referencia, tejido o piedra" autocomplete="off" enterkeyhint="search"></label>
+  <details id="masFiltros"><summary>Filtros y orden</summary><div>
+    <label class="campo" for="f-material"><span>Metal</span><select id="f-material"></select></label><label class="campo" for="f-color"><span>Color</span><select id="f-color"></select></label><label class="campo" for="f-disponibilidad"><span>Disponibilidad</span><select id="f-disponibilidad"></select></label>
+    <label class="campo" for="f-orden"><span>Ordenar</span><select id="f-orden"><option value="">Orden del catálogo</option><option value="menor">Menor precio</option><option value="mayor">Mayor precio</option><option value="nombre">Nombre</option></select></label></div></details>
+  <button type="button" class="enlace" id="limpiar" data-limpiar hidden>Quitar filtros</button></form>
+  <ul class="galeria" id="galeria"></ul>
+  <p class="centro"><button type="button" class="boton linea" id="verMas" hidden>Ver más joyas</button></p></div>
+</section>
+
+<section id="v-joya" hidden></section>
+
+<section id="v-seleccion" class="banda" hidden><div><header class="cabeza"><h1 tabindex="-1">Mi selección</h1></header><div id="lista"></div></div></section>
+
+<section id="v-marca" hidden>
+  <div class="banda oscuro"><div class="cita"><h1 tabindex="-1">Lo que eres también se lleva puesto</h1><p class="guia">Una joya se elige pocas veces y se mira muchas. Por eso en Orisma empezamos por la persona: qué quiere decir, a quién y por cuánto tiempo.</p></div></div>
+  <div class="banda"><div class="principios"><h2>En cada detalle, de verdad</h2><ul>
+    <li><h3>Verla bien</h3><p>Mostramos cada pieza entera y de cerca. La foto no añade brillo, piedras ni color que la joya no tenga.</p></li>
+    <li><h3>Saber qué es</h3><p>Material, ley, peso y medidas a la vista. Si un dato no está verificado, no lo publicamos.</p></li>
+    <li><h3>Hablarlo contigo</h3><p>Sin carritos ni prisa. Eliges lo que te gusta, nos escribes y resolvemos juntos lo que falte.</p></li></ul></div></div>
+  <div class="banda arena"><div class="cita"><h2>¿Tienes una fecha, un nombre o una idea?</h2><div><p class="guia">Empieza por mirar las joyas o cuéntanos directamente qué buscas.</p><p class="acciones"><a class="boton" href="#joyas">Ver las joyas</a><a class="enlace" href="#contacto">Escribirnos</a></p></div></div></div>
+</section>
+
+<section id="v-guias" hidden>
+  <div class="banda oscuro"><div class="cita"><h1 tabindex="-1">Guías para elegir y cuidar</h1><ul class="temas"><li><a href="#guia-anillos">Talla de anillo</a></li><li><a href="#guia-cadenas">Largo de cadena</a></li><li><a href="#guia-metales">Leyes y metales</a></li><li><a href="#guia-cuidados">Cuidados</a></li></ul></div></div>
+  <article class="banda" id="guia-anillos"><div class="tema"><div class="dibujo"><svg viewBox="40 10 240 200" id="dibujoAnillo" role="img" aria-label="Aro con su diámetro interior"></svg></div>
+    <div><h2 tabindex="-1">Talla de anillo</h2><ol><li>Rodea la base del dedo con una tira de papel, sin apretar.</li><li>Marca el punto donde se junta y mide el largo en milímetros.</li><li>Mueve el control hasta esa medida.</li></ol>
+    <label class="control" for="contorno"><span>Contorno del dedo</span><output id="contornoValor" for="contorno"></output></label><input id="contorno" type="range" min="44" max="70" step="0.5" value="54.5">
+    <dl class="cifras"><div><dt>Talla US</dt><dd id="tallaUS"></dd></div><div><dt>Talla europea</dt><dd id="tallaEU"></dd></div><div><dt>Diámetro</dt><dd id="diametro"></dd></div></dl>
+    <p class="nota">Mide al final del día y repite la medida dos o tres veces: con frío el dedo se reduce. Si el nudillo es ancho, el anillo debe pasar por él. Es una guía: antes de fabricar, confirma la talla con un anillero.</p></div></div></article>
+  <article class="banda arena" id="guia-cadenas"><div class="tema"><div class="dibujo"><svg viewBox="0 0 320 300" id="dibujoCadena" role="img" aria-label="Busto con la caída de la cadena elegida"></svg></div>
+    <div><h2 tabindex="-1">Largo de cadena</h2><p>Elige una medida para ver dónde cae. Si tienes una cadena que te gusta, mídela abierta, de punta a punta.</p><div class="opciones" id="largos" role="group" aria-label="Largo de la cadena"></div><p class="guia" id="largoTexto" role="status"></p><p class="nota">El dibujo es una referencia. En un cuello más ancho la cadena cae más arriba.</p></div></div></article>
+  <article class="banda oscuro" id="guia-metales"><div><header class="cabeza"><h2 tabindex="-1">Leyes y metales</h2><p class="guia">El número grabado en una joya es su ley: cuántas partes de cada mil son metal precioso. El resto es la aleación, que le da dureza y color.</p></header>
+    <ul class="leyes"><li><b>750</b><progress max="1000" value="750" aria-label="750 de 1000 partes son oro">75 %</progress><h3>Oro de 18 quilates</h3><p>75 % oro.</p></li><li><b>585</b><progress max="1000" value="585" aria-label="585 de 1000 partes son oro">58,5 %</progress><h3>Oro de 14 quilates</h3><p>58,5 % oro.</p></li><li><b>925</b><progress max="1000" value="925" aria-label="925 de 1000 partes son plata">92,5 %</progress><h3>Plata de ley</h3><p>92,5 % plata.</p></li></ul>
+    <p class="guia">El oro amarillo, rosa o blanco puede tener la misma ley. Lo que cambia es la aleación: más cobre lo vuelve rosado; con metales blancos como el paladio se aclara. El oro blanco suele llevar un baño de rodio que se renueva con el tiempo.</p></div></article>
+  <article class="banda" id="guia-cuidados"><div class="principios"><h2 tabindex="-1">Cuidados</h2><ul>
+    <li><h3>Al guardarlas</h3><p>Cada una por separado, en una bolsita o caja cerrada. Así no se rayan entre sí y la plata tarda más en oscurecerse.</p></li>
+    <li><h3>Al limpiarlas</h3><p>Oro y plata sin piedras: agua tibia, jabón neutro y un cepillo muy suave; luego sécalas bien. Las perlas solo se limpian con un paño apenas húmedo, sin sumergirlas.</p></li>
+    <li><h3>Antes de quitártelas</h3><p>Mejor sin joyas en la piscina, al hacer ejercicio o al usar productos de limpieza. El perfume y la crema van primero; la joya, al final.</p></li>
+    <li><h3>Cada cierto tiempo</h3><p>Revisa broches y uñas. Si una piedra se mueve o un cierre no ajusta, deja de usarla y llévala a revisar.</p></li></ul></div></article>
+</section>
+
+<section id="v-contacto" class="banda" hidden><div class="tema"><div><h1 tabindex="-1">Hablemos de tu joya</h1><p class="guia">Si ya viste piezas que te gustan, agrégalas a tu selección: llegará un solo mensaje con todas y será más fácil ayudarte.</p><p class="acciones"><a class="boton" href="#seleccion">Ir a mi selección</a><a class="enlace" href="#joyas">Ver las joyas</a></p></div><div><dl class="datos" id="contactoDatos"></dl><p class="nota" data-demo>Los datos de contacto se completarán antes de publicar la web.</p></div></div></section>
+
+<section id="v-politicas" class="banda" hidden><div class="principios"><h1 tabindex="-1">Condiciones</h1><ul>
+  <li><h2>Esta web es un catálogo</h2><p>Aquí no se compra ni se paga. Elegir joyas o enviar un mensaje no es un pedido y no aparta ninguna pieza.</p></li>
+  <li><h2>Precios y disponibilidad</h2><p>Los precios están en pesos colombianos (COP). Donde dice «Consultar precio», te lo damos al escribirnos. Confirmamos el precio y la disponibilidad antes de cualquier compra.</p></li>
+  <li><h2>Fotos y medidas</h2><p>El color puede variar según tu pantalla. En piezas hechas a mano o a la medida, el peso y las medidas pueden cambiar un poco.</p></li>
+  <li><h2>Tus datos</h2><p>Tu selección y tus filtros se guardan solo en este navegador. No los recibimos. Lo que nos envíes por WhatsApp lo recibimos por ese medio.</p></li>
+  <li data-demo><h2>Por definir con Orisma</h2><p>Garantía, cambios y devoluciones, tiempos de fabricación, envíos, formas de pago y tratamiento de datos personales.</p></li></ul></div></section>
+
+<section id="v-nada" class="banda" hidden><div class="vacia"><h1 tabindex="-1">Esta página no está</h1><p class="guia">Puede que la joya ya no esté publicada o que el enlace esté incompleto.</p><a class="boton" href="#joyas">Ver las joyas</a></div></section>
+</main>
+
+<footer><a class="nombre cierre" href="#inicio"><img src="logo/orisma-slogan.webp" alt="Orisma joyería. lo que eres, en cada detalle" loading="lazy"></a>
+  <nav aria-label="Pie de página"><a href="#joyas">Joyas</a><a href="#marca">Nuestra marca</a><a href="#guias">Guías</a><a href="#contacto">Contacto</a><a href="#politicas">Condiciones</a></nav>
+  <p class="nota" data-demo>Versión de demostración: piezas, precios e imágenes de ejemplo.</p></footer>
+
+<div id="aviso" role="status"></div>
+<dialog id="visor" aria-label="Foto ampliada"></dialog>
+<dialog id="carta" aria-labelledby="cartaTitulo"><h2 id="cartaTitulo">Tu mensaje está listo</h2><p>Cópialo y pégalo en WhatsApp.</p><p class="mensaje" id="cartaTexto"></p><p class="nota" data-demo>Aquí se abrirá WhatsApp directamente cuando esté configurado el número de Orisma.</p><div class="acciones"><button type="button" class="boton" id="cartaCopiar">Copiar mensaje</button><button type="button" class="enlace" data-cerrar>Cerrar</button></div></dialog>
+
+<script src="js/datos-demo.js"></script><script src="js/catalogo.js"></script><script src="js/fuente.js"></script><script src="js/app.js"></script>
+</body>
+</html>
