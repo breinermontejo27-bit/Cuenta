@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>Muestra de portada Orisma</title>
+<meta name="claude:search" content="Muestra de la portada propuesta para la web de joyería Orisma: fotografía sobre borgoña, categorías y piezas de demostración.">
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><link rel="stylesheet" href="orisma.css">
+<style>
+.hero{position:relative}.hero .barra{position:absolute;inset:0 0 auto;z-index:2}
+.hero picture img{width:100%;height:min(92vh,860px);min-height:600px;object-fit:cover;object-position:74% 50%}
+.hero .texto{position:absolute;inset:auto auto clamp(40px,7vw,96px) var(--margen);width:min(48%,680px);display:grid;gap:var(--e5)}.hero h1{font-size:var(--t-portada);line-height:.94;letter-spacing:-.025em}
+.indice{display:grid;grid-template-columns:5fr 6fr;gap:var(--e8);align-items:center}.indice img{width:100%;aspect-ratio:4/5;object-fit:cover}
+.indice li a{display:flex;justify-content:space-between;align-items:baseline;gap:var(--e4);padding:var(--e4) 0;border-top:1px solid var(--linea);text-decoration:none;font:500 var(--t-1)/1 var(--editorial)}.indice li:last-child a{border-bottom:1px solid var(--linea)}.indice li a:hover{color:var(--borgona);font-style:italic}
+.escogidas{display:grid;grid-template-columns:7fr 5fr;gap:var(--e8) clamp(20px,5vw,88px);align-items:end}.escogidas header{align-self:center;display:grid;gap:var(--e5);justify-items:start}
+.marca{display:grid;grid-template-columns:1fr 1fr;gap:var(--e7);align-items:end}
+footer{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:var(--e5);padding:var(--e7) var(--margen);background:var(--borgona-hondo);color:var(--marfil)}footer .nota{color:var(--velo)}
+@media(max-width:820px){
+ .hero{display:flex;flex-direction:column}.hero .barra{position:relative}.hero picture{order:2}.hero picture img{height:auto;min-height:0;aspect-ratio:1/1.02;object-position:50%}.hero .texto{position:static;order:1;width:auto;padding:var(--e6) var(--margen) var(--e5)}
+ .indice,.escogidas,.marca{grid-template-columns:minmax(0,1fr);gap:var(--e7)}.indice img{aspect-ratio:1}}
+</style></head><body>
+<header class="hero oscuro">
+ <div class="barra"><a class="nombre" href="portada.html">Orisma</a><nav aria-label="Principal"><a href="#joyas">Joyas</a><a href="#marca">Nuestra marca</a><a href="#marca">Guías</a></nav><details class="menu"><summary>Menú</summary><ul><li><a href="#joyas">Joyas</a></li><li><a href="#marca">Nuestra marca</a></li><li><a href="#marca">Guías</a></li></ul></details><a href="#joyas">Selección (0)</a></div>
+ <picture><source media="(max-width:820px)" srcset="img/portada-movil.jpg"><img src="img/portada.jpg" alt="Anillo solitario junto a una cadena cubana, sobre fondo borgoña" width="1920" height="1080"></picture>
+ <div class="texto"><h1>lo que eres, en cada detalle</h1><p class="acciones"><a class="boton" href="#joyas">Ver las joyas</a><a class="enlace" href="#marca">Nuestra marca</a></p></div>
+</header>
+<main>
+<section class="banda" id="joyas"><div class="indice"><img src="img/cruz-1.jpg" alt="Dije cruz con cadena fina" loading="lazy"><ul id="cats"></ul></div></section>
+<section class="banda" style="background:var(--arena)"><div class="escogidas">
+ <a class="pieza ancha" href="ficha.html"><img src="img/solitario-1.jpg" alt="Anillo solitario" loading="lazy"><h3>Anillo solitario</h3><p class="precio">$ 1.980.000</p></a>
+ <header><h2>Míralas como si las tuvieras en la mano</h2><p class="guia">Fotos de cerca, material, medidas y precio. Todo lo que necesitas saber antes de escribirnos.</p><a class="boton" href="#joyas">Ver todas las joyas</a></header>
+ <a class="pieza" href="#joyas"><img src="img/cubana-1.jpg" alt="Cadena cubana" loading="lazy"><h3>Cadena cubana</h3><p class="precio">$ 9.850.000</p></a>
+ <a class="pieza" href="#joyas"><img src="img/candongas-1.jpg" alt="Candongas lisas" loading="lazy"><h3>Candongas lisas</h3><p class="precio">Consultar precio</p></a>
+</div></section>
+<section class="banda oscuro" id="marca"><div class="marca"><h2 style="font-size:var(--t-1)">Una joya guarda una fecha, una persona, una promesa</h2><div class="guia"><p>Por eso empezamos por escucharte y terminamos en el detalle que nadie más tendría que explicarte.</p><p class="acciones" style="margin-top:24px"><a class="boton linea" href="#marca">Conocer Orisma</a></p></div></div></section>
+</main>
+<footer><span class="nombre">Orisma</span><p class="nota">Muestra de diseño. Piezas, precios e imágenes de demostración.</p></footer>
+<script>document.getElementById('cats').innerHTML=['Anillos','Cadenas','Pulseras','Aretes','Dijes'].map(c=>`<li><a href="#joyas">${c}</a></li>`).join('')</script>
+</body></html>
