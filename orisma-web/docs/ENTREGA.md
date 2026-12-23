@@ -4,7 +4,7 @@ La web y su administración están terminadas y funcionan con datos de demostrac
 
 ## Usar la administración
 
-1. Abre la administración y toca **Ir a Mi catálogo**. La demostración queda aparte.
+1. Abre la administración y toca **Ir a Mi catálogo**. La demostración queda aparte. La primera vez, agrega las categorías con el botón que aparece allí.
 2. En **Copias**, usa *Traer de Orisma* con un respaldo sin frase, o crea los modelos a mano. Después borra ese respaldo del dispositivo si ya no lo necesitas.
 3. En cada modelo revisa nombre, fotos, categoría, precio y ley verificada. Luego toca **Publicar**.
 4. En **Datos comerciales** completa WhatsApp, contacto y condiciones.
